@@ -31,6 +31,7 @@ export type AddressSearchSelection =
   | { kind: "pin" };
 
 interface AddressSearchProps {
+  title?: string;
   suggestions: AddressSuggestion[];
   initialQuery?: string;
   onBack: () => void;
@@ -39,6 +40,7 @@ interface AddressSearchProps {
 
 /** Address entry screen for starting a new tree record. */
 export function AddressSearch({
+  title = "New record",
   suggestions,
   initialQuery = "",
   onBack,
@@ -147,7 +149,7 @@ export function AddressSearch({
         >
           <ChevronLeft aria-hidden="true" className="size-6" />
         </button>
-        <h1 className="type-h2 font-display text-heading">New record</h1>
+        <h1 className="type-h2 font-display text-heading">{title}</h1>
       </header>
 
       <h2 className="type-h2 flex h-[57px] shrink-0 items-center border-b border-divider bg-pressed px-5">
