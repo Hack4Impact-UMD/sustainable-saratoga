@@ -100,7 +100,7 @@ export function RecordLocation({
 
   if (step === "search") {
     return (
-      <FullScreen label="Choose address">
+      <FullScreen label="Choose address" onBack={() => setStep("form")}>
       <AddressSearch
         title={editing ? "Edit record" : "New record"}
         suggestions={suggestions}
@@ -164,7 +164,7 @@ export function RecordLocation({
             : {};
 
     return (
-      <FullScreen label={isMoving ? "Move pin" : "Place pin"}>
+      <FullScreen label={isMoving ? "Move pin" : "Place pin"} onBack={() => setStep("form")}>
       <PinPlacement
         {...pinProps}
         {...(isMoving && savedPin
