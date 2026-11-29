@@ -25,7 +25,7 @@ interface PinPlacementProps {
   address?: string;
   city?: string;
   state?: string;
-  status?: Extract<TreeStatus, "requested" | "possible">;
+  status?: TreeStatus;
   mode?: "place" | "move" | "map";
   nearbyAddresses?: NearbyAddress[];
   initialCenter?: LatLng;
