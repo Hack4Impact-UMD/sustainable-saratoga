@@ -91,7 +91,7 @@ function EditRecordPage() {
   return <EditRecordForm record={recordQuery.data} />;
 }
 
-function EditRecordForm({ record }: { record: TreeRecord }) {
+export function EditRecordForm({ record }: { record: TreeRecord }) {
   const navigate = useNavigate();
   const peopleQuery = useQuery(trpc.people.list.queryOptions());
   const [status, setStatus] = useState(record.status);
@@ -209,6 +209,8 @@ function EditRecordForm({ record }: { record: TreeRecord }) {
   };
 
   const [location, setLocation] = useState(initialLocation);
+  const [pinError, setPinError] = useState(false);
+  const [locationOpen, setLocationOpen] = useState(true);
   const [contacts, setContacts] = useState(initialContacts);
   const [siteAssessment, setSiteAssessment] = useState(initialSiteAssessment);
   const [plantingPreparation, setPlantingPreparation] = useState(
@@ -301,6 +303,11 @@ function EditRecordForm({ record }: { record: TreeRecord }) {
 
   function handleSave() {
     if (!canSave || updateMutation.isPending) return;
+    if (!location.pin) {
+      setLocationOpen(true);
+      setPinError(true);
+      return;
+    }
 
     const addressParts = location.address
       .split(",")
@@ -329,8 +336,8 @@ function EditRecordForm({ record }: { record: TreeRecord }) {
       city,
       state,
       zip: record.zip,
-      lat: location.pin?.lat ?? record.lat,
-      lng: location.pin?.lng ?? record.lng,
+      lat: location.pin.lat,
+      lng: location.pin.lng,
 
       treeNumber: record.treeNumber,
       treeCount: record.treeCount,
@@ -716,8 +723,11 @@ function EditRecordForm({ record }: { record: TreeRecord }) {
         </Dialog>
       </div>
 
-      <RecordSection title="Location" defaultOpen>
-        <LocationSection value={location} onChange={setLocation} />
+      <RecordSection title="Location" open={locationOpen} onOpenChange={setLocationOpen}>
+        <LocationSection value={location} onChange={(next) => {
+          setLocation(next);
+          if (next.pin) setPinError(false);
+        }} status={status} editing disabled={updateMutation.isPending} pinError={pinError} />
       </RecordSection>
 
       <RecordSection title="Contacts">
