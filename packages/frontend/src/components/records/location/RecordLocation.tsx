@@ -92,7 +92,7 @@ export function RecordLocation({
       );
       return `${spot.nearbyAddress}, ${matchedSuggestion?.city ?? "Saratoga Springs"}, ${matchedSuggestion?.state ?? "NY"}`;
     },
-    [backgroundMarkers, suggestions],
+    [suggestions],
   );
 
   const handlePinSaved = (spot: PinPlacementResult) => {
@@ -129,10 +129,15 @@ export function RecordLocation({
           onBack={() => setStep("form")}
           onSelect={(nextSelection) => {
             if (nextSelection.kind === "address") {
-              const address = `${nextSelection.address}, ${nextSelection.city}, ${nextSelection.state}`;
+              const address = nextSelection.address.includes(",")
+                ? nextSelection.address
+                : `${nextSelection.address}, ${nextSelection.city}, ${nextSelection.state}`;
               const normalize = (text: string) =>
                 text.trim().replace(/\s+/g, " ").toLowerCase();
-              if (normalize(address) === normalize(value.address)) {
+              if (
+                value.pin &&
+                normalize(address) === normalize(value.address)
+              ) {
                 setStep("form");
                 return;
               }
@@ -149,7 +154,7 @@ export function RecordLocation({
   if (step === "pin" || step === "move-pin" || step === "map-pin") {
     const isMoving = step === "move-pin";
     const isMapPlacement =
-      step === "map-pin" ||
+      (step === "map-pin" && !selectedAddress) ||
       selection?.kind === "pin" ||
       selection?.kind === "current-location";
     const nearbyAddresses = [
@@ -191,6 +196,12 @@ export function RecordLocation({
       >
         <PinPlacement
           {...pinProps}
+          {...(!isMoving && selection?.kind === "current-location"
+            ? {
+                initialCenter: { lat: selection.lat, lng: selection.lng },
+                initialAccuracyMeters: selection.accuracyMeters,
+              }
+            : {})}
           {...(isMoving && savedPin
             ? {
                 initialCenter: { lat: savedPin.lat, lng: savedPin.lng },
