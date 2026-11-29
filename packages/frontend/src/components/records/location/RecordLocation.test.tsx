@@ -11,6 +11,8 @@ import type { MapMarker } from "@repo/common";
 import { RecordLocation } from "@frontend/components/records/location/RecordLocation.tsx";
 import type { AddressSuggestion } from "@frontend/components/records/location/AddressSearch.tsx";
 import { notify } from "@frontend/lib/notify.tsx";
+import { useState } from "react";
+import type { LocationValue } from "@frontend/components/records/location/types.ts";
 
 vi.mock("@frontend/lib/notify.tsx", () => ({
   notify: vi.fn<(variant: "success" | "error", message: string) => void>(),
@@ -51,7 +53,42 @@ const backgroundMarkers: MapMarker[] = [
   },
 ];
 
+const existingLocation: LocationValue = {
+  address: "62 Phila St, Saratoga Springs, NY",
+  pin: { lat: 43.082886, lng: -73.784522 },
+  description: "By the front walk",
+  ownership: "private",
+};
+
+function EditingLocation() {
+  const [value, onChange] = useState(existingLocation);
+  return <RecordLocation value={value} onChange={onChange} suggestions={suggestions} status="approved" editing />;
+}
+
 describe("RecordLocation", () => {
+  it("loads the existing pin and preserves it when the same address is chosen", () => {
+    render(<EditingLocation />);
+    expect(screen.getByLabelText("Saved pin map preview")).toBeVisible();
+    expect(screen.getByRole("img", { name: "approved status, selected" })).toBeVisible();
+    fireEvent.click(screen.getByLabelText("Address *"));
+    expect(screen.getByRole("heading", { name: "Edit record" })).toBeVisible();
+    expect(screen.getByRole("searchbox")).toHaveValue("62 Phila St");
+    fireEvent.click(screen.getByRole("button", { name: /^62 Phila St/ }));
+    expect(screen.getByLabelText("Saved pin map preview")).toBeVisible();
+  });
+
+  it("clears the pin for a different address and leaves it empty after backing out", () => {
+    render(<EditingLocation />);
+    fireEvent.click(screen.getByLabelText("Address *"));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "115 Union Ave" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use '115 Union Ave'" }));
+    expect(screen.getByRole("heading", { name: "Place pin" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText("Address *")).toHaveValue("115 Union Ave, Saratoga Springs, NY");
+    expect(screen.queryByLabelText("Saved pin map preview")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pin the exact planting spot" })).toBeVisible();
+  });
+
   it("opens address search when the address field is activated", () => {
     render(<RecordLocation suggestions={suggestions} />);
 

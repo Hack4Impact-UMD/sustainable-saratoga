@@ -1,5 +1,8 @@
 import { useCallback, useState } from "react";
-import type { MapMarker } from "@repo/common";
+import type { MapMarker, TreeStatus } from "@repo/common";
+import { EMPTY_LOCATION, splitAddress } from "@frontend/components/records/location/types.ts";
+import type { LocationValue } from "@frontend/components/records/location/types.ts";
+import { FullScreen } from "@frontend/components/records/location/FullScreen.tsx";
 import type {
   AddressSearchSelection,
   AddressSuggestion,
@@ -23,19 +26,40 @@ type LocationStep = "form" | "search" | "pin" | "move-pin" | "map-pin";
 interface RecordLocationProps {
   suggestions: AddressSuggestion[];
   backgroundMarkers?: MapMarker[];
+  value?: LocationValue;
+  onChange?: (value: LocationValue) => void;
+  status?: TreeStatus;
+  editing?: boolean;
+  disabled?: boolean;
 }
 
 /** Address field and its search/map-selection flow for the record form. */
 export function RecordLocation({
   suggestions,
   backgroundMarkers = [],
+  value: controlledValue,
+  onChange,
+  status = "requested",
+  editing = false,
+  disabled = false,
 }: RecordLocationProps) {
+  const [localValue, setLocalValue] = useState(EMPTY_LOCATION);
+  const value = controlledValue ?? localValue;
+  const change = onChange ?? setLocalValue;
   const [step, setStep] = useState<LocationStep>("form");
   const [selection, setSelection] = useState<AddressSearchSelection | null>(
     null,
   );
-  const [savedPin, setSavedPin] = useState<PinPlacementResult | null>(null);
-  const selectedAddress = selection?.kind === "address" ? selection : null;
+  const savedPin = value.pin;
+  const { street, locality } = splitAddress(value.address);
+  const [city = "Saratoga Springs", state = "NY"] = locality.split(",").map((part) => part.trim()).filter(Boolean);
+  const selectedAddress = value.address ? {
+    address: street,
+    city,
+    state,
+    treeCount: suggestions.find((item) => item.address.toLowerCase() === street.toLowerCase())?.treeCount ?? 0,
+    location: selection?.kind === "address" ? selection.location : undefined,
+  } : null;
 
   const updateSelectionFromNearbyAddress = useCallback(
     (spot: PinPlacementResult) => {
@@ -45,60 +69,49 @@ export function RecordLocation({
           suggestion.address.toLocaleLowerCase() ===
           spot.nearbyAddress?.toLocaleLowerCase(),
       );
-      const matchedMarker = backgroundMarkers.find(
-        (marker) =>
-          marker.address.toLocaleLowerCase() ===
-          spot.nearbyAddress?.toLocaleLowerCase(),
-      );
-      setSelection({
-        kind: "address",
-        address: spot.nearbyAddress,
-        city: matchedSuggestion?.city ?? "Saratoga Springs",
-        state: matchedSuggestion?.state ?? "NY",
-        treeCount:
-          matchedSuggestion?.treeCount ?? matchedMarker?.treeCount ?? 0,
-        source: "typed",
-        location: { lat: spot.lat, lng: spot.lng },
-      });
+      return `${spot.nearbyAddress}, ${matchedSuggestion?.city ?? "Saratoga Springs"}, ${matchedSuggestion?.state ?? "NY"}`;
     },
     [backgroundMarkers, suggestions],
   );
 
-  const handlePinSaved = useCallback((spot: PinPlacementResult) => {
-    setSavedPin(spot);
+  const handlePinSaved = (spot: PinPlacementResult) => {
+    change({ ...value, pin: { lat: spot.lat, lng: spot.lng } });
     setStep("form");
-    notify("success", "Pin placed");
-  }, []);
-  const handleMapPinSaved = useCallback(
-    (spot: PinPlacementResult) => {
-      updateSelectionFromNearbyAddress(spot);
-      setSavedPin(spot);
-      setStep("form");
-      notify("success", "Pin placed");
-    },
-    [updateSelectionFromNearbyAddress],
-  );
-  const handlePinMoved = useCallback(
-    (spot: PinPlacementResult) => {
-      updateSelectionFromNearbyAddress(spot);
-      setSavedPin(spot);
-      setStep("form");
-      notify("success", "Pin moved");
-    },
-    [updateSelectionFromNearbyAddress],
-  );
+    notify("success", editing || step === "move-pin" ? "Pin moved" : "Pin placed");
+  };
+  const handleMapPinSaved = (spot: PinPlacementResult) => {
+    change({
+      ...value,
+      address: editing && value.address ? value.address : updateSelectionFromNearbyAddress(spot) ?? value.address,
+      pin: { lat: spot.lat, lng: spot.lng },
+    });
+    setStep("form");
+    notify("success", editing || step === "move-pin" ? "Pin moved" : "Pin placed");
+  };
 
   if (step === "search") {
     return (
+      <FullScreen label="Choose address">
       <AddressSearch
+        title={editing ? "Edit record" : "New record"}
         suggestions={suggestions}
+        initialQuery={street}
         onBack={() => setStep("form")}
         onSelect={(nextSelection) => {
-          setSavedPin(null);
+          if (nextSelection.kind === "address") {
+            const address = `${nextSelection.address}, ${nextSelection.city}, ${nextSelection.state}`;
+            const normalize = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
+            if (normalize(address) === normalize(value.address)) {
+              setStep("form");
+              return;
+            }
+            change({ ...value, address, pin: null });
+          }
           setSelection(nextSelection);
           setStep("pin");
         }}
       />
+      </FullScreen>
     );
   }
 
@@ -121,16 +134,16 @@ export function RecordLocation({
       ),
     ];
     const pinProps =
-      selection?.kind === "address"
+      selectedAddress
         ? {
-            address: selection.address,
-            city: selection.city,
-            state: selection.state,
+            address: selectedAddress.address,
+            city: selectedAddress.city,
+            state: selectedAddress.state,
             initialCenter: isMoving
               ? savedPin
                 ? { lat: savedPin.lat, lng: savedPin.lng }
-                : selection.location
-              : selection.location,
+                : selectedAddress.location
+              : selectedAddress.location,
           }
         : selection?.kind === "current-location"
           ? {
@@ -142,31 +155,31 @@ export function RecordLocation({
             : {};
 
     return (
+      <FullScreen label={isMoving ? "Move pin" : "Place pin"}>
       <PinPlacement
         {...pinProps}
         {...(isMoving && savedPin
           ? {
               initialCenter: { lat: savedPin.lat, lng: savedPin.lng },
-              initialAccuracyMeters: savedPin.accuracyMeters,
             }
           : {})}
         mode={isMoving ? "move" : isMapPlacement ? "map" : "place"}
+        status={status}
         nearbyAddresses={nearbyAddresses}
         onBack={() => setStep("form")}
         onUseSpot={
           isMoving
-            ? handlePinMoved
+            ? editing ? handlePinSaved : handleMapPinSaved
             : isMapPlacement
               ? handleMapPinSaved
               : handlePinSaved
         }
       />
+      </FullScreen>
     );
   }
 
-  const formattedAddress = selectedAddress
-    ? `${selectedAddress.address}, ${selectedAddress.city}, ${selectedAddress.state}`
-    : "";
+  const formattedAddress = value.address;
   const treeCount = selectedAddress?.treeCount ?? 0;
   const savedMarker: MapMarker | null = savedPin
     ? {
@@ -177,7 +190,7 @@ export function RecordLocation({
         treeNumber: treeCount + 1,
         treeCount: treeCount + 1,
         recordType: "planting",
-        status: "requested",
+        status,
         seasonYear: new Date().getFullYear(),
         issuedBy: "Sustainable Saratoga",
       }
@@ -188,7 +201,7 @@ export function RecordLocation({
   ];
 
   return (
-    <section className="flex flex-col gap-5 bg-surface px-6 py-6">
+    <section className="flex flex-col gap-4 bg-surface">
       <div>
         <div className="mb-2 flex items-center gap-2">
           <label htmlFor="record-address" className="type-h4 text-heading">
@@ -215,6 +228,7 @@ export function RecordLocation({
             id="record-address"
             type="text"
             readOnly
+            disabled={disabled}
             value={formattedAddress}
             placeholder="Start typing an address"
             onClick={() => setStep("search")}
@@ -229,7 +243,7 @@ export function RecordLocation({
         </div>
       </div>
 
-      {selectedAddress && treeCount > 0 && (
+      {!editing && selectedAddress && treeCount > 0 && (
         <output className="flex gap-3 rounded-md border border-line-info bg-info-tint p-4 text-info">
           <Info aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
           <div className="min-w-0">
@@ -251,7 +265,7 @@ export function RecordLocation({
       {savedMarker ? (
         <div
           aria-label="Saved pin map preview"
-          className="relative h-[200px] w-full sm:h-[300px] overflow-hidden rounded-md border border-line"
+          className={`relative ${editing ? "h-40" : "h-[200px] sm:h-[300px]"} w-full overflow-hidden rounded-md border border-line`}
         >
           <MapView
             markers={previewMarkers}
@@ -272,6 +286,7 @@ export function RecordLocation({
           />
           <button
             type="button"
+            disabled={disabled}
             onClick={() => setStep("move-pin")}
             className="absolute right-3 bottom-3 inline-flex min-h-touch items-center gap-2 rounded-pill border-2 border-primary bg-surface px-4 text-primary shadow-1"
           >
@@ -282,6 +297,7 @@ export function RecordLocation({
       ) : (
         <button
           type="button"
+          disabled={disabled}
           onClick={() => setStep("map-pin")}
           aria-label={
             selectedAddress
