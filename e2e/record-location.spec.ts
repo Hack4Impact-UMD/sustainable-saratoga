@@ -78,7 +78,7 @@ test("edit a record location and reopen its saved coordinates", async ({
   await expect(page.getByLabel("Saved pin map preview")).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/records/${record.id}$`));
-  await page.goto(`/records/${record.id}/edit`);
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Address *", { exact: true })).toHaveValue(
     "115 Union Ave, Saratoga Springs, NY",
   );
