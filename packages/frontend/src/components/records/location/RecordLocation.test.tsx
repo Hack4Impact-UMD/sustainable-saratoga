@@ -109,6 +109,49 @@ describe("RecordLocation", () => {
     ).toBeVisible();
   });
 
+  it("keeps the pin when the full address is typed with different case and spacing", () => {
+    render(<EditingLocation />);
+    fireEvent.click(screen.getByLabelText("Address *"));
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "62  PHILA ST, Saratoga Springs, NY" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Use '62 PHILA ST, Saratoga Springs, NY'",
+      }),
+    );
+    expect(screen.getByLabelText("Saved pin map preview")).toBeVisible();
+    expect(screen.getByLabelText("Address *")).toHaveValue(
+      existingLocation.address,
+    );
+  });
+
+  it("starts at the current location even when the record already has an address", () => {
+    const original = navigator.geolocation;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (success: PositionCallback) =>
+          success({
+            coords: { latitude: 43.1, longitude: -73.8, accuracy: 4 },
+          } as GeolocationPosition),
+      },
+    });
+    try {
+      render(<EditingLocation />);
+      fireEvent.click(screen.getByLabelText("Address *"));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Use my current location" }),
+      );
+      expect(screen.getByText("43.100000, -73.800000")).toBeVisible();
+    } finally {
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: original,
+      });
+    }
+  });
+
   it("opens address search when the address field is activated", () => {
     render(<RecordLocation suggestions={suggestions} />);
 
