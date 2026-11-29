@@ -7,6 +7,9 @@ import {
   SearchIcon,
 } from "@frontend/components/records/location/icons.tsx";
 import { PlacePinScreen } from "@frontend/components/records/location/PlacePinScreen.tsx";
+import { RecordLocation } from "@frontend/components/records/location/RecordLocation.tsx";
+import type { TreeStatus } from "@repo/common";
+import type { AddressSuggestion } from "@frontend/components/records/location/AddressSearch.tsx";
 import type { LocationValue } from "@frontend/components/records/location/types.ts";
 
 type Props = {
@@ -14,11 +17,15 @@ type Props = {
   onChange: (next: LocationValue) => void;
   /** Locks every field, e.g. while the record is being created. */
   disabled?: boolean;
+  editing?: boolean;
+  status?: TreeStatus;
+  suggestions?: AddressSuggestion[];
+  pinError?: boolean;
 };
 
 type Screen = "form" | "address" | "pin";
 
-export function LocationSection({ value, onChange, disabled = false }: Props) {
+export function LocationSection({ value, onChange, disabled = false, editing = false, status, suggestions = [], pinError }: Props) {
   const [screen, setScreen] = useState<Screen>("form");
 
   function handleAddressSubmit(address: string) {
@@ -32,6 +39,7 @@ export function LocationSection({ value, onChange, disabled = false }: Props) {
   return (
     <div className="space-y-4">
       {/* Address: opens the address entry page */}
+      {editing ? <RecordLocation value={value} onChange={onChange} suggestions={suggestions} status={status} disabled={disabled} pinError={pinError} editing /> : <>
       <div className="space-y-2">
         <FieldLabel htmlFor="location-address" required hint={g.address}>
           Address
@@ -69,6 +77,8 @@ export function LocationSection({ value, onChange, disabled = false }: Props) {
           Place pin on map
         </button>
       </div>
+
+      </>}
 
       {/* Location description & landmarks */}
       <div className="space-y-2">
