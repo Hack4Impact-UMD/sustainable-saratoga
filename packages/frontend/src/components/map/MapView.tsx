@@ -60,6 +60,7 @@ function GoogleMap({
   defaultCenter = DEFAULT_CENTER,
   defaultZoom = DEFAULT_ZOOM,
   onCenterChange,
+  pinComparison,
   interactive = true,
   children,
 }: MapViewProps & { mapId: string }) {
@@ -87,6 +88,7 @@ function GoogleMap({
         keyboardShortcuts={interactive}
         clickableIcons={false}
       >
+        {pinComparison && <PinComparison {...pinComparison} />}
         {markers.map((marker) => {
           const selected = marker.id === selectedId;
           return (
@@ -105,6 +107,37 @@ function GoogleMap({
         <MapOverlayLayer>{children}</MapOverlayLayer>
       </GoogleMapCamera>
     </div>
+  );
+}
+
+function PinComparison({ from, to }: NonNullable<MapViewProps["pinComparison"]>) {
+  const map = useMap();
+  const maps = useMapsLibrary("maps");
+
+  useEffect(() => {
+    if (!map || !maps) return;
+    const line = new maps.Polyline({
+      map,
+      path: [from, to],
+      clickable: false,
+      strokeOpacity: 0,
+      icons: [{
+        icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 2,
+          strokeColor: getComputedStyle(document.documentElement).getPropertyValue("--color-text-muted").trim() },
+        offset: "0",
+        repeat: "8px",
+      }],
+    });
+    return () => line.setMap(null);
+  }, [map, maps, from.lat, from.lng, to.lat, to.lng]);
+
+  return (
+    <AdvancedMarker position={from} anchorTop="-14px">
+      <div className="pointer-events-none flex flex-col items-center text-body">
+        <span className="size-7 rounded-pill border-2 border-body bg-surface/60" />
+        <span className="type-caption mt-1 rounded bg-surface px-1.5 shadow-1">Before</span>
+      </div>
+    </AdvancedMarker>
   );
 }
 

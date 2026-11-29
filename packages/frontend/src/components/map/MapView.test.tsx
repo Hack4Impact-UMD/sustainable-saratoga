@@ -42,6 +42,9 @@ const mapsMock = vi.hoisted(() => {
     },
   };
   const geocodingLibrary = {
+    Polyline: vi.fn(function () {
+      return { setMap: vi.fn<(map: unknown) => void>() };
+    }),
     Geocoder: class {
       async geocode() {
         return await Promise.resolve({
@@ -150,6 +153,23 @@ afterEach(() => {
 });
 
 describe("MapViewStub", () => {
+  it("draws the before position and a dashed path to the proposed position", () => {
+    vi.stubEnv("VITE_GOOGLE_MAPS_API_KEY", "test-key");
+    vi.stubEnv("VITE_GOOGLE_MAPS_MAP_ID", "test-map-id");
+    const from = { lat: 43.08, lng: -73.78 };
+    const to = { lat: 43.09, lng: -73.79 };
+    const { rerender, unmount } = render(
+      <MapView markers={[]} onMarkerSelect={() => {}} renderMarker={() => null} pinComparison={{ from, to }} />,
+    );
+    expect(screen.getByText("Before")).toBeVisible();
+    expect(mapsMock.geocodingLibrary.Polyline).toHaveBeenLastCalledWith(expect.objectContaining({ path: [from, to], icons: [expect.objectContaining({ repeat: "8px" })] }));
+    const line = mapsMock.geocodingLibrary.Polyline.mock.results.at(-1)?.value;
+    rerender(<MapView markers={[]} onMarkerSelect={() => {}} renderMarker={() => null} pinComparison={{ from, to: from }} />);
+    expect(line.setMap).toHaveBeenCalledWith(null);
+    expect(mapsMock.geocodingLibrary.Polyline).toHaveBeenLastCalledWith(expect.objectContaining({ path: [from, from] }));
+    unmount();
+  });
+
   it("renders a button per marker", () => {
     render(
       <MapViewStub

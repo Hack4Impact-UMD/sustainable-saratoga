@@ -165,6 +165,7 @@ export function RecordLocation({
           : {})}
         mode={isMoving ? "move" : isMapPlacement ? "map" : "place"}
         status={status}
+        originalPosition={editing && isMoving && savedPin ? savedPin : undefined}
         nearbyAddresses={nearbyAddresses}
         onBack={() => setStep("form")}
         onUseSpot={

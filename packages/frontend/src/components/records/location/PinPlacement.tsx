@@ -29,6 +29,7 @@ interface PinPlacementProps {
   mode?: "place" | "move" | "map";
   nearbyAddresses?: NearbyAddress[];
   initialCenter?: LatLng;
+  originalPosition?: LatLng;
   initialAccuracyMeters?: number | null;
   onBack: () => void;
   onUseSpot: (spot: PinPlacementResult) => void;
@@ -47,6 +48,7 @@ export function PinPlacement({
   mode = "place",
   nearbyAddresses = [],
   initialCenter,
+  originalPosition,
   initialAccuracyMeters = null,
   onBack,
   onUseSpot,
@@ -135,7 +137,7 @@ export function PinPlacement({
         >
           <ChevronLeft aria-hidden="true" className="size-6" />
         </button>
-        <h1 className="type-h2 font-display text-heading">Place pin</h1>
+        <h1 className="type-h2 font-display text-heading">{mode === "move" ? "Move pin" : "Place pin"}</h1>
       </header>
 
       <main className="relative min-h-0 flex-1">
@@ -146,6 +148,7 @@ export function PinPlacement({
           defaultCenter={mapInitialCenter}
           defaultZoom={ZOOM_ON_PIN}
           onCenterChange={updateCenter}
+          pinComparison={originalPosition ? { from: originalPosition, to: center } : undefined}
         >
           <RecenterOnPosition status={locationStatus} position={position} />
           <MapAddressLookup

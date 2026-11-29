@@ -13,5 +13,9 @@ export interface MapViewProps {
   onCenterChange?: (center: { lat: number; lng: number }) => void;
   /** When false the map can't be dragged or zoomed (e.g. a preview). */
   interactive?: boolean;
+  pinComparison?: {
+    from: { lat: number; lng: number };
+    to: { lat: number; lng: number };
+  };
   children?: ReactNode;
 }
