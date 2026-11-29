@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MapMarker, TreeStatus } from "@repo/common";
 import {
   EMPTY_LOCATION,
@@ -76,40 +76,32 @@ export function RecordLocation({
         treeCount:
           suggestions.find(
             (item) => item.address.toLowerCase() === street.toLowerCase(),
-          )?.treeCount ?? 0,
+          )?.treeCount ??
+          backgroundMarkers.find(
+            (item) => item.address.toLowerCase() === street.toLowerCase(),
+          )?.treeCount ??
+          0,
         location:
           selection?.kind === "address" ? selection.location : undefined,
       }
     : null;
 
-  const updateSelectionFromNearbyAddress = useCallback(
-    (spot: PinPlacementResult) => {
-      if (!spot.nearbyAddress) return;
-      const matchedSuggestion = suggestions.find(
-        (suggestion) =>
-          suggestion.address.toLocaleLowerCase() ===
-          spot.nearbyAddress?.toLocaleLowerCase(),
-      );
-      return `${spot.nearbyAddress}, ${matchedSuggestion?.city ?? "Saratoga Springs"}, ${matchedSuggestion?.state ?? "NY"}`;
-    },
-    [suggestions],
-  );
-
-  const handlePinSaved = (spot: PinPlacementResult) => {
-    change({ ...value, pin: { lat: spot.lat, lng: spot.lng } });
-    setStep("form");
-    notify(
-      "success",
-      editing || step === "move-pin" ? "Pin moved" : "Pin placed",
+  function nearbyAddress(spot: PinPlacementResult) {
+    if (!spot.nearbyAddress) return;
+    const matchedSuggestion = suggestions.find(
+      (suggestion) =>
+        suggestion.address.toLocaleLowerCase() ===
+        spot.nearbyAddress?.toLocaleLowerCase(),
     );
-  };
-  const handleMapPinSaved = (spot: PinPlacementResult) => {
+    return `${spot.nearbyAddress}, ${matchedSuggestion?.city ?? "Saratoga Springs"}, ${matchedSuggestion?.state ?? "NY"}`;
+  }
+  const handlePinSaved = (spot: PinPlacementResult) => {
     change({
       ...value,
       address:
         editing && value.address
           ? value.address
-          : (updateSelectionFromNearbyAddress(spot) ?? value.address),
+          : (nearbyAddress(spot) ?? value.address),
       pin: { lat: spot.lat, lng: spot.lng },
     });
     setStep("form");
@@ -169,25 +161,12 @@ export function RecordLocation({
           : [],
       ),
     ];
-    const pinProps = selectedAddress
-      ? {
-          address: selectedAddress.address,
-          city: selectedAddress.city,
-          state: selectedAddress.state,
-          initialCenter: isMoving
-            ? savedPin
-              ? { lat: savedPin.lat, lng: savedPin.lng }
-              : selectedAddress.location
-            : selectedAddress.location,
-        }
-      : selection?.kind === "current-location"
-        ? {
-            initialCenter: { lat: selection.lat, lng: selection.lng },
-            initialAccuracyMeters: selection.accuracyMeters,
-          }
-        : isMapPlacement
-          ? { city: "Saratoga Springs", state: "NY" }
-          : {};
+    const initialCenter =
+      isMoving && savedPin
+        ? savedPin
+        : selection?.kind === "current-location"
+          ? { lat: selection.lat, lng: selection.lng }
+          : selectedAddress?.location;
 
     return (
       <FullScreen
@@ -195,18 +174,15 @@ export function RecordLocation({
         onBack={() => setStep("form")}
       >
         <PinPlacement
-          {...pinProps}
-          {...(!isMoving && selection?.kind === "current-location"
-            ? {
-                initialCenter: { lat: selection.lat, lng: selection.lng },
-                initialAccuracyMeters: selection.accuracyMeters,
-              }
-            : {})}
-          {...(isMoving && savedPin
-            ? {
-                initialCenter: { lat: savedPin.lat, lng: savedPin.lng },
-              }
-            : {})}
+          address={selectedAddress?.address}
+          city={city}
+          state={state}
+          initialCenter={initialCenter}
+          initialAccuracyMeters={
+            !isMoving && selection?.kind === "current-location"
+              ? selection.accuracyMeters
+              : null
+          }
           mode={isMoving ? "move" : isMapPlacement ? "map" : "place"}
           status={status}
           originalPosition={
@@ -214,15 +190,7 @@ export function RecordLocation({
           }
           nearbyAddresses={nearbyAddresses}
           onBack={() => setStep("form")}
-          onUseSpot={
-            isMoving
-              ? editing
-                ? handlePinSaved
-                : handleMapPinSaved
-              : isMapPlacement
-                ? handleMapPinSaved
-                : handlePinSaved
-          }
+          onUseSpot={handlePinSaved}
         />
       </FullScreen>
     );
