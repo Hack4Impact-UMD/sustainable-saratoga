@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapMarker, TreeStatus } from "@repo/common";
 import { EMPTY_LOCATION, splitAddress } from "@frontend/components/records/location/types.ts";
 import type { LocationValue } from "@frontend/components/records/location/types.ts";
@@ -31,6 +31,7 @@ interface RecordLocationProps {
   status?: TreeStatus;
   editing?: boolean;
   disabled?: boolean;
+  pinError?: boolean;
 }
 
 /** Address field and its search/map-selection flow for the record form. */
@@ -42,7 +43,15 @@ export function RecordLocation({
   status = "requested",
   editing = false,
   disabled = false,
+  pinError = false,
 }: RecordLocationProps) {
+  const pinRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (pinError) {
+      pinRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      pinRef.current?.focus({ preventScroll: true });
+    }
+  }, [pinError]);
   const [localValue, setLocalValue] = useState(EMPTY_LOCATION);
   const value = controlledValue ?? localValue;
   const change = onChange ?? setLocalValue;
@@ -263,6 +272,7 @@ export function RecordLocation({
         </output>
       )}
 
+      <div ref={pinRef} tabIndex={-1} className="scroll-mt-20 outline-none" aria-describedby={pinError ? "record-pin-error" : undefined}>
       {savedMarker ? (
         <div
           aria-label="Saved pin map preview"
@@ -305,7 +315,7 @@ export function RecordLocation({
               ? "Pin the exact planting spot"
               : "No pin placed yet"
           }
-          className="flex h-[300px] w-full flex-col items-center justify-center gap-5 rounded-md border border-line bg-divider focus-visible:outline-2 focus-visible:outline-focus"
+          className={`flex ${editing ? "h-40" : "h-[300px]"} w-full flex-col items-center justify-center gap-3 rounded-md border ${pinError ? "border-error bg-error-tint" : "border-line bg-divider"} focus-visible:outline-2 focus-visible:outline-focus`}
         >
           <span className="type-body-strong rounded-input bg-surface px-4 py-2 text-heading shadow-1">
             {selectedAddress ? "Pin the exact planting spot" : "No pin yet"}
@@ -316,6 +326,8 @@ export function RecordLocation({
           </span>
         </button>
       )}
+      {pinError && <p id="record-pin-error" role="alert" className="type-body-sm mt-3 text-error">Place the pin on the exact planting spot</p>}
+      </div>
     </section>
   );
 }
