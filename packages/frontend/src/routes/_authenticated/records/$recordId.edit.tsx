@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { TreeRecord } from "@repo/common";
 import { ChevronDown, Check, Search, X, UserRound, MapPin } from "lucide-react";
@@ -93,7 +93,24 @@ function EditRecordPage() {
 
 export function EditRecordForm({ record }: { record: TreeRecord }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const peopleQuery = useQuery(trpc.people.list.queryOptions());
+  const recordsQuery = useQuery(trpc.records.list.queryOptions());
+  const addressSuggestions = [
+    ...new Map(
+      (recordsQuery.data ?? [record]).map((item) => [
+        [item.address, item.city, item.state].join(", "),
+        {
+          address: item.address,
+          city: item.city,
+          state: item.state,
+          treeCount: item.treeCount,
+          hasHouseNumber: /^\d/.test(item.address),
+          location: { lat: item.lat, lng: item.lng },
+        },
+      ]),
+    ).values(),
+  ];
   const [status, setStatus] = useState(record.status);
   const [statusOpen, setStatusOpen] = useState(false);
 
@@ -292,7 +309,13 @@ export function EditRecordForm({ record }: { record: TreeRecord }) {
 
   const updateMutation = useMutation(
     trpc.records.update.mutationOptions({
-      onSuccess: () => {
+      onSuccess: async () => {
+        await Promise.all([
+          queryClient.invalidateQueries(
+            trpc.records.getById.queryOptions({ id: record.id }),
+          ),
+          queryClient.invalidateQueries(trpc.records.list.queryOptions()),
+        ]);
         navigate({
           to: "/records/$recordId",
           params: { recordId: record.id },
@@ -738,6 +761,7 @@ export function EditRecordForm({ record }: { record: TreeRecord }) {
           editing
           disabled={updateMutation.isPending}
           pinError={pinError}
+          suggestions={addressSuggestions}
         />
       </RecordSection>
 
