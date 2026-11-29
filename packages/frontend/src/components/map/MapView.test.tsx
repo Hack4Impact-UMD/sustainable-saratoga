@@ -42,7 +42,7 @@ const mapsMock = vi.hoisted(() => {
     },
   };
   const geocodingLibrary = {
-    Polyline: vi.fn(function () {
+    Polyline: vi.fn<() => { setMap: (map: unknown) => void }>(function () {
       return { setMap: vi.fn<(map: unknown) => void>() };
     }),
     Geocoder: class {

@@ -61,11 +61,11 @@ const existingLocation: LocationValue = {
 };
 
 function EditingLocation() {
-  const [value, onChange] = useState(existingLocation);
+  const [value, setValue] = useState(existingLocation);
   return (
     <RecordLocation
       value={value}
-      onChange={onChange}
+      onChange={setValue}
       suggestions={suggestions}
       status="approved"
       editing

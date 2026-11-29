@@ -10,9 +10,10 @@ import { EditRecordForm } from "@frontend/routes/_authenticated/records/$recordI
 import { getSampleRecord } from "@frontend/lib/sampleRecords.ts";
 
 const api = vi.hoisted(() => ({
-  mutate: vi.fn(),
-  navigate: vi.fn(),
+  mutate: vi.fn<(input: unknown) => void>(),
+  navigate: vi.fn<(options: unknown) => void>(),
   pending: false,
+  invalidate: vi.fn<() => Promise<void>>(() => Promise.resolve()),
 }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => () => ({}),
@@ -20,22 +21,30 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: [] }),
+  useQueryClient: () => ({ invalidateQueries: api.invalidate }),
   useMutation: () => ({ mutate: api.mutate, isPending: api.pending }),
 }));
 vi.mock("@frontend/lib/trpc.ts", () => ({
   trpc: {
     people: { list: { queryOptions: () => ({}) } },
-    records: { update: { mutationOptions: () => ({}) } },
+    records: {
+      update: { mutationOptions: () => ({}) },
+      list: { queryOptions: () => ({ queryKey: ["records", "list"] }) },
+      getById: { queryOptions: () => ({ queryKey: ["records", "getById"] }) },
+    },
   },
 }));
-vi.mock("@frontend/lib/notify.tsx", () => ({ notify: vi.fn() }));
+vi.mock("@frontend/lib/notify.tsx", () => ({
+  notify: vi.fn<(variant: string, message: string) => void>(),
+}));
 vi.mock("@frontend/components/map/MapView.tsx", async () => {
   const { MapView } = await import("@frontend/components/map/testing.ts");
   return { MapView };
 });
 
-const record = getSampleRecord("maple-ln")!;
-const scrollIntoView = vi.fn();
+const record = getSampleRecord("maple-ln");
+if (!record) throw new Error("Missing maple-ln test record");
+const scrollIntoView = vi.fn<() => void>();
 const originalGeolocation = navigator.geolocation;
 
 beforeEach(() => {

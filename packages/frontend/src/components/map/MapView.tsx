@@ -140,7 +140,7 @@ function PinComparison({
       ],
     });
     return () => line.setMap(null);
-  }, [map, maps, from.lat, from.lng, to.lat, to.lng]);
+  }, [map, maps, from, to]);
 
   return (
     <AdvancedMarker position={from} anchorTop="-14px">
