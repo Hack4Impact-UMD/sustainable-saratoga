@@ -46,7 +46,11 @@ export function MapViewStub({
         <p className="type-caption text-muted">
           Map preview. Set VITE_GOOGLE_MAPS_API_KEY to load Google Maps.
         </p>
-        {pinComparison && <span className="type-caption rounded border border-body bg-surface px-2">Before</span>}
+        {pinComparison && (
+          <span className="type-caption rounded border border-body bg-surface px-2">
+            Before
+          </span>
+        )}
         <ul className="mt-2 flex flex-wrap gap-2">
           {markers.map((marker) => {
             const selected = marker.id === selectedId;

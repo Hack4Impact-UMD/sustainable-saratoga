@@ -159,14 +159,33 @@ describe("MapViewStub", () => {
     const from = { lat: 43.08, lng: -73.78 };
     const to = { lat: 43.09, lng: -73.79 };
     const { rerender, unmount } = render(
-      <MapView markers={[]} onMarkerSelect={() => {}} renderMarker={() => null} pinComparison={{ from, to }} />,
+      <MapView
+        markers={[]}
+        onMarkerSelect={() => {}}
+        renderMarker={() => null}
+        pinComparison={{ from, to }}
+      />,
     );
     expect(screen.getByText("Before")).toBeVisible();
-    expect(mapsMock.geocodingLibrary.Polyline).toHaveBeenLastCalledWith(expect.objectContaining({ path: [from, to], icons: [expect.objectContaining({ repeat: "8px" })] }));
+    expect(mapsMock.geocodingLibrary.Polyline).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        path: [from, to],
+        icons: [expect.objectContaining({ repeat: "8px" })],
+      }),
+    );
     const line = mapsMock.geocodingLibrary.Polyline.mock.results.at(-1)?.value;
-    rerender(<MapView markers={[]} onMarkerSelect={() => {}} renderMarker={() => null} pinComparison={{ from, to: from }} />);
+    rerender(
+      <MapView
+        markers={[]}
+        onMarkerSelect={() => {}}
+        renderMarker={() => null}
+        pinComparison={{ from, to: from }}
+      />,
+    );
     expect(line.setMap).toHaveBeenCalledWith(null);
-    expect(mapsMock.geocodingLibrary.Polyline).toHaveBeenLastCalledWith(expect.objectContaining({ path: [from, from] }));
+    expect(mapsMock.geocodingLibrary.Polyline).toHaveBeenLastCalledWith(
+      expect.objectContaining({ path: [from, from] }),
+    );
     unmount();
   });
 

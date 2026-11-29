@@ -723,11 +723,22 @@ export function EditRecordForm({ record }: { record: TreeRecord }) {
         </Dialog>
       </div>
 
-      <RecordSection title="Location" open={locationOpen} onOpenChange={setLocationOpen}>
-        <LocationSection value={location} onChange={(next) => {
-          setLocation(next);
-          if (next.pin) setPinError(false);
-        }} status={status} editing disabled={updateMutation.isPending} pinError={pinError} />
+      <RecordSection
+        title="Location"
+        open={locationOpen}
+        onOpenChange={setLocationOpen}
+      >
+        <LocationSection
+          value={location}
+          onChange={(next) => {
+            setLocation(next);
+            if (next.pin) setPinError(false);
+          }}
+          status={status}
+          editing
+          disabled={updateMutation.isPending}
+          pinError={pinError}
+        />
       </RecordSection>
 
       <RecordSection title="Contacts">

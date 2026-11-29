@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapMarker, TreeStatus } from "@repo/common";
-import { EMPTY_LOCATION, splitAddress } from "@frontend/components/records/location/types.ts";
+import {
+  EMPTY_LOCATION,
+  splitAddress,
+} from "@frontend/components/records/location/types.ts";
 import type { LocationValue } from "@frontend/components/records/location/types.ts";
 import { FullScreen } from "@frontend/components/records/location/FullScreen.tsx";
 import type {
@@ -61,14 +64,23 @@ export function RecordLocation({
   );
   const savedPin = value.pin;
   const { street, locality } = splitAddress(value.address);
-  const [city = "Saratoga Springs", state = "NY"] = locality.split(",").map((part) => part.trim()).filter(Boolean);
-  const selectedAddress = value.address ? {
-    address: street,
-    city,
-    state,
-    treeCount: suggestions.find((item) => item.address.toLowerCase() === street.toLowerCase())?.treeCount ?? 0,
-    location: selection?.kind === "address" ? selection.location : undefined,
-  } : null;
+  const [city = "Saratoga Springs", state = "NY"] = locality
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const selectedAddress = value.address
+    ? {
+        address: street,
+        city,
+        state,
+        treeCount:
+          suggestions.find(
+            (item) => item.address.toLowerCase() === street.toLowerCase(),
+          )?.treeCount ?? 0,
+        location:
+          selection?.kind === "address" ? selection.location : undefined,
+      }
+    : null;
 
   const updateSelectionFromNearbyAddress = useCallback(
     (spot: PinPlacementResult) => {
@@ -86,40 +98,50 @@ export function RecordLocation({
   const handlePinSaved = (spot: PinPlacementResult) => {
     change({ ...value, pin: { lat: spot.lat, lng: spot.lng } });
     setStep("form");
-    notify("success", editing || step === "move-pin" ? "Pin moved" : "Pin placed");
+    notify(
+      "success",
+      editing || step === "move-pin" ? "Pin moved" : "Pin placed",
+    );
   };
   const handleMapPinSaved = (spot: PinPlacementResult) => {
     change({
       ...value,
-      address: editing && value.address ? value.address : updateSelectionFromNearbyAddress(spot) ?? value.address,
+      address:
+        editing && value.address
+          ? value.address
+          : (updateSelectionFromNearbyAddress(spot) ?? value.address),
       pin: { lat: spot.lat, lng: spot.lng },
     });
     setStep("form");
-    notify("success", editing || step === "move-pin" ? "Pin moved" : "Pin placed");
+    notify(
+      "success",
+      editing || step === "move-pin" ? "Pin moved" : "Pin placed",
+    );
   };
 
   if (step === "search") {
     return (
       <FullScreen label="Choose address" onBack={() => setStep("form")}>
-      <AddressSearch
-        title={editing ? "Edit record" : "New record"}
-        suggestions={suggestions}
-        initialQuery={street}
-        onBack={() => setStep("form")}
-        onSelect={(nextSelection) => {
-          if (nextSelection.kind === "address") {
-            const address = `${nextSelection.address}, ${nextSelection.city}, ${nextSelection.state}`;
-            const normalize = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
-            if (normalize(address) === normalize(value.address)) {
-              setStep("form");
-              return;
+        <AddressSearch
+          title={editing ? "Edit record" : "New record"}
+          suggestions={suggestions}
+          initialQuery={street}
+          onBack={() => setStep("form")}
+          onSelect={(nextSelection) => {
+            if (nextSelection.kind === "address") {
+              const address = `${nextSelection.address}, ${nextSelection.city}, ${nextSelection.state}`;
+              const normalize = (text: string) =>
+                text.trim().replace(/\s+/g, " ").toLowerCase();
+              if (normalize(address) === normalize(value.address)) {
+                setStep("form");
+                return;
+              }
+              change({ ...value, address, pin: null });
             }
-            change({ ...value, address, pin: null });
-          }
-          setSelection(nextSelection);
-          setStep("pin");
-        }}
-      />
+            setSelection(nextSelection);
+            setStep("pin");
+          }}
+        />
       </FullScreen>
     );
   }
@@ -142,49 +164,55 @@ export function RecordLocation({
           : [],
       ),
     ];
-    const pinProps =
-      selectedAddress
+    const pinProps = selectedAddress
+      ? {
+          address: selectedAddress.address,
+          city: selectedAddress.city,
+          state: selectedAddress.state,
+          initialCenter: isMoving
+            ? savedPin
+              ? { lat: savedPin.lat, lng: savedPin.lng }
+              : selectedAddress.location
+            : selectedAddress.location,
+        }
+      : selection?.kind === "current-location"
         ? {
-            address: selectedAddress.address,
-            city: selectedAddress.city,
-            state: selectedAddress.state,
-            initialCenter: isMoving
-              ? savedPin
-                ? { lat: savedPin.lat, lng: savedPin.lng }
-                : selectedAddress.location
-              : selectedAddress.location,
+            initialCenter: { lat: selection.lat, lng: selection.lng },
+            initialAccuracyMeters: selection.accuracyMeters,
           }
-        : selection?.kind === "current-location"
-          ? {
-              initialCenter: { lat: selection.lat, lng: selection.lng },
-              initialAccuracyMeters: selection.accuracyMeters,
-            }
-          : isMapPlacement
-            ? { city: "Saratoga Springs", state: "NY" }
-            : {};
+        : isMapPlacement
+          ? { city: "Saratoga Springs", state: "NY" }
+          : {};
 
     return (
-      <FullScreen label={isMoving ? "Move pin" : "Place pin"} onBack={() => setStep("form")}>
-      <PinPlacement
-        {...pinProps}
-        {...(isMoving && savedPin
-          ? {
-              initialCenter: { lat: savedPin.lat, lng: savedPin.lng },
-            }
-          : {})}
-        mode={isMoving ? "move" : isMapPlacement ? "map" : "place"}
-        status={status}
-        originalPosition={editing && isMoving && savedPin ? savedPin : undefined}
-        nearbyAddresses={nearbyAddresses}
+      <FullScreen
+        label={isMoving ? "Move pin" : "Place pin"}
         onBack={() => setStep("form")}
-        onUseSpot={
-          isMoving
-            ? editing ? handlePinSaved : handleMapPinSaved
-            : isMapPlacement
-              ? handleMapPinSaved
-              : handlePinSaved
-        }
-      />
+      >
+        <PinPlacement
+          {...pinProps}
+          {...(isMoving && savedPin
+            ? {
+                initialCenter: { lat: savedPin.lat, lng: savedPin.lng },
+              }
+            : {})}
+          mode={isMoving ? "move" : isMapPlacement ? "map" : "place"}
+          status={status}
+          originalPosition={
+            editing && isMoving && savedPin ? savedPin : undefined
+          }
+          nearbyAddresses={nearbyAddresses}
+          onBack={() => setStep("form")}
+          onUseSpot={
+            isMoving
+              ? editing
+                ? handlePinSaved
+                : handleMapPinSaved
+              : isMapPlacement
+                ? handleMapPinSaved
+                : handlePinSaved
+          }
+        />
       </FullScreen>
     );
   }
@@ -272,61 +300,74 @@ export function RecordLocation({
         </output>
       )}
 
-      <div ref={pinRef} tabIndex={-1} className="scroll-mt-20 outline-none" aria-describedby={pinError ? "record-pin-error" : undefined}>
-      {savedMarker ? (
-        <div
-          aria-label="Saved pin map preview"
-          className={`relative ${editing ? "h-40" : "h-[200px] sm:h-[300px]"} w-full overflow-hidden rounded-md border border-line`}
-        >
-          <MapView
-            markers={previewMarkers}
-            selectedId={savedMarker.id}
-            onMarkerSelect={() => {}}
-            renderMarker={(marker, isSelected) =>
-              isSelected ? (
-                <StatusPin status={marker.status} width={36} selected />
-              ) : (
-                <div className="pointer-events-none opacity-60">
-                  <StatusPin status={marker.status} width={26} />
-                </div>
-              )
-            }
-            defaultCenter={{ lat: savedMarker.lat, lng: savedMarker.lng }}
-            defaultZoom={17}
-            interactive={false}
-          />
+      <div
+        ref={pinRef}
+        tabIndex={-1}
+        className="scroll-mt-20 outline-none"
+        aria-describedby={pinError ? "record-pin-error" : undefined}
+      >
+        {savedMarker ? (
+          <div
+            aria-label="Saved pin map preview"
+            className={`relative ${editing ? "h-40" : "h-[200px] sm:h-[300px]"} w-full overflow-hidden rounded-md border border-line`}
+          >
+            <MapView
+              markers={previewMarkers}
+              selectedId={savedMarker.id}
+              onMarkerSelect={() => {}}
+              renderMarker={(marker, isSelected) =>
+                isSelected ? (
+                  <StatusPin status={marker.status} width={36} selected />
+                ) : (
+                  <div className="pointer-events-none opacity-60">
+                    <StatusPin status={marker.status} width={26} />
+                  </div>
+                )
+              }
+              defaultCenter={{ lat: savedMarker.lat, lng: savedMarker.lng }}
+              defaultZoom={17}
+              interactive={false}
+            />
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => setStep("move-pin")}
+              className="absolute right-3 bottom-3 inline-flex min-h-touch items-center gap-2 rounded-pill border-2 border-primary bg-surface px-4 text-primary shadow-1"
+            >
+              <Move aria-hidden="true" className="size-5" />
+              Move pin
+            </button>
+          </div>
+        ) : (
           <button
             type="button"
             disabled={disabled}
-            onClick={() => setStep("move-pin")}
-            className="absolute right-3 bottom-3 inline-flex min-h-touch items-center gap-2 rounded-pill border-2 border-primary bg-surface px-4 text-primary shadow-1"
+            onClick={() => setStep("map-pin")}
+            aria-label={
+              selectedAddress
+                ? "Pin the exact planting spot"
+                : "No pin placed yet"
+            }
+            className={`flex ${editing ? "h-40" : "h-[300px]"} w-full flex-col items-center justify-center gap-3 rounded-md border ${pinError ? "border-error bg-error-tint" : "border-line bg-divider"} focus-visible:outline-2 focus-visible:outline-focus`}
           >
-            <Move aria-hidden="true" className="size-5" />
-            Move pin
+            <span className="type-body-strong rounded-input bg-surface px-4 py-2 text-heading shadow-1">
+              {selectedAddress ? "Pin the exact planting spot" : "No pin yet"}
+            </span>
+            <span className="type-btn-secondary inline-flex min-h-touch items-center gap-2 rounded-pill border border-primary bg-surface px-5 shadow-1">
+              <MapPin aria-hidden="true" className="size-6" />
+              Place pin on map
+            </span>
           </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setStep("map-pin")}
-          aria-label={
-            selectedAddress
-              ? "Pin the exact planting spot"
-              : "No pin placed yet"
-          }
-          className={`flex ${editing ? "h-40" : "h-[300px]"} w-full flex-col items-center justify-center gap-3 rounded-md border ${pinError ? "border-error bg-error-tint" : "border-line bg-divider"} focus-visible:outline-2 focus-visible:outline-focus`}
-        >
-          <span className="type-body-strong rounded-input bg-surface px-4 py-2 text-heading shadow-1">
-            {selectedAddress ? "Pin the exact planting spot" : "No pin yet"}
-          </span>
-          <span className="type-btn-secondary inline-flex min-h-touch items-center gap-2 rounded-pill border border-primary bg-surface px-5 shadow-1">
-            <MapPin aria-hidden="true" className="size-6" />
-            Place pin on map
-          </span>
-        </button>
-      )}
-      {pinError && <p id="record-pin-error" role="alert" className="type-body-sm mt-3 text-error">Place the pin on the exact planting spot</p>}
+        )}
+        {pinError && (
+          <p
+            id="record-pin-error"
+            role="alert"
+            className="type-body-sm mt-3 text-error"
+          >
+            Place the pin on the exact planting spot
+          </p>
+        )}
       </div>
     </section>
   );
