@@ -42,8 +42,13 @@ const mapsMock = vi.hoisted(() => {
     },
   };
   const geocodingLibrary = {
-    Polyline: vi.fn<() => { setMap: (map: unknown) => void }>(function () {
-      return { setMap: vi.fn<(map: unknown) => void>() };
+    Polyline: vi.fn<
+      () => { setMap: (map: unknown) => void; setPath: (path: unknown) => void }
+    >(function () {
+      return {
+        setMap: vi.fn<(map: unknown) => void>(),
+        setPath: vi.fn<(path: unknown) => void>(),
+      };
     }),
     Geocoder: class {
       async geocode() {
@@ -169,11 +174,11 @@ describe("MapViewStub", () => {
     expect(screen.getByText("Before")).toBeVisible();
     expect(mapsMock.geocodingLibrary.Polyline).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        path: [from, to],
         icons: [expect.objectContaining({ repeat: "8px" })],
       }),
     );
     const line = mapsMock.geocodingLibrary.Polyline.mock.results.at(-1)?.value;
+    expect(line.setPath).toHaveBeenLastCalledWith([from, to]);
     rerender(
       <MapView
         markers={[]}
@@ -182,11 +187,11 @@ describe("MapViewStub", () => {
         pinComparison={{ from, to: from }}
       />,
     );
-    expect(line.setMap).toHaveBeenCalledWith(null);
-    expect(mapsMock.geocodingLibrary.Polyline).toHaveBeenLastCalledWith(
-      expect.objectContaining({ path: [from, from] }),
-    );
+    expect(mapsMock.geocodingLibrary.Polyline).toHaveBeenCalledTimes(1);
+    expect(line.setPath).toHaveBeenLastCalledWith([from, from]);
+    expect(line.setMap).not.toHaveBeenCalledWith(null);
     unmount();
+    expect(line.setMap).toHaveBeenLastCalledWith(null);
   });
 
   it("renders a button per marker", () => {

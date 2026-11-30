@@ -117,11 +117,9 @@ function PinComparison({
   const map = useMap();
   const maps = useMapsLibrary("maps");
 
-  useEffect(() => {
-    if (!map || !maps) return;
-    const line = new maps.Polyline({
-      map,
-      path: [from, to],
+  const line = useMemo(() => {
+    if (!maps) return null;
+    return new maps.Polyline({
       clickable: false,
       strokeOpacity: 0,
       icons: [
@@ -139,8 +137,16 @@ function PinComparison({
         },
       ],
     });
-    return () => line.setMap(null);
-  }, [map, maps, from, to]);
+  }, [maps]);
+
+  useEffect(() => {
+    line?.setMap(map);
+    return () => line?.setMap(null);
+  }, [map, line]);
+
+  useEffect(() => {
+    line?.setPath([from, to]);
+  }, [line, from, to]);
 
   return (
     <AdvancedMarker position={from} anchorTop="-14px">
