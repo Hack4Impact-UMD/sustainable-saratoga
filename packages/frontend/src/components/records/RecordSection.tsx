@@ -10,6 +10,8 @@ interface RecordSectionProps {
   defaultOpen?: boolean;
   children: React.ReactNode;
   dropdown?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /** One record section: full-width gray title bar, white content. */
@@ -18,6 +20,8 @@ export function RecordSection({
   defaultOpen = false,
   children,
   dropdown = true,
+  open,
+  onOpenChange,
 }: RecordSectionProps) {
   if (!dropdown) {
     return (
@@ -49,6 +53,8 @@ export function RecordSection({
   return (
     <Collapsible
       defaultOpen={defaultOpen}
+      open={open}
+      onOpenChange={onOpenChange}
       className="border-t border-divider first:border-t-0"
     >
       <h2 className="m-0">

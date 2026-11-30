@@ -7,6 +7,9 @@ import {
   SearchIcon,
 } from "@frontend/components/records/location/icons.tsx";
 import { PlacePinScreen } from "@frontend/components/records/location/PlacePinScreen.tsx";
+import { RecordLocation } from "@frontend/components/records/location/RecordLocation.tsx";
+import type { TreeStatus } from "@repo/common";
+import type { AddressSuggestion } from "@frontend/components/records/location/AddressSearch.tsx";
 import type { LocationValue } from "@frontend/components/records/location/types.ts";
 
 type Props = {
@@ -14,11 +17,23 @@ type Props = {
   onChange: (next: LocationValue) => void;
   /** Locks every field, e.g. while the record is being created. */
   disabled?: boolean;
+  editing?: boolean;
+  status?: TreeStatus;
+  suggestions?: AddressSuggestion[];
+  pinError?: boolean;
 };
 
 type Screen = "form" | "address" | "pin";
 
-export function LocationSection({ value, onChange, disabled = false }: Props) {
+export function LocationSection({
+  value,
+  onChange,
+  disabled = false,
+  editing = false,
+  status,
+  suggestions = [],
+  pinError,
+}: Props) {
   const [screen, setScreen] = useState<Screen>("form");
 
   function handleAddressSubmit(address: string) {
@@ -32,43 +47,57 @@ export function LocationSection({ value, onChange, disabled = false }: Props) {
   return (
     <div className="space-y-4">
       {/* Address: opens the address entry page */}
-      <div className="space-y-2">
-        <FieldLabel htmlFor="location-address" required hint={g.address}>
-          Address
-        </FieldLabel>
-
-        <button
-          id="location-address"
-          type="button"
+      {editing ? (
+        <RecordLocation
+          value={value}
+          onChange={onChange}
+          suggestions={suggestions}
+          status={status}
           disabled={disabled}
-          onClick={() => setScreen("address")}
-          className="flex min-h-11 w-full items-center gap-2 rounded-[8px] border border-divider bg-surface px-3 text-left text-[15px] disabled:opacity-60"
-        >
-          {!value.address && <SearchIcon className="shrink-0 text-body" />}
-          <span
-            className={`truncate ${value.address ? "text-heading" : "text-body-muted"}`}
-          >
-            {value.address || "Start typing an address"}
-          </span>
-        </button>
-      </div>
+          pinError={pinError}
+          editing
+        />
+      ) : (
+        <>
+          <div className="space-y-2">
+            <FieldLabel htmlFor="location-address" required hint={g.address}>
+              Address
+            </FieldLabel>
 
-      {/* No pin yet: opens the Place pin page */}
-      <div className="flex h-36 flex-col items-center justify-center gap-3 rounded-[8px] bg-[#eceee9]">
-        <span className="rounded-md bg-surface px-3 py-1 text-[14px] text-heading">
-          {value.address ? "Pin the exact planting spot" : "No pin yet"}
-        </span>
+            <button
+              id="location-address"
+              type="button"
+              disabled={disabled}
+              onClick={() => setScreen("address")}
+              className="flex min-h-11 w-full items-center gap-2 rounded-[8px] border border-divider bg-surface px-3 text-left text-[15px] disabled:opacity-60"
+            >
+              {!value.address && <SearchIcon className="shrink-0 text-body" />}
+              <span
+                className={`truncate ${value.address ? "text-heading" : "text-body-muted"}`}
+              >
+                {value.address || "Start typing an address"}
+              </span>
+            </button>
+          </div>
 
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setScreen("pin")}
-          className="flex h-9 items-center gap-1.5 rounded-full border border-primary bg-surface px-4 text-[14px] font-semibold text-primary disabled:opacity-60"
-        >
-          <MapPinIcon className="size-4" />
-          Place pin on map
-        </button>
-      </div>
+          {/* No pin yet: opens the Place pin page */}
+          <div className="flex h-36 flex-col items-center justify-center gap-3 rounded-[8px] bg-[#eceee9]">
+            <span className="rounded-md bg-surface px-3 py-1 text-[14px] text-heading">
+              {value.address ? "Pin the exact planting spot" : "No pin yet"}
+            </span>
+
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => setScreen("pin")}
+              className="flex h-9 items-center gap-1.5 rounded-full border border-primary bg-surface px-4 text-[14px] font-semibold text-primary disabled:opacity-60"
+            >
+              <MapPinIcon className="size-4" />
+              Place pin on map
+            </button>
+          </div>
+        </>
+      )}
 
       {/* Location description & landmarks */}
       <div className="space-y-2">

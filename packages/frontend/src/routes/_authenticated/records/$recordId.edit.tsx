@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { TreeRecord } from "@repo/common";
 import { ChevronDown, Check, Search, X, UserRound, MapPin } from "lucide-react";
@@ -91,9 +91,26 @@ function EditRecordPage() {
   return <EditRecordForm record={recordQuery.data} />;
 }
 
-function EditRecordForm({ record }: { record: TreeRecord }) {
+export function EditRecordForm({ record }: { record: TreeRecord }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const peopleQuery = useQuery(trpc.people.list.queryOptions());
+  const recordsQuery = useQuery(trpc.records.list.queryOptions());
+  const addressSuggestions = [
+    ...new Map(
+      (recordsQuery.data ?? [record]).map((item) => [
+        [item.address, item.city, item.state].join(", "),
+        {
+          address: item.address,
+          city: item.city,
+          state: item.state,
+          treeCount: item.treeCount,
+          hasHouseNumber: /^\d/.test(item.address),
+          location: { lat: item.lat, lng: item.lng },
+        },
+      ]),
+    ).values(),
+  ];
   const [status, setStatus] = useState(record.status);
   const [statusOpen, setStatusOpen] = useState(false);
 
@@ -209,6 +226,8 @@ function EditRecordForm({ record }: { record: TreeRecord }) {
   };
 
   const [location, setLocation] = useState(initialLocation);
+  const [pinError, setPinError] = useState(false);
+  const [locationOpen, setLocationOpen] = useState(true);
   const [contacts, setContacts] = useState(initialContacts);
   const [siteAssessment, setSiteAssessment] = useState(initialSiteAssessment);
   const [plantingPreparation, setPlantingPreparation] = useState(
@@ -290,7 +309,13 @@ function EditRecordForm({ record }: { record: TreeRecord }) {
 
   const updateMutation = useMutation(
     trpc.records.update.mutationOptions({
-      onSuccess: () => {
+      onSuccess: async () => {
+        await Promise.all([
+          queryClient.invalidateQueries(
+            trpc.records.getById.queryOptions({ id: record.id }),
+          ),
+          queryClient.invalidateQueries(trpc.records.list.queryOptions()),
+        ]);
         navigate({
           to: "/records/$recordId",
           params: { recordId: record.id },
@@ -301,6 +326,11 @@ function EditRecordForm({ record }: { record: TreeRecord }) {
 
   function handleSave() {
     if (!canSave || updateMutation.isPending) return;
+    if (!location.pin) {
+      setLocationOpen(true);
+      setPinError(true);
+      return;
+    }
 
     const addressParts = location.address
       .split(",")
@@ -329,8 +359,8 @@ function EditRecordForm({ record }: { record: TreeRecord }) {
       city,
       state,
       zip: record.zip,
-      lat: location.pin?.lat ?? record.lat,
-      lng: location.pin?.lng ?? record.lng,
+      lat: location.pin.lat,
+      lng: location.pin.lng,
 
       treeNumber: record.treeNumber,
       treeCount: record.treeCount,
@@ -716,8 +746,23 @@ function EditRecordForm({ record }: { record: TreeRecord }) {
         </Dialog>
       </div>
 
-      <RecordSection title="Location" defaultOpen>
-        <LocationSection value={location} onChange={setLocation} />
+      <RecordSection
+        title="Location"
+        open={locationOpen}
+        onOpenChange={setLocationOpen}
+      >
+        <LocationSection
+          value={location}
+          onChange={(next) => {
+            setLocation(next);
+            if (next.pin) setPinError(false);
+          }}
+          status={status}
+          editing
+          disabled={updateMutation.isPending}
+          pinError={pinError}
+          suggestions={addressSuggestions}
+        />
       </RecordSection>
 
       <RecordSection title="Contacts">
