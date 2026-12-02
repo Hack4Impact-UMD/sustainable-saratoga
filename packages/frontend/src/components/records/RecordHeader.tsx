@@ -74,7 +74,7 @@ export function RecordHeader({ record }: { record: TreeRecord }) {
         >
           {record.address}
         </p>
-        
+
         <Link
           to="/records/$recordId/edit"
           params={{ recordId: record.id }}

@@ -64,7 +64,10 @@ function EditRecord({ record }: { record: TreeRecord }) {
         </Button>
       </div>
       {form.changedCount > 0 && (
-        <p role="status" className="type-caption bg-selected px-4 py-2 text-primary">
+        <p
+          role="status"
+          className="type-caption bg-selected px-4 py-2 text-primary"
+        >
           {countLabel}
         </p>
       )}
