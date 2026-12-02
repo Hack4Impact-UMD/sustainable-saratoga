@@ -5,7 +5,6 @@ import type { FormPhoto } from "@frontend/components/records/form/recordFormValu
 import { formatDate } from "@frontend/lib/formatDate.ts";
 
 /** Editable photo grid */
-/* TODO: in another task */
 export function RecordFormPhotos({
   photos,
   onChange,
@@ -15,15 +14,18 @@ export function RecordFormPhotos({
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
-  function remove(photo: FormPhoto) {
+  function remove(index: number) {
+    const photo = photos[index];
+    if (!photo) return;
     if (photo.src.startsWith("blob:")) URL.revokeObjectURL?.(photo.src);
-    onChange(photos.filter((p) => p.src !== photo.src));
+    onChange(photos.filter((_, photoIndex) => photoIndex !== index));
   }
 
   function add(files: FileList | null) {
     const picked = Array.from(files ?? []);
     if (picked.length === 0) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const added = picked.map((file) => ({
       src: URL.createObjectURL(file),
       caption: file.name.replace(/\.[^.]+$/, "") || "New photo",
@@ -36,8 +38,11 @@ export function RecordFormPhotos({
     <div className="flex flex-col gap-4">
       {photos.length > 0 && (
         <ul className="grid grid-cols-3 gap-2" data-testid="photo-grid">
-          {photos.map((photo) => (
-            <li key={photo.src} className="flex min-w-0 flex-col gap-1">
+          {photos.map((photo, index) => (
+            <li
+              key={`${photo.src}-${photo.caption}-${photo.takenAt ?? ""}`}
+              className="flex min-w-0 flex-col gap-1"
+            >
               <div className="relative">
                 <img
                   src={photo.src}
@@ -47,7 +52,7 @@ export function RecordFormPhotos({
                 <button
                   type="button"
                   aria-label={`Remove photo: ${photo.caption}`}
-                  onClick={() => remove(photo)}
+                  onClick={() => remove(index)}
                   className="absolute top-1 right-1 flex size-8 items-center justify-center rounded-full bg-black text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <XIcon aria-hidden="true" className="size-4" />

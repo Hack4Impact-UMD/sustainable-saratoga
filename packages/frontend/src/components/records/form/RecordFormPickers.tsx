@@ -4,8 +4,25 @@
  *
  * `id` goes on the trigger so the field label focuses it.
  */
+import { useId, useState } from "react";
+import { Check, ChevronDown, UserRound } from "lucide-react";
 import type { RecordStatus } from "@frontend/components/records/form/recordFormValues.ts";
-import { SelectInput } from "@frontend/components/ui/form-controls.tsx";
+import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
+import { PeopleSearchInput } from "@frontend/components/ui/PeopleSearchInput.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@frontend/components/ui/select.tsx";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetTitle,
+} from "@frontend/components/ui/sheet.tsx";
+import { useAuth } from "@frontend/lib/useAuth.ts";
 
 interface PickerBase {
   id: string;
@@ -30,23 +47,51 @@ export function StatusPicker({
   value: RecordStatus;
   onChange: (status: RecordStatus) => void;
 }) {
-  const entries = Object.entries(statusLabels) as [RecordStatus, string][];
+  const statuses = Object.keys(statusLabels) as RecordStatus[];
   return (
-    <SelectInput
-      id={id}
-      invalid={invalid}
-      describedBy={describedBy}
-      value={statusLabels[value]}
-      options={entries.map(([, label]) => label)}
-      onChange={(label) => {
-        const match = entries.find(([, l]) => l === label);
-        if (match) onChange(match[0]);
+    <Select
+      value={value}
+      onValueChange={(next) => {
+        const selected = statuses.find((status) => status === next);
+        if (selected) onChange(selected);
       }}
-    />
+    >
+      <SelectTrigger
+        id={id}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        className="w-full px-3 data-[size=default]:h-11"
+      >
+        <SelectValue>{statusLabels[value]}</SelectValue>
+      </SelectTrigger>
+      <SelectContent
+        align="start"
+        alignItemWithTrigger={false}
+        className="mt-1 p-1.25 border-divider bg-surface shadow-2"
+      >
+        {statuses.map((status) => (
+          <SelectItem
+            key={status}
+            value={status}
+            className="flex h-11 rounded-input px-3 items-center self-stretch shrink-0 type-body text-heading data-[highlighted]:bg-hover data-[selected]:bg-selected data-[selected]:font-bold data-[selected]:text-primary data-[highlighted]:data-selected:bg-selected"
+          >
+            <span aria-hidden="true" className="flex shrink-0 items-center">
+              <StatusPin status={status} width={16.5} flat />
+            </span>
+            {statusLabels[status]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
-const sampleMembers = ["Dana Ruiz", "Leo Brandt", "Priya Nair", "Sam Okafor"];
+const sampleMembers = [
+  { name: "Dana Ruiz", role: "Volunteer" },
+  { name: "Leo Brandt", role: "Admin" },
+  { name: "Priya Nair", role: "Volunteer" },
+  { name: "Sam Okafor", role: "Volunteer" },
+];
 
 /** `value` is the member's name for now; null means Unassigned. */
 export function MemberPicker({
@@ -59,17 +104,189 @@ export function MemberPicker({
   value: string | null;
   onChange: (member: string | null) => void;
 }) {
-  return (
-    <SelectInput
-      id={id}
-      invalid={invalid}
-      describedBy={describedBy}
-      value={value}
-      placeholder="Unassigned"
-      options={sampleMembers}
-      onChange={onChange}
-    />
+  const { user } = useAuth();
+  const radioGroupName = useId();
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const signedInName =
+    user?.displayName?.trim() || user?.email?.split("@")[0] || null;
+  const members = [...sampleMembers];
+
+  for (const name of [signedInName, value]) {
+    if (
+      name &&
+      !members.some(
+        (member) => member.name.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      members.unshift({ name, role: "Volunteer" });
+    }
+  }
+
+  const options = [
+    {
+      name: "Unassigned",
+      role: "No responsible member",
+      value: null,
+      isYou: false,
+    },
+    ...members.map(({ name, role }) => ({
+      name,
+      role,
+      value: name,
+      isYou: name.toLowerCase() === signedInName?.toLowerCase(),
+    })),
+  ];
+  const filteredOptions = options.filter((option) =>
+    `${option.name} ${option.role ?? ""}${option.isYou ? " (you)" : ""}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
   );
+
+  function selectMember(member: string | null) {
+    onChange(member);
+    setOpen(false);
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen);
+        if (!isOpen) setSearch("");
+      }}
+    >
+      <SheetTrigger
+        render={
+          <button
+            id={id}
+            type="button"
+            aria-label="Responsible member"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-describedby={describedBy}
+            aria-controls={`${id}-sheet`}
+            data-invalid={invalid || undefined}
+            className="flex h-11 w-full items-center justify-between rounded-input border border-input bg-transparent px-3 type-body text-heading transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:border-focus aria-expanded:ring-2 aria-expanded:ring-ring/50 data-[invalid]:border-destructive data-[invalid]:ring-2 data-[invalid]:ring-destructive/20"
+          />
+        }
+      >
+        {value ?? "Unassigned"}
+        <ChevronDown
+          aria-hidden="true"
+          className={`size-5 text-icon-primary transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </SheetTrigger>
+      <SheetContent
+        id={`${id}-sheet`}
+        side="bottom"
+        className="max-h-[78dvh] gap-0 overflow-hidden p-4"
+      >
+        <SheetTitle className="pr-14 text-heading font-[Lora]">
+          Responsible member
+        </SheetTitle>
+        <div className="shrink-0 pt-3 pb-2 text-[#757575]">
+          <PeopleSearchInput
+            aria-label="Search members"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onClear={() => setSearch("")}
+            placeholder="Search members"
+          />
+        </div>
+        <div
+          role="radiogroup"
+          aria-label="Responsible member options"
+          className="min-h-0 overflow-y-auto"
+        >
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((option, index) => {
+              const isSelected = option.value === value;
+              const separator =
+                index < filteredOptions.length - 1
+                  ? "border-b border-divider"
+                  : "";
+              return (
+                <label key={option.name} className="block cursor-pointer">
+                  <input
+                    type="radio"
+                    name={radioGroupName}
+                    value={option.value ?? ""}
+                    checked={isSelected}
+                    onChange={() => selectMember(option.value)}
+                    className="peer sr-only"
+                  />
+                  <span
+                    className={`flex h-13 w-full items-center gap-3 px-2 text-left type-body text-heading hover:bg-hover peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:bg-selected peer-checked:font-bold peer-checked:text-primary ${separator}`}
+                  >
+                    {option.value === null ? (
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-surface border border-line text-icon-primary"
+                      >
+                        <UserRound className="size-4" />
+                      </span>
+                    ) : option.isYou ? (
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-[#C7CCC6]"
+                      >
+                        <UserRound
+                          className="size-7"
+                          fill="#EEF0EC"
+                          stroke="none"
+                        />
+                      </span>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary font-bold text-[12px] text-on-primary"
+                      >
+                        {memberInitials(option.name)}
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`block truncate type-error ${isSelected ? "text-primary-pressed font-semibold" : "text-heading"}`}
+                      >
+                        {option.name}
+                        {option.isYou && " (you)"}
+                      </span>
+                      {option.role && (
+                        <span className="block truncate type-caption text-body-muted">
+                          {option.role}
+                        </span>
+                      )}
+                    </span>
+                    {isSelected && (
+                      <Check
+                        aria-hidden="true"
+                        className="size-5 shrink-0 text-primary"
+                      />
+                    )}
+                  </span>
+                </label>
+              );
+            })
+          ) : (
+            <p
+              aria-live="polite"
+              className="px-3 py-4 type-body text-body-muted"
+            >
+              No members found.
+            </p>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function memberInitials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return parts.length > 1
+    ? `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase()
+    : (parts[0]?.slice(0, 2).toUpperCase() ?? "");
 }
 
 export interface SpeciesChoice {
@@ -80,8 +297,12 @@ export interface SpeciesChoice {
 const sampleSpecies: SpeciesChoice[] = [
   { species: "Red maple", scientificName: "Acer rubrum" },
   { species: "Sugar maple", scientificName: "Acer saccharum" },
+  { species: "Freeman maple", scientificName: "Acer × freemanii" },
   { species: "Swamp white oak", scientificName: "Quercus bicolor" },
+  { species: "Serviceberry", scientificName: "Amelanchier canadensis" },
   { species: "Ginkgo", scientificName: "Ginkgo biloba" },
+  { species: "Eastern redbud", scientificName: "Cercis canadensis" },
+  { species: "Kentucky coffeetree", scientificName: "Gymnocladus dioicus" },
 ];
 
 /** onChange(null) is "Clear selection". */
@@ -95,17 +316,127 @@ export function SpeciesPicker({
   value: SpeciesChoice | null;
   onChange: (choice: SpeciesChoice | null) => void;
 }) {
+  const radioGroupName = useId();
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredSpecies = sampleSpecies.filter(({ species, scientificName }) =>
+    `${species} ${scientificName}`.toLowerCase().includes(normalizedSearch),
+  );
+
+  function selectSpecies(choice: SpeciesChoice | null) {
+    onChange(choice);
+    setOpen(false);
+  }
+
   return (
-    <SelectInput
-      id={id}
-      invalid={invalid}
-      describedBy={describedBy}
-      value={value?.species ?? null}
-      placeholder="Select a species"
-      options={sampleSpecies.map((s) => s.species)}
-      onChange={(name) =>
-        onChange(sampleSpecies.find((s) => s.species === name) ?? null)
-      }
-    />
+    <Sheet
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen);
+        if (!isOpen) setSearch("");
+      }}
+    >
+      <SheetTrigger
+        render={
+          <button
+            id={id}
+            type="button"
+            aria-label="Species"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-describedby={describedBy}
+            aria-controls={`${id}-sheet`}
+            data-invalid={invalid || undefined}
+            className="flex h-11 w-full items-center justify-between rounded-input border border-input bg-transparent px-3 type-body text-heading transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:border-focus aria-expanded:ring-2 aria-expanded:ring-ring/50 data-[invalid]:border-destructive data-[invalid]:ring-2 data-[invalid]:ring-destructive/20"
+          />
+        }
+      >
+        {value?.species ?? "Select a species"}
+        <ChevronDown
+          aria-hidden="true"
+          className={`size-5 text-icon-primary transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </SheetTrigger>
+      <SheetContent
+        id={`${id}-sheet`}
+        side="bottom"
+        className="max-h-[78dvh] gap-0 overflow-hidden p-4"
+      >
+        <SheetTitle className="pr-14 text-heading font-[Lora]">
+          Species
+        </SheetTitle>
+        <div className="shrink-0 pt-3 pb-2 text-[#757575]">
+          <PeopleSearchInput
+            aria-label="Search species"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onClear={() => setSearch("")}
+            placeholder="Search species"
+          />
+        </div>
+        <div
+          role="radiogroup"
+          aria-label="Species options"
+          className="min-h-0 flex-1 overflow-y-auto"
+        >
+          {filteredSpecies.length > 0 ? (
+            filteredSpecies.map((choice, index) => {
+              const isSelected = choice.species === value?.species;
+              const separator =
+                index < filteredSpecies.length - 1
+                  ? "border-b border-divider"
+                  : "";
+              return (
+                <label key={choice.species} className="block cursor-pointer">
+                  <input
+                    type="radio"
+                    name={radioGroupName}
+                    value={choice.species}
+                    checked={isSelected}
+                    onChange={() => selectSpecies(choice)}
+                    className="peer sr-only"
+                  />
+                  <span
+                    className={`flex h-[61px] w-full items-center gap-3 px-3 text-left hover:bg-hover peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:bg-selected ${separator}`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`block truncate type-body-sm ${isSelected ? "font-semibold text-primary" : "text-heading"}`}
+                      >
+                        {choice.species}
+                      </span>
+                      <span className="block truncate type-caption text-body-muted">
+                        {choice.scientificName}
+                      </span>
+                    </span>
+                    {isSelected && (
+                      <Check
+                        aria-hidden="true"
+                        className="size-5.5 shrink-0 text-primary stroke-2.2"
+                      />
+                    )}
+                  </span>
+                </label>
+              );
+            })
+          ) : (
+            <p
+              aria-live="polite"
+              className="px-3 py-4 type-body text-body-muted"
+            >
+              No species found.
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => selectSpecies(null)}
+          className="mt-3 h-11 w-full shrink-0 rounded-pill border border-primary bg-surface type-btn-secondary text-primary hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Clear selection
+        </button>
+      </SheetContent>
+    </Sheet>
   );
 }

@@ -135,7 +135,7 @@ function normalize(value: string | null | undefined): string {
 }
 
 function photoSignature(photos: FormPhoto[]): string {
-  return JSON.stringify(photos.map((p) => [p.src, p.caption]));
+  return JSON.stringify(photos.map((p) => [p.src, p.caption, p.takenAt]));
 }
 
 function isChanged(

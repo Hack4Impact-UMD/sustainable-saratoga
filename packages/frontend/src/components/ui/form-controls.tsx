@@ -113,18 +113,25 @@ export function SegmentedChoice({
   onChange,
   labelledBy,
   size = "md",
+  invalid,
+  describedBy,
 }: {
   options: string[];
   value: string | null;
   onChange: (value: string) => void;
   labelledBy: string;
   size?: "md" | "sm";
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   const name = useId();
   return (
     <div
       role="radiogroup"
       aria-labelledby={labelledBy}
+      aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
+      data-invalid={invalid || undefined}
       className={cn(
         "grid grid-cols-2 gap-3",
         size === "sm" ? "w-36 gap-2" : "w-full",
@@ -138,11 +145,15 @@ export function SegmentedChoice({
             value={option}
             checked={value === option}
             onChange={() => onChange(option)}
+            aria-describedby={describedBy}
             className="peer sr-only"
           />
           <span
             className={cn(
-              "flex items-center justify-center rounded-input border border-line-strong bg-surface type-btn-secondary text-heading transition-colors hover:bg-hover peer-checked:border-primary peer-checked:bg-selected peer-checked:text-primary peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
+              "flex items-center justify-center rounded-input border bg-surface type-btn-secondary text-heading transition-colors hover:bg-hover peer-checked:bg-selected peer-checked:text-primary peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
+              invalid
+                ? "border-destructive peer-checked:border-destructive"
+                : "border-line-strong peer-checked:border-primary",
               size === "sm" ? "h-10" : "h-11",
             )}
           >
@@ -166,6 +177,8 @@ export function RadioList({
   allowOther,
   otherLabel = "Other",
   otherPlaceholder = "Type a short answer",
+  invalid,
+  describedBy,
 }: {
   options: string[];
   value: string | null;
@@ -174,6 +187,8 @@ export function RadioList({
   allowOther?: boolean;
   otherLabel?: string;
   otherPlaceholder?: string;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   const name = useId();
   const otherInput = useRef<HTMLInputElement>(null);
@@ -184,10 +199,20 @@ export function RadioList({
     Boolean(allowOther) && !isPreset && (otherActive || Boolean(value));
 
   const row = "flex min-h-11 items-center gap-3 type-body text-heading";
-  const radio = "size-5 shrink-0 accent-primary";
+  const radio = cn(
+    "size-5 shrink-0 focus-visible:ring-2 focus-visible:ring-ring",
+    invalid ? "accent-destructive" : "accent-primary",
+  );
 
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className="flex flex-col">
+    <div
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
+      data-invalid={invalid || undefined}
+      className="flex flex-col"
+    >
       {options.map((option) => (
         <label key={option} className={cn(row, "cursor-pointer")}>
           <input
@@ -199,6 +224,7 @@ export function RadioList({
               setOtherActive(false);
               onChange(option);
             }}
+            aria-describedby={describedBy}
             className={radio}
           />
           {option}
@@ -216,6 +242,7 @@ export function RadioList({
                 onChange("");
                 otherInput.current?.focus();
               }}
+              aria-describedby={describedBy}
               className={radio}
             />
             {otherLabel}:
@@ -236,7 +263,12 @@ export function RadioList({
               setOtherActive(true);
               onChange(e.target.value);
             }}
-            className="min-w-0 flex-1 border-b border-input bg-transparent py-1 type-body outline-none placeholder:text-body-muted focus-visible:border-ring"
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            className={cn(
+              "min-w-0 flex-1 border-b bg-transparent py-1 type-body outline-none placeholder:text-body-muted focus-visible:border-ring",
+              invalid ? "border-destructive" : "border-input",
+            )}
           />
         </div>
       )}

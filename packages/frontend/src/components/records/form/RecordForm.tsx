@@ -136,12 +136,14 @@ export function RecordForm({
             info={g.ownership}
             error={errors.ownership}
           >
-            {({ labelId }) => (
+            {({ labelId, invalid, describedBy }) => (
               <SegmentedChoice
                 labelledBy={labelId}
                 options={ownershipOptions}
                 value={values.ownership}
                 onChange={(v) => setField("ownership", v)}
+                invalid={invalid}
+                describedBy={describedBy}
               />
             )}
           </FormField>
@@ -198,12 +200,14 @@ export function RecordForm({
             info={g.propertyOwner}
             error={errors.propertyOwner}
           >
-            {({ labelId }) => (
+            {({ labelId, invalid, describedBy }) => (
               <SegmentedChoice
                 labelledBy={labelId}
                 options={propertyOwnerOptions}
                 value={values.propertyOwner}
                 onChange={(v) => setField("propertyOwner", v)}
+                invalid={invalid}
+                describedBy={describedBy}
               />
             )}
           </FormField>
@@ -233,12 +237,14 @@ export function RecordForm({
             info={g.ifNotInRow}
             error={errors.ifNotInRow}
           >
-            {({ labelId }) => (
+            {({ labelId, invalid, describedBy }) => (
               <RadioList
                 labelledBy={labelId}
                 options={ifNotInRowOptions}
                 value={values.ifNotInRow}
                 onChange={(v) => setField("ifNotInRow", v)}
+                invalid={invalid}
+                describedBy={describedBy}
               />
             )}
           </FormField>
@@ -264,13 +270,15 @@ export function RecordForm({
             info={g.wireConflict}
             error={errors.wireConflict}
           >
-            {({ labelId }) => (
+            {({ labelId, invalid, describedBy }) => (
               <RadioList
                 allowOther
                 labelledBy={labelId}
                 options={wireConflictOptions}
                 value={values.wireConflict}
                 onChange={(v) => setField("wireConflict", v)}
+                invalid={invalid}
+                describedBy={describedBy}
               />
             )}
           </FormField>
@@ -318,13 +326,15 @@ export function RecordForm({
               info={info}
               error={errors[key]}
             >
-              {({ labelId }) => (
+              {({ labelId, invalid, describedBy }) => (
                 <SegmentedChoice
                   size="sm"
                   labelledBy={labelId}
                   options={yesNoOptions}
                   value={values[key]}
                   onChange={(v) => setField(key, v)}
+                  invalid={invalid}
+                  describedBy={describedBy}
                 />
               )}
             </FormField>
@@ -394,7 +404,11 @@ export function RecordForm({
                 />
               )}
             </FormField>
-            <FormField label="Event Year" info={g.eventYear} error={errors.year}>
+            <FormField
+              label="Event Year"
+              info={g.eventYear}
+              error={errors.year}
+            >
               {({ id, invalid, describedBy }) => (
                 <SelectInput
                   id={id}
