@@ -4,11 +4,15 @@ import { userRole, volunteerTypes } from "@common/user.ts";
 
 // Inputs for accepting an invitation.
 export const checkInviteInput = type({
-  token: "string > 0",
+  token: type("string > 0").narrow(
+    (t, ctx) => !t.includes("/") || ctx.mustBe("a token without path separators"),
+  ),
 });
 
 export const acceptInviteInput = type({
-  token: "string > 0",
+  token: type("string > 0").narrow(
+    (t, ctx) => !t.includes("/") || ctx.mustBe("a token without path separators"),
+  ),
   firstName: nonEmptyTrimmed,
   lastName: nonEmptyTrimmed,
   "volunteerTypes?": volunteerTypes,
