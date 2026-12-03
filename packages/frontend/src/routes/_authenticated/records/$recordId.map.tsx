@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { RecordFullMap } from "@frontend/components/records/RecordFullMap.tsx";
 import {
   getSampleRecord,
@@ -18,6 +18,9 @@ function RecordMapPage() {
     return (
       <p role="alert" className="type-body p-4 text-body">
         Record not found.
+        <Link to="/" className="type-link ml-1">
+          Back to records
+        </Link>
       </p>
     );
   }

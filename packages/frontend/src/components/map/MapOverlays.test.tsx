@@ -25,7 +25,7 @@ function renderOverlays() {
 }
 
 describe("MapOverlays", () => {
-  it("renders location and add-record buttons", () => {
+  it("renders location and new-record buttons", () => {
     renderOverlays();
 
     expect(screen.getByTestId("map-overlay").firstElementChild).toHaveClass(
@@ -34,7 +34,7 @@ describe("MapOverlays", () => {
     expect(
       screen.getByRole("button", { name: "Find my location" }),
     ).toHaveClass("pointer-events-auto");
-    expect(screen.getByRole("button", { name: "Add record" })).toHaveClass(
+    expect(screen.getByRole("button", { name: "New record" })).toHaveClass(
       "pointer-events-auto",
     );
   });

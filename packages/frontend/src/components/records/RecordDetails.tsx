@@ -16,7 +16,7 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
     <div>
       <RecordHeader record={record} />
 
-      <RecordSection title="Location" defaultOpen>
+      <RecordSection title="Location">
         <div className="flex flex-col gap-4">
           <FieldList>
             <Field
