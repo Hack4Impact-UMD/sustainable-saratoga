@@ -1,12 +1,6 @@
-import { type } from "arktype";
 import type { Firestore } from "firebase-admin/firestore";
 import { treeDocument } from "@repo/common";
 import type { MapMarker, MapMarkersInput } from "@repo/common";
-
-const addressGroup = type({
-  count: "number.safe >= 0",
-  nextTreeNumber: "number.safe >= 1",
-});
 
 export async function listMapMarkers(
   db: Firestore,
@@ -15,18 +9,12 @@ export async function listMapMarkers(
   const snapshot = await db.collection("trees").get();
   const docs = snapshot.docs.map((doc) => treeDocument.assert(doc.data()));
 
-  // Collect the unique address keys we need counts for.
-  const addressKeys = [...new Set(docs.map((d) => d.addressKey))];
+  // Count trees per address key from the snapshot itself — avoids a separate
+  // treeAddresses read and guarantees treeCount >= 1 for every listed tree.
   const countMap = new Map<string, number>();
-  await Promise.all(
-    addressKeys.map(async (key) => {
-      const groupSnap = await db.collection("treeAddresses").doc(key).get();
-      const count = groupSnap.exists
-        ? addressGroup.assert(groupSnap.data()).count
-        : 0;
-      countMap.set(key, count);
-    }),
-  );
+  for (const doc of docs) {
+    countMap.set(doc.addressKey, (countMap.get(doc.addressKey) ?? 0) + 1);
+  }
 
   const markers: MapMarker[] = docs.map((record) => {
     const treeCount = countMap.get(record.addressKey) ?? 1;

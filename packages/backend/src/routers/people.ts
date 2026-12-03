@@ -2,8 +2,8 @@ import { removeAccessInput } from "@repo/common";
 import type { Person } from "@repo/common";
 import {
   adminProcedure,
+  protectedProcedure,
   router,
-  sessionProcedure,
 } from "@backend/trpc/init.ts";
 import {
   listActiveMembers,
@@ -17,8 +17,8 @@ export const peopleRouter = router({
     listPeople(ctx.db, ctx.session.uid),
   ),
 
-  // Lightweight list for dropdown pickers — available to all signed-in users
-  activeMembers: sessionProcedure.query(
+  // Lightweight list for dropdown pickers — available to all signed-in users with an active profile
+  activeMembers: protectedProcedure.query(
     ({ ctx }): Promise<{ uid: string; name: string }[]> =>
       listActiveMembers(ctx.db),
   ),

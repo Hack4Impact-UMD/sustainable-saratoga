@@ -403,7 +403,7 @@ export async function seed(
 ): Promise<{ users: number; invitations: number; trees: number }> {
   const users = seedUsers(now);
   const invitations = seedInvitations(now);
-  const { records, groups } = seedTreeRecords(now);
+  const { records } = seedTreeRecords(now);
 
   for (const { uid, profile, disabled } of users) {
     // fail loudly if the seed data drifts from the schema
@@ -434,11 +434,21 @@ export async function seed(
     await db.collection("trees").doc(record.id).set(record);
   }
 
-  for (const { key, count, nextTreeNumber } of groups) {
+  // Derive address group metadata from the seeded records.
+  // Group by address key and compute count + nextTreeNumber from the seed data.
+  const groupMap = new Map<string, { count: number; maxTreeNumber: number }>();
+  for (const record of records) {
+    const existing = groupMap.get(record.addressKey);
+    groupMap.set(record.addressKey, {
+      count: (existing?.count ?? 0) + 1,
+      maxTreeNumber: Math.max(existing?.maxTreeNumber ?? 0, record.treeNumber),
+    });
+  }
+  for (const [key, { count, maxTreeNumber }] of groupMap) {
     await db
       .collection("treeAddresses")
       .doc(key)
-      .set({ count, nextTreeNumber });
+      .set({ count, nextTreeNumber: maxTreeNumber + 1 });
   }
 
   return {
