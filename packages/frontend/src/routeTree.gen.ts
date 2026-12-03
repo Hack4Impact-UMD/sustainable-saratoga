@@ -14,7 +14,6 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as GuestRouteRouteImport } from './routes/_guest/route'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as AuthenticatedPeopleRouteImport } from './routes/_authenticated/people'
 import { Route as GuestLoginRouteImport } from './routes/_guest/login'
 import { Route as GuestInviteTokenRouteImport } from './routes/_guest/invite/$token'
 import { Route as GuestLoginCheckMailRouteImport } from './routes/_guest/login/check-mail'
@@ -44,11 +43,6 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedPeopleRoute = AuthenticatedPeopleRouteImport.update({
-  id: '/people',
-  path: '/people',
-  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const GuestLoginRoute = GuestLoginRouteImport.update({
   id: '/login',
@@ -88,7 +82,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/people': typeof AuthenticatedPeopleRoute
   '/login': typeof GuestLoginRouteWithChildren
   '/invite/$token': typeof GuestInviteTokenRoute
   '/login/check-mail': typeof GuestLoginCheckMailRoute
@@ -100,7 +93,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/people': typeof AuthenticatedPeopleRoute
   '/login': typeof GuestLoginRouteWithChildren
   '/invite/$token': typeof GuestInviteTokenRoute
   '/login/check-mail': typeof GuestLoginCheckMailRoute
@@ -115,7 +107,6 @@ export interface FileRoutesById {
   '/_guest': typeof GuestRouteRouteWithChildren
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/_authenticated/people': typeof AuthenticatedPeopleRoute
   '/_guest/login': typeof GuestLoginRouteWithChildren
   '/_guest/invite/$token': typeof GuestInviteTokenRoute
   '/_guest/login/check-mail': typeof GuestLoginCheckMailRoute
@@ -129,7 +120,6 @@ export interface FileRouteTypes {
     | '/'
     | '/no-access'
     | '/reset-password'
-    | '/people'
     | '/login'
     | '/invite/$token'
     | '/login/check-mail'
@@ -141,7 +131,6 @@ export interface FileRouteTypes {
     | '/'
     | '/no-access'
     | '/reset-password'
-    | '/people'
     | '/login'
     | '/invite/$token'
     | '/login/check-mail'
@@ -155,7 +144,6 @@ export interface FileRouteTypes {
     | '/_guest'
     | '/no-access'
     | '/reset-password'
-    | '/_authenticated/people'
     | '/_guest/login'
     | '/_guest/invite/$token'
     | '/_guest/login/check-mail'
@@ -209,13 +197,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/people': {
-      id: '/_authenticated/people'
-      path: '/people'
-      fullPath: '/people'
-      preLoaderRoute: typeof AuthenticatedPeopleRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_guest/login': {
       id: '/_guest/login'
       path: '/login'
@@ -262,13 +243,11 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedPeopleRoute: typeof AuthenticatedPeopleRoute
   AuthenticatedRecordsRecordIdMapRoute: typeof AuthenticatedRecordsRecordIdMapRoute
   AuthenticatedRecordsRecordIdIndexRoute: typeof AuthenticatedRecordsRecordIdIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedPeopleRoute: AuthenticatedPeopleRoute,
   AuthenticatedRecordsRecordIdMapRoute: AuthenticatedRecordsRecordIdMapRoute,
   AuthenticatedRecordsRecordIdIndexRoute:
     AuthenticatedRecordsRecordIdIndexRoute,

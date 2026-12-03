@@ -3,8 +3,6 @@ import type { Firestore } from "firebase-admin/firestore";
 import { invitation, treeDocument, userProfile } from "@repo/common";
 import type { Invitation, TreeDocument, UserProfile } from "@repo/common";
 import { treeAddressKey } from "@backend/services/records.ts";
-import { invitation, userProfile } from "@repo/common";
-import type { Invitation, UserProfile } from "@repo/common";
 import { hashInviteToken } from "@backend/services/invites.ts";
 
 /**
