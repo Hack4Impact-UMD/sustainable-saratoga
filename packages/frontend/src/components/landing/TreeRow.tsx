@@ -2,7 +2,6 @@ import type { MapMarker } from "@repo/common";
 import { ChevronRight } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
-import { treeLabel } from "@frontend/components/landing/treeLabel.ts";
 
 const statusLabels: Record<MapMarker["status"], string> = {
   requested: "Requested",
@@ -46,8 +45,14 @@ export function TreeRow({ marker, selectedId }: TreeRowProps) {
     >
       <StatusPin status={marker.status} width={24} selected={isSelected} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="type-supporting truncate font-medium text-heading">
-          {treeLabel(marker)}
+        <span className="type-supporting flex font-medium text-heading">
+          <span className="truncate">{marker.address}</span>
+          {marker.treeCount > 1 && (
+            <span className="shrink-0 whitespace-pre">
+              {" · Tree #"}
+              {marker.treeNumber}
+            </span>
+          )}
         </span>
         <span className="type-caption truncate text-body-muted">
           {statusLabels[marker.status]} · {formatName(marker.issuedBy)}
