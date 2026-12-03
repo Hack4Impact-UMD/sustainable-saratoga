@@ -16,7 +16,7 @@ describe("RecordFormPhotos", () => {
     vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
 
     const onChange = vi.fn<(photos: FormPhoto[]) => void>();
-    const { rerender } = render(
+    const { rerender, unmount } = render(
       <RecordFormPhotos photos={[]} onChange={onChange} />,
     );
     const file = new File(["image data"], "tree.jpg", { type: "image/jpeg" });
@@ -51,7 +51,36 @@ describe("RecordFormPhotos", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remove photo: tree" }));
     expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+
+    rerender(<RecordFormPhotos photos={[]} onChange={onChange} />);
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:uploaded-photo");
+    unmount();
+    expect(revokeObjectURL).toHaveBeenCalledTimes(1);
+  });
+
+  it("revokes owned object URLs when the form session ends", () => {
+    const createObjectURL = vi.fn<() => string>(() => "blob:session-photo");
+    const revokeObjectURL = vi.fn<(url: string) => void>();
+    vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
+
+    const onChange = vi.fn<(photos: FormPhoto[]) => void>();
+    const { rerender, unmount } = render(
+      <RecordFormPhotos photos={[]} onChange={onChange} />,
+    );
+    fireEvent.change(screen.getByTestId("photo-file-input"), {
+      target: {
+        files: [new File(["image data"], "tree.jpg", { type: "image/jpeg" })],
+      },
+    });
+    const photos = onChange.mock.calls[0]?.[0];
+    if (!photos?.[0]) throw new Error("Added photo was not returned");
+
+    rerender(<RecordFormPhotos photos={photos} onChange={onChange} />);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+
+    unmount();
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:session-photo");
   });
 
   it("removes one photo when multiple photos share a source", () => {

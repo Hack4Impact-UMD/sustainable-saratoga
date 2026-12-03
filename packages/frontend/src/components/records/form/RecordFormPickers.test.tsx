@@ -74,7 +74,9 @@ describe("MemberPicker", () => {
       </AuthContext.Provider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Responsible member" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Responsible member: Dana Ruiz" }),
+    );
     expect(
       screen.getByRole("dialog", { name: "Responsible member" }),
     ).toBeInTheDocument();
@@ -107,13 +109,20 @@ describe("MemberPicker", () => {
     );
     expect(onChange).toHaveBeenCalledWith("Priya Nair");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Responsible member: Dana Ruiz" }),
+    );
+    expect(screen.getAllByRole("radio")).toHaveLength(5);
   });
 
   it("can clear the member assignment", () => {
     const onChange = vi.fn<(member: string | null) => void>();
     render(<MemberPicker id="member" value="Sam Okafor" onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Responsible member" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Responsible member: Sam Okafor" }),
+    );
     expect(screen.getByText("No responsible member")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("radio", {
@@ -142,7 +151,9 @@ describe("SpeciesPicker", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Species" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Species: Swamp white oak" }),
+    );
     expect(screen.getByRole("dialog", { name: "Species" })).toBeInTheDocument();
     expect(screen.getAllByRole("radio")).toHaveLength(8);
     expect(
@@ -165,6 +176,11 @@ describe("SpeciesPicker", () => {
       scientificName: "Acer saccharum",
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Species: Swamp white oak" }),
+    );
+    expect(screen.getAllByRole("radio")).toHaveLength(8);
   });
 
   it("clears the selection and closes the sheet", () => {
@@ -177,7 +193,7 @@ describe("SpeciesPicker", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Species" }));
+    fireEvent.click(screen.getByRole("button", { name: "Species: Ginkgo" }));
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
 
     expect(onChange).toHaveBeenCalledWith(null);

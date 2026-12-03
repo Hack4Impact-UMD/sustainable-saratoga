@@ -26,6 +26,7 @@ import { useAuth } from "@frontend/lib/useAuth.ts";
 
 interface PickerBase {
   id: string;
+  required?: boolean;
   invalid?: boolean;
   describedBy?: string;
 }
@@ -41,6 +42,7 @@ export function StatusPicker({
   id,
   value,
   onChange,
+  required,
   invalid,
   describedBy,
 }: PickerBase & {
@@ -58,6 +60,7 @@ export function StatusPicker({
     >
       <SelectTrigger
         id={id}
+        aria-required={required || undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         className="w-full px-3 data-[size=default]:h-11"
@@ -145,6 +148,7 @@ export function MemberPicker({
 
   function selectMember(member: string | null) {
     onChange(member);
+    setSearch("");
     setOpen(false);
   }
 
@@ -161,7 +165,7 @@ export function MemberPicker({
           <button
             id={id}
             type="button"
-            aria-label="Responsible member"
+            aria-label={`Responsible member: ${value ?? "Unassigned"}`}
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-describedby={describedBy}
@@ -326,6 +330,7 @@ export function SpeciesPicker({
 
   function selectSpecies(choice: SpeciesChoice | null) {
     onChange(choice);
+    setSearch("");
     setOpen(false);
   }
 
@@ -342,7 +347,7 @@ export function SpeciesPicker({
           <button
             id={id}
             type="button"
-            aria-label="Species"
+            aria-label={`Species: ${value?.species ?? "Select a species"}`}
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-describedby={describedBy}

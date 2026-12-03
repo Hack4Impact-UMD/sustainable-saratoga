@@ -196,7 +196,7 @@ export function RadioList({
 
   const isPreset = value !== null && options.includes(value);
   const otherChecked =
-    Boolean(allowOther) && !isPreset && (otherActive || Boolean(value));
+    Boolean(allowOther) && (otherActive || (!isPreset && Boolean(value)));
 
   const row = "flex min-h-11 items-center gap-3 type-body text-heading";
   const radio = cn(
@@ -253,12 +253,7 @@ export function RadioList({
             aria-label={`${otherLabel} answer`}
             placeholder={otherPlaceholder}
             value={otherChecked ? (value ?? "") : ""}
-            onFocus={() => {
-              if (!otherChecked) {
-                setOtherActive(true);
-                onChange("");
-              }
-            }}
+            onFocus={() => setOtherActive(true)}
             onChange={(e) => {
               setOtherActive(true);
               onChange(e.target.value);

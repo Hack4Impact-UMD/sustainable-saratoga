@@ -13,6 +13,7 @@ import {
 export interface FieldRenderProps {
   id: string;
   labelId: string;
+  required: boolean;
   invalid: boolean;
   describedBy: string | undefined;
 }
@@ -85,6 +86,7 @@ export function FormField({
         {children({
           id,
           labelId,
+          required: Boolean(required),
           invalid,
           describedBy: invalid ? errorId : undefined,
         })}

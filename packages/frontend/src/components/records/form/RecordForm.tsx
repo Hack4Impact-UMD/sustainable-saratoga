@@ -76,9 +76,10 @@ export function RecordForm({
             required
             error={errors.status}
           >
-            {({ id, invalid, describedBy }) => (
+            {({ id, required, invalid, describedBy }) => (
               <StatusPicker
                 id={id}
+                required={required}
                 invalid={invalid}
                 describedBy={describedBy}
                 value={values.status}

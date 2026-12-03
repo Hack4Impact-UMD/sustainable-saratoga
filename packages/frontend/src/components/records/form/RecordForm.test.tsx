@@ -70,11 +70,12 @@ describe("RecordForm", () => {
       ).toBeInTheDocument();
     }
 
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
     expect(
-      screen.getByRole("combobox", { name: "Status" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Responsible member" }),
+      screen.getByRole("button", { name: /^Responsible member: / }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Address")).toBeInTheDocument();
     expect(
@@ -111,7 +112,9 @@ describe("RecordForm", () => {
     expect(
       screen.getByRole("radiogroup", { name: "Planting spot flagged" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Species" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Species: / }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Cultivar")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add photos" }),
@@ -167,5 +170,22 @@ describe("RecordForm", () => {
     expect(
       within(wireGroup).getByRole("textbox", { name: "Other answer" }),
     ).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("preserves a preset wire conflict when the Other answer receives focus", () => {
+    render(
+      <TestRecordForm
+        initialValues={{
+          ...emptyRecordFormValues,
+          wireConflict: "Wire conflict",
+        }}
+      />,
+    );
+
+    const otherAnswer = screen.getByRole("textbox", { name: "Other answer" });
+    fireEvent.focus(otherAnswer);
+
+    expect(otherAnswer).toHaveValue("Wire conflict");
+    expect(screen.getByTestId("changed-count")).toHaveTextContent("0");
   });
 });

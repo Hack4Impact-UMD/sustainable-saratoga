@@ -19,7 +19,7 @@ function EditRecordPage() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
       {record ? (
-        <EditRecord record={record} />
+        <EditRecord key={record.id} record={record} />
       ) : (
         <p role="alert" className="type-body p-4 text-body">
           Record not found.
@@ -55,11 +55,7 @@ function EditRecord({ record }: { record: TreeRecord }) {
             {record.address} · Tree #{record.treeNumber}
           </p>
         </div>
-        <Button
-          type="button"
-          disabled={form.changedCount === 0}
-          className="h-9 px-4"
-        >
+        <Button type="button" disabled className="h-9 px-4">
           Save
         </Button>
       </div>

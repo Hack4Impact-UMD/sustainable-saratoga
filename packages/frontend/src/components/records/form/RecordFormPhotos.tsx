@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { PlusIcon, XIcon } from "lucide-react";
 import { Button } from "@frontend/components/ui/button.tsx";
 import type { FormPhoto } from "@frontend/components/records/form/recordFormValues.ts";
@@ -13,11 +13,29 @@ export function RecordFormPhotos({
   onChange: (photos: FormPhoto[]) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const objectUrls = useRef(new Set<string>());
+
+  useEffect(() => {
+    const activeSources = new Set(photos.map((photo) => photo.src));
+    for (const url of objectUrls.current) {
+      if (!activeSources.has(url)) {
+        URL.revokeObjectURL(url);
+        objectUrls.current.delete(url);
+      }
+    }
+  }, [photos]);
+
+  useEffect(
+    () => () => {
+      for (const url of objectUrls.current) URL.revokeObjectURL(url);
+      objectUrls.current.clear();
+    },
+    [],
+  );
 
   function remove(index: number) {
     const photo = photos[index];
     if (!photo) return;
-    if (photo.src.startsWith("blob:")) URL.revokeObjectURL?.(photo.src);
     onChange(photos.filter((_, photoIndex) => photoIndex !== index));
   }
 
@@ -26,11 +44,15 @@ export function RecordFormPhotos({
     if (picked.length === 0) return;
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const added = picked.map((file) => ({
-      src: URL.createObjectURL(file),
-      caption: file.name.replace(/\.[^.]+$/, "") || "New photo",
-      takenAt: today,
-    }));
+    const added = picked.map((file) => {
+      const src = URL.createObjectURL(file);
+      objectUrls.current.add(src);
+      return {
+        src,
+        caption: file.name.replace(/\.[^.]+$/, "") || "New photo",
+        takenAt: today,
+      };
+    });
     onChange([...photos, ...added]);
   }
 
