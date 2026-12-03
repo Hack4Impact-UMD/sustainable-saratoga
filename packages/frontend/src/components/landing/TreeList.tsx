@@ -11,9 +11,7 @@ interface TreeListProps {
   isLoading: boolean;
   isError: boolean;
   selectedId?: string;
-  view: "planting" | "pruning";
   sheet: SheetState;
-  onViewChange: (view: "planting" | "pruning") => void;
   onSheetChange: (sheet: SheetState) => void;
 }
 
@@ -22,12 +20,10 @@ export function TreeList({
   isLoading,
   isError,
   selectedId,
-  view,
   sheet,
-  onViewChange,
   onSheetChange,
 }: TreeListProps) {
-  const filtered = markers?.filter((m) => m.recordType === view) ?? [];
+  const records = markers ?? [];
 
   // Drag-to-snap: track the Y position where the drag started.
   const dragStartY = useRef<number | null>(null);
@@ -82,23 +78,10 @@ export function TreeList({
       />
 
       {/* Header row — always visible */}
-      <div className="flex items-center gap-2 px-4 py-3">
-        {/* "Planting ∨" — h3 weight matches Figma */}
-        <select
-          value={view}
-          onChange={(e) =>
-            onViewChange(e.target.value as "planting" | "pruning")
-          }
-          className="type-h2 border-none bg-transparent p-0 text-heading"
-          aria-label="Record type"
-        >
-          <option value="planting">Planting</option>
-          <option value="pruning">Pruning</option>
-        </select>
-
-        <span className="type-supporting flex-1 text-center">
-          {!isLoading && !isError ? `${filtered.length} records` : ""}
-        </span>
+      <div className="flex items-center justify-between gap-2 px-4 py-3">
+        <h2 className="type-h2 text-heading">
+          Records{!isLoading && !isError && ` (${records.length})`}
+        </h2>
 
         <button
           type="button"
@@ -150,25 +133,16 @@ export function TreeList({
           <p className="type-body-sm px-4 py-8 text-center text-error">
             The records couldn&apos;t load.
           </p>
-        ) : filtered.length === 0 ? (
+        ) : records.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
             <p className="type-body-strong">No records match</p>
             <p className="type-body-sm text-body-muted">
               Nothing matches the search and filters together.
             </p>
-            {view !== "planting" && (
-              <button
-                type="button"
-                onClick={() => onViewChange("planting")}
-                className="type-link mt-2"
-              >
-                Show planting records
-              </button>
-            )}
           </div>
         ) : (
           <ul className="flex-1 overflow-y-auto border-t border-divider">
-            {filtered.map((marker) => (
+            {records.map((marker) => (
               <li key={marker.id}>
                 <TreeRow marker={marker} selectedId={selectedId} />
               </li>

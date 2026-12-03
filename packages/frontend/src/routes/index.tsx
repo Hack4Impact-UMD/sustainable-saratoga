@@ -23,15 +23,11 @@ import { trpc } from "@frontend/lib/trpc.ts";
 /** Keeps only a non-empty record ID from the root route's search params. */
 export function validateSearch(search: Record<string, unknown>): {
   record?: string;
-  view?: "planting" | "pruning";
   sheet?: SheetState;
 } {
   const record = search["record"];
-  const rawView = search["view"];
   const rawSheet = search["sheet"];
 
-  const view: "planting" | "pruning" | undefined =
-    rawView === "planting" || rawView === "pruning" ? rawView : undefined;
   const sheet: SheetState | undefined =
     rawSheet === "collapsed" ||
     rawSheet === "expanded" ||
@@ -41,7 +37,6 @@ export function validateSearch(search: Record<string, unknown>): {
 
   return {
     ...(typeof record === "string" && record.length > 0 ? { record } : {}),
-    ...(view === undefined ? {} : { view }),
     ...(sheet === undefined ? {} : { sheet }),
   };
 }
@@ -69,7 +64,7 @@ const STATUS_LABEL: Record<TreeStatus, string> = {
 /** Loads map records and composes the map with its overlay controls. */
 function Home() {
   const navigate = useNavigate();
-  const { record, view = "planting", sheet = "partial" } = Route.useSearch();
+  const { record, sheet = "partial" } = Route.useSearch();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [appliedFilters, setAppliedFilters] =
@@ -114,9 +109,8 @@ function Home() {
   const markers =
     appliedFilters.statuses.length === 0
       ? []
-      : (markersQuery.data ?? []).filter(
-          (marker) =>
-            marker.recordType === view && matchesSearch(marker, query),
+      : (markersQuery.data ?? []).filter((marker) =>
+          matchesSearch(marker, query),
         );
   const selectedMarker = findSelectedMarker(markers, record);
 
@@ -125,21 +119,8 @@ function Home() {
     void navigate({
       to: "/",
       search: (prev) => ({
-        view: prev.view ?? "planting",
         sheet: prev.sheet ?? "partial",
         record: id,
-      }),
-    });
-  }
-
-  /** Updates the view param while preserving other params. */
-  function handleViewChange(newView: "planting" | "pruning") {
-    void navigate({
-      to: "/",
-      search: (prev) => ({
-        view: newView,
-        sheet: prev.sheet ?? "partial",
-        ...(prev.record === undefined ? {} : { record: prev.record }),
       }),
     });
   }
@@ -149,7 +130,6 @@ function Home() {
     void navigate({
       to: "/",
       search: (prev) => ({
-        view: prev.view ?? "planting",
         sheet: newSheet,
         ...(prev.record === undefined ? {} : { record: prev.record }),
       }),
@@ -179,9 +159,7 @@ function Home() {
         isLoading={markersQuery.isPending}
         isError={markersQuery.isError}
         selectedId={selectedMarker?.id}
-        view={view}
         sheet={sheet}
-        onViewChange={handleViewChange}
         onSheetChange={handleSheetChange}
       />
 
