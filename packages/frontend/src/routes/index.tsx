@@ -10,7 +10,7 @@ import { useMapCamera } from "@frontend/components/map/useMapCamera.ts";
 import { SearchBar } from "@frontend/components/search/SearchBar.tsx";
 import { TreeList } from "@frontend/components/landing/TreeList.tsx";
 import type { SheetState } from "@frontend/components/landing/TreeList.tsx";
-import { StatusMarker } from "@frontend/components/status/StatusMarker.tsx";
+import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
 import {
   DEFAULT_FILTERS,
   STATUSES,
@@ -185,7 +185,7 @@ function Home() {
         onSheetChange={handleSheetChange}
       />
 
-      <div className="absolute top-4 right-4 left-20 z-50">
+      <div className="absolute top-4 right-4 left-17 z-50">
         <SearchBar
           query={query}
           activeFilterCount={activeFilters.length}
@@ -231,9 +231,9 @@ function RecordCamera({ marker }: { marker?: MapMarkerData }) {
 /** Draws a record's status pin, enlarged when it is the selected record. */
 function renderMarker(marker: MapMarkerData, selected: boolean) {
   return (
-    <StatusMarker
+    <StatusPin
       status={marker.status}
-      size={selected ? 44 : 32}
+      width={selected ? 36 : 28}
       selected={selected}
     />
   );

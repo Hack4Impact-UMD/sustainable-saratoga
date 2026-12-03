@@ -1,5 +1,5 @@
 import type { MapMarker } from "@repo/common";
-import { Plus } from "lucide-react";
+import { List } from "lucide-react";
 import { useRef } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 import { TreeRow } from "@frontend/components/landing/TreeRow.tsx";
@@ -66,7 +66,7 @@ export function TreeList({
 
   return (
     <div
-      className={`flex flex-col bg-surface border-t border-line-subtle${isExpanded ? " flex-1 min-h-0" : isCollapsed ? " shrink-0" : " h-[57%] min-h-0 shrink-0"}`}
+      className={`relative flex flex-col rounded-t-lg bg-surface shadow-sheet${isExpanded ? " flex-1 min-h-0" : isCollapsed ? " shrink-0" : " h-[57%] min-h-0 shrink-0"}`}
     >
       {/* Drag handle — drag up to expand, drag down to collapse */}
       <button
@@ -107,7 +107,7 @@ export function TreeList({
               isExpanded ? "partial" : isCollapsed ? "partial" : "expanded",
             )
           }
-          className="type-control flex items-center gap-1.5 rounded-pill border border-line-strong px-3 py-1"
+          className="type-control flex h-9 items-center gap-2 rounded-pill border border-line px-3 text-primary"
         >
           {isExpanded ? (
             <>
@@ -132,7 +132,10 @@ export function TreeList({
               Show map
             </>
           ) : (
-            "≡ Expand list"
+            <>
+              <List aria-hidden="true" className="size-4.5" />
+              Expand list
+            </>
           )}
         </button>
       </div>
@@ -164,7 +167,7 @@ export function TreeList({
             )}
           </div>
         ) : (
-          <ul className="flex-1 overflow-y-auto">
+          <ul className="flex-1 overflow-y-auto border-t border-divider">
             {filtered.map((marker) => (
               <li key={marker.id}>
                 <TreeRow marker={marker} selectedId={selectedId} />
@@ -172,21 +175,6 @@ export function TreeList({
             ))}
           </ul>
         ))}
-
-      {/* Add record — layout stub; full action is the TL's responsibility */}
-      <div
-        className={`px-4 pb-4 pt-2${isCollapsed ? " border-t border-line-subtle" : ""}`}
-      >
-        <button
-          type="button"
-          disabled
-          className="flex h-control w-full items-center justify-center gap-2 rounded-pill border-2 border-primary bg-surface type-btn-secondary disabled:cursor-default"
-          aria-label="Add record"
-        >
-          <Plus size={20} aria-hidden="true" />
-          Add record
-        </button>
-      </div>
     </div>
   );
 }
