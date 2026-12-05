@@ -170,6 +170,7 @@ function NewRecordPage() {
         wireConflict: formData.wireConflict || null,
         treeLawnRowSpace: formData.treeLawnRowSpace || null,
         ifNotInRow: formData.ifNotInRow || null,
+        preparationRequired: formData.preparationRequired || null,
         nextSteps: formData.notes || null,
       },
       contacts: {

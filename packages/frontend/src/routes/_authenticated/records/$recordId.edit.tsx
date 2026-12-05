@@ -184,6 +184,7 @@ function EditRecordPage() {
           wireConflict: formData.wireConflict || null,
           treeLawnRowSpace: formData.treeLawnRowSpace || null,
           ifNotInRow: formData.ifNotInRow || null,
+          preparationRequired: formData.preparationRequired || null,
           nextSteps: formData.notes || null,
         },
         contacts: {
@@ -522,6 +523,31 @@ function EditRecordPage() {
                         {member.name}
                       </SelectItem>
                     ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="status">Status</FieldLabel>
+              <Select
+                value={formData.status}
+                onValueChange={(value) =>
+                  handleInputChange(
+                    "status",
+                    value as "requested" | "possible" | "approved" | "planted",
+                  )
+                }
+              >
+                <SelectTrigger id="status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="requested">Requested</SelectItem>
+                    <SelectItem value="possible">Possible</SelectItem>
+                    <SelectItem value="approved">Approved</SelectItem>
+                    <SelectItem value="planted">Planted</SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>

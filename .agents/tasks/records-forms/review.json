@@ -1,0 +1,20 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "title": "preparationRequired field data loss",
+      "location": "packages/frontend/src/routes/_authenticated/records/new.tsx:174-180 and $recordId.edit.tsx:157-163",
+      "evidence": "Both forms render a 'Preparation required' input field but omit it from the siteAssessment mutation payload. The field is captured in formData.preparationRequired but never included when calling records.create or records.update.",
+      "consequence": "User input for site preparation requirements is silently discarded on save. Any preparation notes entered by volunteers are lost.",
+      "fix": "Add preparationRequired: formData.preparationRequired || null to the siteAssessment object in both forms' handleSubmit functions (new.tsx line ~180 and edit.tsx line ~163)."
+    },
+    {
+      "title": "Edit form cannot change status",
+      "location": "packages/frontend/src/routes/_authenticated/records/$recordId.edit.tsx (no status control in JSX lines 220-540)",
+      "evidence": "The edit form's FormData type includes status and loads it from the backend record, and the mutation sends formData.status to the server. However, the form JSX provides no UI control to modify the status value. The user cannot change it.",
+      "consequence": "Users cannot advance a record through the status pipeline (requested → possible → approved → planted) via the edit form. Status progression requires direct database manipulation or a separate tool.",
+      "fix": "Add a status Select dropdown to the edit form, allowing users to choose between requested, possible, approved, and planted. Example placement: in the first RecordSection after location fields, or as a dedicated Status section."
+    }
+  ],
+  "reviewDoc": "/Users/shreyasthirumale/h4i/sustainable-saratoga/.agents/tasks/records-forms/review.md"
+}
