@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { RecordFullMap } from "@frontend/components/records/RecordFullMap.tsx";
-import {
-  getSampleRecord,
-  listSampleRecords,
-} from "@frontend/lib/sampleRecords.ts";
+import { trpc } from "@frontend/lib/trpc.ts";
+import { toTreeRecord } from "@frontend/lib/recordTransform.ts";
 
 export const Route = createFileRoute("/_authenticated/records/$recordId/map")({
   component: RecordMapPage,
@@ -11,19 +10,37 @@ export const Route = createFileRoute("/_authenticated/records/$recordId/map")({
 
 function RecordMapPage() {
   const { recordId } = Route.useParams();
-  // TODO: replace sample data with a backend query once full records exist.
-  const record = getSampleRecord(recordId);
+  const recordQuery = useQuery(trpc.records.get.queryOptions({ id: recordId }));
+  const activeMembersQuery = useQuery(trpc.people.activeMembers.queryOptions());
 
-  if (!record) {
+  if (recordQuery.isPending || activeMembersQuery.isPending) {
+    return (
+      <main className="mx-auto w-full max-w-md">
+        <div className="flex items-center justify-center p-8">
+          <p className="type-body text-body-muted">Loading...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (recordQuery.isError || !recordQuery.data) {
     return (
       <p role="alert" className="type-body p-4 text-body">
         Record not found.
       </p>
     );
   }
+
+  const savedRecord = recordQuery.data;
+  const memberName =
+    activeMembersQuery.data?.find(
+      (m) => m.uid === savedRecord.responsibleMemberUid,
+    )?.name ?? null;
+  const record = toTreeRecord(savedRecord, memberName);
+
   return (
     <main className="mx-auto w-full max-w-md">
-      <RecordFullMap record={record} others={listSampleRecords()} />
+      <RecordFullMap record={record} others={[]} />
     </main>
   );
 }
