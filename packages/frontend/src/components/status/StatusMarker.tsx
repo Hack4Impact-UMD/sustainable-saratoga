@@ -9,6 +9,8 @@ interface StatusMarkerProps {
   selected?: boolean;
   /** No shadow or selection glow (used in the status bar, not on the map). */
   flat?: boolean;
+  /** A step not reached yet: muted appearance. */
+  upcoming?: boolean;
 }
 
 const markerSizes: Record<
@@ -70,18 +72,24 @@ export function StatusMarker({
   size,
   selected = false,
   flat = false,
+  upcoming = false,
 }: StatusMarkerProps) {
   const markerSize = markerSizes[size];
   const styles = markerStyles[status];
   const requestedCircleRadius = (size - (size === 44 ? 4 : 3)) / 2;
 
+  // Upcoming steps: muted white background with grey border and text
+  const upcomingStyle = upcoming
+    ? "bg-surface border-2 border-divider text-icon-secondary rounded-full"
+    : "";
+
   return (
     <span
       role="img"
-      aria-label={`${status} status${selected ? ", selected" : ""}`}
-      className={`relative grid ${markerSize.className} shrink-0 place-items-center ${styles.marker} ${styles.shape} ${flat ? "" : selected ? "shadow-pin-selected" : "shadow-pin"}`}
+      aria-label={`${status} status${selected ? ", selected" : ""}${upcoming ? ", upcoming" : ""}`}
+      className={`relative grid ${markerSize.className} shrink-0 place-items-center ${upcoming ? upcomingStyle : `${styles.marker} ${styles.shape}`} ${flat ? "" : selected ? "shadow-pin-selected" : "shadow-pin"}`}
     >
-      {status === "requested" && (
+      {status === "requested" && !upcoming && (
         <svg
           aria-hidden="true"
           className="absolute inset-0 size-full"

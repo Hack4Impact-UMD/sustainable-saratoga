@@ -1,6 +1,6 @@
 import { recordPipelineState } from "@repo/common";
 import type { RecordPipelineState, TreeStatus } from "@repo/common";
-import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
+import { StatusMarker } from "@frontend/components/status/StatusMarker.tsx";
 
 const labels: Record<TreeStatus, string> = {
   requested: "Requested",
@@ -9,7 +9,7 @@ const labels: Record<TreeStatus, string> = {
   planted: "Planted",
 };
 
-/** Underline colour of the current step, matching its pin. */
+/** Underline colour of the current step, matching its marker. */
 const underlineColors: Record<TreeStatus, string> = {
   requested: "decoration-status-requested",
   possible: "decoration-status-possible",
@@ -47,11 +47,12 @@ export function StatusPipeline({ status, origin }: RecordPipelineState) {
                 className={`absolute -left-1/2 top-3 -z-10 h-0.5 w-full -translate-y-1/2 ${currentIndex >= index ? "bg-primary" : "bg-divider"}`}
               />
             )}
-            <StatusPin
+            <StatusMarker
               status={step}
+              size={24}
               selected={isCurrent}
+              flat
               upcoming={index > currentIndex}
-              width={24}
             />
             <span
               className={`type-caption text-center ${isCurrent ? `font-bold text-heading underline decoration-[3px] underline-offset-4 ${underlineColors[step]}` : ""}`}

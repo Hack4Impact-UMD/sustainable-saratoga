@@ -4,11 +4,17 @@ import { userRole, volunteerTypes } from "@common/user.ts";
 
 // Inputs for accepting an invitation.
 export const checkInviteInput = type({
-  token: "string > 0",
+  token: type("string > 0").narrow(
+    (t, ctx) =>
+      !t.includes("/") || ctx.mustBe("a token without path separators"),
+  ),
 });
 
 export const acceptInviteInput = type({
-  token: "string > 0",
+  token: type("string > 0").narrow(
+    (t, ctx) =>
+      !t.includes("/") || ctx.mustBe("a token without path separators"),
+  ),
   firstName: nonEmptyTrimmed,
   lastName: nonEmptyTrimmed,
   "volunteerTypes?": volunteerTypes,
@@ -31,13 +37,6 @@ export const invitation = type({
   createdAt: "string",
   expiresAt: "string",
   invitedBy: "string",
-  "tokenHash?": /^[a-f0-9]{64}$/,
-});
-
-// Older invites can still be listed. Every newly issued link needs a hash.
-export const issuedInvitation = invitation.merge({
-  email: type("string.email").narrow((email) => email === email.toLowerCase()),
-  tokenHash: /^[a-f0-9]{64}$/,
 });
 
 // what the people list shows. "expired" is derived from expiresAt, never stored

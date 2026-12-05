@@ -1,6 +1,13 @@
 import { useId, useState } from "react";
-import { CircleAlert, RefreshCw, Send, UserPlus, X } from "lucide-react";
-import type { Person } from "@repo/common";
+import {
+  CircleAlert,
+  CircleCheck,
+  RefreshCw,
+  Send,
+  UserPlus,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
 
 import { Badge } from "@frontend/components/ui/badge.tsx";
 import { Button } from "@frontend/components/ui/button.tsx";
@@ -16,7 +23,6 @@ import {
 import { Input } from "@frontend/components/ui/input.tsx";
 import { Label } from "@frontend/components/ui/label.tsx";
 import { Spinner } from "@frontend/components/ui/spinner.tsx";
-import { notify } from "@frontend/lib/notify.tsx";
 import {
   Select,
   SelectContent,
@@ -34,68 +40,23 @@ type EmailIssue =
   | "invalid-format"
   | "already-member"
   | "expired-invite"
-  | "already-invited"
-  | "rejected";
+  | "already-invited";
 type InviteEmail = {
   address: string;
   issue?: EmailIssue;
-  /** Who the address belongs to, or the server's reason for "rejected". */
-  detail?: string;
 };
-type SendError = "offline" | "failed" | "rejected";
 
 const emailAddressPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// A function, so TypeScript doesn't assume it stays the same across an await.
-const isOffline = () => navigator.onLine === false;
+type SendInvitesResult = { ok: true } | { ok: false };
 
-export type SendInvitesInput = {
-  emails: string[];
-  role: "volunteer" | "admin";
-};
+async function mockSendInvites(): Promise<SendInvitesResult> {
+  // TODO: Replace this mock with the invite API and its all-or-nothing result.
+  await new Promise((resolve) => window.setTimeout(resolve, 700));
 
-/** The invites.send result: all addresses are invited, or none are. */
-export type SendInvitesResult =
-  | { ok: true; count: number }
-  | { ok: false; failures: { email: string; reason: string }[] };
-
-interface InviteModalProps {
-  /** Current members and invites, so their addresses are flagged up front. */
-  people?: Person[];
-  sendInvites: (input: SendInvitesInput) => Promise<SendInvitesResult>;
-}
-
-const sendErrorCopy: Record<SendError, { title: string; message: string }> = {
-  offline: {
-    title: "You’re offline",
-    message: "Connect to Wi-Fi or mobile data and try again. Nothing was sent.",
-  },
-  failed: {
-    title: "Couldn’t send the invites",
-    message: "Check your connection and try again. Nothing was sent.",
-  },
-  rejected: {
-    title: "Couldn’t send the invites",
-    message: "Check the highlighted addresses and try again. Nothing was sent.",
-  },
-};
-
-/** Flags an address that is malformed or already on the People list. */
-function findIssue(
-  address: string,
-  people: Person[],
-): Pick<InviteEmail, "issue" | "detail"> {
-  if (!emailAddressPattern.test(address)) return { issue: "invalid-format" };
-  const match = people.find(
-    (person) => person.email.toLowerCase() === address.toLowerCase(),
-  );
-  if (!match) return {};
-  if (match.status === "active") {
-    return { issue: "already-member", detail: match.name || undefined };
-  }
-  return {
-    issue: match.status === "expired" ? "expired-invite" : "already-invited",
-  };
+  return { ok: false };
+  // To preview the success toast, swap the active result:
+  // return { ok: true };
 }
 
 function canInviteAsAdmin(emails: InviteEmail[]) {
@@ -109,7 +70,7 @@ function canInviteAsAdmin(emails: InviteEmail[]) {
   );
 }
 
-function getEmailIssueCopy(issue: EmailIssue, email: string, detail?: string) {
+function getEmailIssueCopy(issue: EmailIssue, email: string) {
   switch (issue) {
     case "invalid-format":
       return {
@@ -119,7 +80,7 @@ function getEmailIssueCopy(issue: EmailIssue, email: string, detail?: string) {
     case "already-member":
       return {
         title: "Already a member",
-        description: `${detail ?? "This person"} already has access to Tree Tracker.`,
+        description: "This person already has access to Tree Tracker.",
       };
     case "expired-invite":
       return {
@@ -132,28 +93,22 @@ function getEmailIssueCopy(issue: EmailIssue, email: string, detail?: string) {
         description:
           "Their invite is still pending. Use Resend invite in the list if they need a new link.",
       };
-    case "rejected":
-      return {
-        title: "Couldn’t invite this address",
-        description: detail ?? "Remove it and try again.",
-      };
   }
 }
 
-export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
+export function InviteModal() {
   const emailDescriptionId = useId();
   const [emails, setEmails] = useState<InviteEmail[]>([]);
   const [emailDraft, setEmailDraft] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [sendError, setSendError] = useState<SendError | null>(null);
+  const [isSendFailed, setIsSendFailed] = useState(false);
   const [selectedRole, setSelectedRole] = useState<"Volunteer" | "Admin">(
     "Volunteer",
   );
-  // A server rejection doesn't block a retry; the other issues need fixing first.
   const canSendInvites =
     emails.length > 0 &&
-    emails.every(({ issue }) => !issue || issue === "rejected");
+    emails.every(({ address }) => emailAddressPattern.test(address));
   const canSelectAdmin = canInviteAsAdmin(emails);
   const activeRole =
     selectedRole === "Admin" && canSelectAdmin ? selectedRole : "Volunteer";
@@ -179,7 +134,13 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
         if (!address || knownEmails.has(normalizedEmail)) return [];
         knownEmails.add(normalizedEmail);
 
-        return [{ address, ...findIssue(address, people) }];
+        // TODO: Populate member/invitation status issues after invite API integration.
+        const issue = emailAddressPattern.test(address)
+          ? undefined
+          : "invalid-format";
+        const chip: InviteEmail = { address };
+        if (issue) chip.issue = issue;
+        return [chip];
       });
 
     updateEmails([...emails, ...newEmails]);
@@ -192,66 +153,32 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
 
   async function handleSendInvites() {
     if (isSending) return;
-    if (isOffline()) {
-      setSendError("offline");
-      return;
-    }
 
-    // Clear earlier server rejections so a retry starts clean.
-    const pending = emails.map((email) =>
-      email.issue === "rejected" ? { address: email.address } : email,
-    );
-    setEmails(pending);
-    setSendError(null);
+    setIsSendFailed(false);
     setIsSending(true);
-    let result: SendInvitesResult;
-    try {
-      result = await sendInvites({
-        emails: pending.map(({ address }) => address),
-        role: activeRole === "Admin" ? "admin" : "volunteer",
-      });
-    } catch {
-      setSendError(isOffline() ? "offline" : "failed");
-      return;
-    } finally {
-      setIsSending(false);
-    }
+    const result = await mockSendInvites();
+    setIsSending(false);
 
     if (!result.ok) {
-      const reasons = new Map(
-        result.failures.map(({ email, reason }) => [
-          email.trim().toLowerCase(),
-          reason,
-        ]),
-      );
-      const marked = pending.map((email) => {
-        const reason = reasons.get(email.address.toLowerCase());
-        return reason
-          ? {
-              address: email.address,
-              issue: "rejected" as const,
-              detail: reason,
-            }
-          : email;
-      });
-      setEmails(marked);
-      setSendError(
-        marked.some(({ issue }) => issue === "rejected")
-          ? "rejected"
-          : "failed",
-      );
+      setIsSendFailed(true);
       return;
     }
 
+    const sentCount = emails.length;
     setIsOpen(false);
     setEmails([]);
     setEmailDraft("");
     setSelectedRole("Volunteer");
-    setSendError(null);
-    notify(
-      "success",
-      `${result.count} invite${result.count === 1 ? "" : "s"} sent`,
-    );
+    toast.success(`${sentCount} invite${sentCount === 1 ? "" : "s"} sent`, {
+      duration: 4000,
+      icon: <CircleCheck className="size-6 shrink-0 text-line-success" />,
+      unstyled: true,
+      className:
+        "flex w-[min(27rem,calc(100vw-2rem))] items-center gap-4 rounded-md border-0 bg-heading px-5 py-4 text-on-primary shadow-2",
+      classNames: {
+        title: "type-body-strong !text-on-primary",
+      },
+    });
   }
 
   return (
@@ -309,10 +236,10 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                   isSending ? "bg-disabled-fill" : "bg-surface"
                 }`}
               >
-                {emails.map(({ address, issue, detail }) => {
+                {emails.map(({ address, issue }) => {
                   const tooltipId = `${emailDescriptionId}-${encodeURIComponent(address)}`;
                   const issueCopy = issue
-                    ? getEmailIssueCopy(issue, address, detail)
+                    ? getEmailIssueCopy(issue, address)
                     : undefined;
                   const removeEmail = () =>
                     updateEmails(
@@ -343,11 +270,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                                 type="button"
                                 disabled={isSending}
                                 aria-describedby={tooltipId}
-                                aria-label={`${
-                                  issue === "invalid-format"
-                                    ? "Invalid email address"
-                                    : issueCopy.title
-                                }: ${address}`}
+                                aria-label={`Invalid email address: ${address}`}
                                 className="flex min-w-0 max-w-full items-center gap-2 rounded-pill bg-transparent p-0 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                               />
                             }
@@ -490,7 +413,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
               </Select>
             </div>
 
-            {sendError ? (
+            {isSendFailed ? (
               <div
                 role="alert"
                 className="flex gap-3 rounded-md border border-line-error bg-error-tint p-3"
@@ -501,10 +424,10 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                 />
                 <div className="flex flex-col gap-1">
                   <p className="type-body-strong text-error">
-                    {sendErrorCopy[sendError].title}
+                    Couldn’t send the invites
                   </p>
                   <p className="type-body-sm">
-                    {sendErrorCopy[sendError].message}
+                    Check your connection and try again. Nothing was sent.
                   </p>
                 </div>
               </div>
@@ -536,7 +459,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                 <Spinner aria-label="Sending invitations" />
                 Sending...
               </>
-            ) : sendError ? (
+            ) : isSendFailed ? (
               <>
                 <RefreshCw aria-hidden="true" className="size-5" />
                 Try again

@@ -1,0 +1,13 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "title": "preparationRequired lost in record detail/map views",
+      "location": "packages/frontend/src/lib/recordTransform.ts:45",
+      "evidence": "The toTreeRecord transform hardcodes preparationRequired to null instead of reading from saved.siteAssessment?.preparationRequired. The backend SavedTreeRecord includes this field (recordSiteAssessment schema line 100), and both forms now save it (new.tsx:173, edit.tsx:187). The edit form pre-fills correctly because it reads SavedTreeRecord directly. But the detail view ($recordId.index.tsx:41) and map detail view ($recordId.map.tsx:39) both call toTreeRecord, which discards the saved value.",
+      "consequence": "Users can save preparation requirements through the forms and see them when editing, but the saved value never appears in the record detail or map detail views. The field always displays as empty/null despite being persisted in the database, creating user confusion.",
+      "fix": "In packages/frontend/src/lib/recordTransform.ts line 45, change 'preparationRequired: null,' to 'preparationRequired: saved.siteAssessment?.preparationRequired ?? null,'"
+    }
+  ],
+  "reviewDoc": "/Users/shreyasthirumale/h4i/sustainable-saratoga/.agents/tasks/records-forms/review.md"
+}
