@@ -2,6 +2,7 @@ import type { MapMarker } from "@repo/common";
 import { Plus } from "lucide-react";
 import { useRef } from "react";
 import type { MouseEvent, PointerEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { TreeRow } from "@frontend/components/landing/TreeRow.tsx";
 
 export type SheetState = "collapsed" | "partial" | "expanded";
@@ -173,19 +174,17 @@ export function TreeList({
           </ul>
         ))}
 
-      {/* Add record — layout stub; full action is the TL's responsibility */}
+      {/* Add record */}
       <div
         className={`px-4 pb-4 pt-2${isCollapsed ? " border-t border-line-subtle" : ""}`}
       >
-        <button
-          type="button"
-          disabled
-          className="flex h-control w-full items-center justify-center gap-2 rounded-pill border-2 border-primary bg-surface type-btn-secondary disabled:cursor-default"
-          aria-label="Add record"
+        <Link
+          to="/records/new"
+          className="flex h-control w-full items-center justify-center gap-2 rounded-pill border-2 border-primary bg-surface type-btn-secondary text-primary hover:bg-hover"
         >
           <Plus size={20} aria-hidden="true" />
           Add record
-        </button>
+        </Link>
       </div>
     </div>
   );
