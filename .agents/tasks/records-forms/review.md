@@ -3,16 +3,19 @@
 ## Evidence Summary
 
 **Commits reviewed:**
+
 - `dc58f3b` - feat: add create/edit forms and wire records to backend
 - `4de544a` - fix: include preparationRequired field and add status selector to edit form
 
 **Verification claims from commit 4de544a:**
+
 - pnpm typecheck: all packages pass
 - pnpm test: 310 tests passed (5 skipped)
 - pnpm format: formatted successfully
 - Addresses all CHANGES_REQUESTED findings from review.json
 
 **Files modified:**
+
 - Created: `/records/new` form (573 lines)
 - Created: `/records/:recordId/edit` form (602 lines)
 - Updated: `$recordId.index.tsx` to use `records.get` endpoint
@@ -90,6 +93,7 @@
 **Original issue:** Forms rendered preparationRequired input but omitted it from mutation payload.
 
 **Fix verified in commit 4de544a:**
+
 - `new.tsx` line 173: `preparationRequired: formData.preparationRequired || null,`
 - `edit.tsx` line 187: `preparationRequired: formData.preparationRequired || null,`
 
@@ -100,6 +104,7 @@ Both forms now include the field in their siteAssessment payloads.
 **Original issue:** Edit form had no UI control to modify status.
 
 **Fix verified in commit 4de544a:**
+
 - `edit.tsx` lines 530-553: Added status Select dropdown
 - Dropdown allows selection of requested, possible, approved, planted
 - Properly typed with type assertion for the union type
@@ -135,13 +140,15 @@ The backend `SavedTreeRecord` type includes `siteAssessment.preparationRequired`
 Both forms now correctly save this field (commits verified above), but the transform discards it when loading records for display.
 
 **Affected pages:**
+
 - `$recordId.index.tsx` (detail view, line 41): `const record = toTreeRecord(savedRecord, memberName);`
 - `$recordId.map.tsx` (map detail view, line 39): `const record = toTreeRecord(savedRecord, memberName);`
 
 **Not affected:**
+
 - `$recordId.edit.tsx` does NOT use the transform; it reads directly from `SavedTreeRecord`, so the edit form pre-fills correctly from the database
 
-**Consequence:** 
+**Consequence:**
 
 Users can enter and save preparation requirements in the forms. The value persists to the database. When editing, the field pre-fills correctly. But when viewing the record details or map detail, the saved value never appears—it always shows empty/null.
 
@@ -174,6 +181,7 @@ The two prior findings were correctly fixed in commit 4de544a. However, a new bl
 The fix is a one-line change to the recordTransform utility. All other requirements are satisfied.
 
 Once this transform mapping is corrected:
+
 - Forms save the data ✓ (already working)
 - Backend stores the data ✓ (already working)
 - Edit form loads the data ✓ (already working, doesn't use transform)

@@ -225,7 +225,7 @@ function NewRecordPage() {
           </div>
         )}
 
-        <RecordSection title="Location" defaultOpen>
+        <RecordSection title="Location">
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="address">Address</FieldLabel>

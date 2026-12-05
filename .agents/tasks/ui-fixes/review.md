@@ -5,7 +5,7 @@
 Fix add record button, status icons, and typography to match wireframes:
 
 1. **Add record button** in `TreeList.tsx` - enable it and wire to record creation
-2. **Status icons** in `StatusPin.tsx` and `StatusPipeline.tsx` - verify they match wireframes  
+2. **Status icons** in `StatusPin.tsx` and `StatusPipeline.tsx` - verify they match wireframes
 3. **Typography** in `RecordDetails.tsx` and `RecordHeader.tsx` - verify fonts, sizes, weights match wireframes
 
 ## Changes Reviewed
@@ -17,6 +17,7 @@ Fix add record button, status icons, and typography to match wireframes:
 ## Verification Evidence
 
 The coder documented the following verification steps in commit message:
+
 - Build passes (pnpm build)
 - TypeScript check passes (tsc --noEmit)
 - Linter passes for modified file (oxlint TreeList.tsx)
@@ -32,29 +33,25 @@ The coder documented the following verification steps in commit message:
 **Change:** Converted disabled button to active Link component routing to `/records/new`
 
 **Before:**
+
 ```tsx
-<button
-  type="button"
-  disabled
-  className="...disabled:cursor-default"
->
+<button type="button" disabled className="...disabled:cursor-default">
   <Plus size={20} />
   Add record
 </button>
 ```
 
 **After:**
+
 ```tsx
-<Link
-  to="/records/new"
-  className="...text-primary hover:bg-hover"
->
+<Link to="/records/new" className="...text-primary hover:bg-hover">
   <Plus size={20} aria-hidden="true" />
   Add record
 </Link>
 ```
 
 **Verification:**
+
 - ✅ Button is no longer disabled
 - ✅ Routes to `/records/new` (confirmed route file exists at `packages/frontend/src/routes/_authenticated/records/new.tsx`)
 - ✅ Uses `type-btn-secondary` typography class per design tokens
@@ -65,13 +62,15 @@ The coder documented the following verification steps in commit message:
 
 ### 2. Status Icons — ✅ CORRECT
 
-**Location:** 
+**Location:**
+
 - `packages/frontend/src/components/status/StatusPin.tsx:28-45`
 - `packages/frontend/src/components/status/StatusPipeline.tsx`
 
 **Implementation:** No changes needed; already correct.
 
 **Status icon colors (StatusPin.tsx):**
+
 ```tsx
 const colors: Record<TreeStatus, {...}> = {
   requested: {
@@ -102,6 +101,7 @@ const colors: Record<TreeStatus, {...}> = {
 ```
 
 **Design token mapping (tokens.css:94-104):**
+
 ```css
 /* Teardrop pins on the record page and its maps (Figma Flow 5). */
 --pin-requested: #4a86c8;
@@ -116,6 +116,7 @@ const colors: Record<TreeStatus, {...}> = {
 ```
 
 **Tailwind theme mapping (tailwind-theme.css:91-99):**
+
 ```css
 --color-pin-requested: var(--pin-requested);
 --color-pin-requested-edge: var(--pin-requested-edge);
@@ -129,6 +130,7 @@ const colors: Record<TreeStatus, {...}> = {
 ```
 
 **Verification:**
+
 - ✅ Status icons use CSS classes that map to design tokens
 - ✅ Design tokens explicitly reference "Figma Flow 5" (tokens.css:94 comment)
 - ✅ Each status has distinct colors: requested (blue), possible (blue), approved (purple), planted (green)
@@ -137,7 +139,8 @@ const colors: Record<TreeStatus, {...}> = {
 
 ### 3. Typography — ✅ CORRECT
 
-**Location:** 
+**Location:**
+
 - `packages/frontend/src/components/records/RecordHeader.tsx`
 - `packages/frontend/src/components/records/RecordDetails.tsx`
 - `packages/frontend/src/components/records/Field.tsx`
@@ -147,19 +150,20 @@ const colors: Record<TreeStatus, {...}> = {
 
 **Typography usage:**
 
-| Component | Element | Class | Token | Figma Style |
-|-----------|---------|-------|-------|-------------|
-| RecordHeader:98 | Page title (address) | `type-h1` | 24px/32 700 Lora | Type/h1 |
-| RecordHeader:100 | City, state | `type-body` | 16px/24 400 | Type/body |
-| RecordHeader:103 | Species line | `type-body` | 16px/24 400 | Type/body |
-| RecordHeader:112 | Responsible label | `type-body` | 16px/24 400 | Type/body |
-| RecordHeader:115 | Responsible name | `type-body-strong` | 16px/24 700 | Type/body-strong |
-| RecordHeader:125 | Date | `type-caption` | 14px/20 400 | Type/caption |
-| RecordSection | Section heading | `type-h2` | 20px/28 700 Lora | Type/h2 |
-| Field | Field label | `type-caption` | 14px/20 400 | Type/caption |
-| Field | Field value | `type-body` | 16px/24 400 | Type/body |
+| Component        | Element              | Class              | Token            | Figma Style      |
+| ---------------- | -------------------- | ------------------ | ---------------- | ---------------- |
+| RecordHeader:98  | Page title (address) | `type-h1`          | 24px/32 700 Lora | Type/h1          |
+| RecordHeader:100 | City, state          | `type-body`        | 16px/24 400      | Type/body        |
+| RecordHeader:103 | Species line         | `type-body`        | 16px/24 400      | Type/body        |
+| RecordHeader:112 | Responsible label    | `type-body`        | 16px/24 400      | Type/body        |
+| RecordHeader:115 | Responsible name     | `type-body-strong` | 16px/24 700      | Type/body-strong |
+| RecordHeader:125 | Date                 | `type-caption`     | 14px/20 400      | Type/caption     |
+| RecordSection    | Section heading      | `type-h2`          | 20px/28 700 Lora | Type/h2          |
+| Field            | Field label          | `type-caption`     | 14px/20 400      | Type/caption     |
+| Field            | Field value          | `type-body`        | 16px/24 400      | Type/body        |
 
 **Design token definitions (tokens.css:118-191):**
+
 ```css
 /* Typography tokens explicitly documented as sourced from Figma */
 /* Source: Figma file "Tree Tracker", variable collection "Tree Tracker tokens"
@@ -175,15 +179,32 @@ const colors: Record<TreeStatus, {...}> = {
 ```
 
 **Global CSS application (global.css:58-98):**
+
 ```css
-.type-h1 { font: var(--type-h1); color: var(--color-heading); }
-.type-h2 { font: var(--type-h2); color: var(--color-heading); }
-.type-body { font: var(--type-body); color: var(--color-text); }
-.type-body-strong { font: var(--type-body-strong); color: var(--color-text); }
-.type-caption { font: var(--type-caption); color: var(--color-text-muted); }
+.type-h1 {
+  font: var(--type-h1);
+  color: var(--color-heading);
+}
+.type-h2 {
+  font: var(--type-h2);
+  color: var(--color-heading);
+}
+.type-body {
+  font: var(--type-body);
+  color: var(--color-text);
+}
+.type-body-strong {
+  font: var(--type-body-strong);
+  color: var(--color-text);
+}
+.type-caption {
+  font: var(--type-caption);
+  color: var(--color-text-muted);
+}
 ```
 
 **Verification:**
+
 - ✅ All record components use `type-*` classes from global.css
 - ✅ Typography tokens explicitly documented as Figma Type/* styles (tokens.css:12-18)
 - ✅ Font families correct: Lora for h1/h2 headings, Atkinson Hyperlegible for body
@@ -202,6 +223,7 @@ const colors: Record<TreeStatus, {...}> = {
 ## Build & Test Verification
 
 Per commit message 2a04f47:
+
 - ✅ pnpm build — passes
 - ✅ pnpm tsc --noEmit — passes
 - ✅ oxlint TreeList.tsx — passes
@@ -217,6 +239,7 @@ No test failures, TypeScript errors, or linting issues introduced.
 3. ✅ Typography uses Figma-sourced text style design tokens via proper CSS classes
 
 The implementation follows the design system architecture where:
+
 - Design tokens in `tokens.css` are the single source of truth from Figma
 - Tailwind theme maps tokens to utility classes
 - Components use token classes, not hardcoded values

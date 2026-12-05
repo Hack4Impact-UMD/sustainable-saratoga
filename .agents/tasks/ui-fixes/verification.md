@@ -1,7 +1,9 @@
 # UI Fixes Verification
 
 ## Summary
+
 All three issues from the original task have been addressed:
+
 1. ✅ Add record button enabled and routes to `/records/new`
 2. ✅ Status icons use correct design tokens matching Figma specifications
 3. ✅ Typography uses correct design tokens matching Figma text styles
@@ -13,6 +15,7 @@ All three issues from the original task have been addressed:
 **Status:** ✅ FIXED (commit 2a04f47)
 
 **Implementation:**
+
 ```tsx
 <Link
   to="/records/new"
@@ -24,6 +27,7 @@ All three issues from the original task have been addressed:
 ```
 
 **Verification:**
+
 - Button is now a Link component (not disabled)
 - Routes to `/records/new` (confirmed by user as correct route)
 - Uses `type-btn-secondary` typography class per design tokens
@@ -32,7 +36,8 @@ All three issues from the original task have been addressed:
 
 ## 2. Status Icons
 
-**Location:** 
+**Location:**
+
 - `packages/frontend/src/components/status/StatusPin.tsx`
 - `packages/frontend/src/components/status/StatusPipeline.tsx`
 
@@ -40,11 +45,13 @@ All three issues from the original task have been addressed:
 
 **Implementation:**
 StatusPin component renders SVG teardrop pins with:
+
 - Letters: R (Requested), P (Possible), A (Approved)
 - Checkmark icon for Planted status
 - Colors from design tokens (defined in `src/styles/tokens.css:94-104`)
 
 **Design Token Colors (from tokens.css, lines 94-104):**
+
 ```css
 /* Teardrop pins on the record page and its maps (Figma Flow 5). */
 --pin-requested: #4a86c8;
@@ -59,6 +66,7 @@ StatusPin component renders SVG teardrop pins with:
 ```
 
 **StatusPin Implementation (StatusPin.tsx:28-45):**
+
 ```tsx
 const colors: Record<
   TreeStatus,
@@ -92,6 +100,7 @@ const colors: Record<
 ```
 
 **Verification:**
+
 - Each status uses its designated design token color classes
 - Design tokens explicitly reference "Figma Flow 5" for teardrop pins
 - Colors match Figma specifications per tokens.css documentation
@@ -100,6 +109,7 @@ const colors: Record<
 ## 3. Typography
 
 **Location:**
+
 - `packages/frontend/src/components/records/RecordHeader.tsx`
 - `packages/frontend/src/components/records/RecordDetails.tsx`
 - `packages/frontend/src/components/records/Field.tsx`
@@ -109,19 +119,20 @@ const colors: Record<
 
 **Typography Classes Used:**
 
-| Component | Element | Class | Token Source |
-|-----------|---------|-------|--------------|
-| RecordHeader | Page title | `type-h1` | Figma Type/h1 (24px/32 700 Lora) |
-| RecordHeader | City/state | `type-body` | Figma Type/body (16px/24 400) |
-| RecordHeader | Species line | `type-body` | Figma Type/body |
-| RecordHeader | Date | `type-caption` | Figma Type/caption (13px/18 400) |
-| RecordHeader | Responsible name | `type-body-strong` | Figma Type/body-strong (16px/24 500) |
-| RecordSection | Section title | `type-h2` | Figma Type/h2 (20px/28 700 Lora) |
-| Field | Field label | `type-caption` | Figma Type/caption |
-| Field | Field value | `type-body` | Figma Type/body |
-| Field | Field note | `type-caption` | Figma Type/caption |
+| Component     | Element          | Class              | Token Source                         |
+| ------------- | ---------------- | ------------------ | ------------------------------------ |
+| RecordHeader  | Page title       | `type-h1`          | Figma Type/h1 (24px/32 700 Lora)     |
+| RecordHeader  | City/state       | `type-body`        | Figma Type/body (16px/24 400)        |
+| RecordHeader  | Species line     | `type-body`        | Figma Type/body                      |
+| RecordHeader  | Date             | `type-caption`     | Figma Type/caption (13px/18 400)     |
+| RecordHeader  | Responsible name | `type-body-strong` | Figma Type/body-strong (16px/24 500) |
+| RecordSection | Section title    | `type-h2`          | Figma Type/h2 (20px/28 700 Lora)     |
+| Field         | Field label      | `type-caption`     | Figma Type/caption                   |
+| Field         | Field value      | `type-body`        | Figma Type/body                      |
+| Field         | Field note       | `type-caption`     | Figma Type/caption                   |
 
 **Design Token Documentation (tokens.css:12-18):**
+
 ```css
 /* =============================================================================
    Tree Tracker — design tokens
@@ -136,6 +147,7 @@ const colors: Record<
 ```
 
 **Typography Token Definitions (tokens.css:118-144):**
+
 ```css
 /* h1: 24/32 700 — page heading */
 --type-h1-size: 1.5rem;
@@ -163,6 +175,7 @@ const colors: Record<
 ```
 
 **Verification:**
+
 - All record detail components use `type-*` classes from global.css
 - Typography tokens are explicitly documented as sourced from Figma Type/* styles
 - Font families match design system: Lora for headings, Atkinson Hyperlegible for body
@@ -177,6 +190,7 @@ All three requirements are satisfied:
 3. **Typography** - Use correct Figma-sourced text style tokens ✅
 
 The implementation follows the design system architecture where:
+
 - Design tokens in `tokens.css` are the single source of truth from Figma
 - Components use token classes, not hardcoded values
 - Changes to design happen in Figma → tokens.css, not in components

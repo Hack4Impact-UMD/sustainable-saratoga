@@ -27,6 +27,7 @@ The "Saving Records" feature is **substantially complete** with **8 of 8 require
 **Minor cleanup opportunity:** The unused `healthCheck` definition and its inclusion in the legacy `treeRecord` fixture could be removed, but this does not affect production functionality since all backend services use `treeDocument`.
 
 **Forms verification:**
+
 - Create form (`packages/frontend/src/routes/_authenticated/records/new.tsx`, lines 164-180): includes exposure, nextSteps (as "notes"), responsibleMemberUid, and photo caption support via `savedRecordPhoto` schema
 - Edit form (`packages/frontend/src/routes/_authenticated/records/$recordId.edit.tsx`, lines 194-224): all new fields present and wired to backend
 
@@ -39,16 +40,19 @@ The "Saving Records" feature is **substantially complete** with **8 of 8 require
 **Evidence:**
 
 **Endpoints defined** in `packages/backend/src/routers/records.ts`:
+
 - `records.get` (lines 16-18): retrieves a record by ID
 - `records.create` (lines 19-23): creates a new record
 - `records.update` (lines 24-28): updates an existing record
 
 **Access control:** All three use `protectedProcedure` (line 13), which grants access to any authenticated user with an active profile (volunteers and admins). Verified in access tests (`packages/backend/src/routers/records.test.ts`, lines 56-74) that confirm:
+
 - Signed-out users are rejected with `UNAUTHORIZED`
 - Removed members or users without profiles are rejected with `FORBIDDEN`
 - Active volunteers and admins can call all endpoints
 
 **Service layer implementations** in `packages/backend/src/services/records.ts`:
+
 - `getTreeRecord` (lines 48-66): fetches record + tree count via transaction
 - `createTreeRecord` (lines 90-153): creates record with retry logic for ID collisions
 - `updateTreeRecord` (lines 155-237): updates record with address move handling
@@ -62,13 +66,16 @@ The "Saving Records" feature is **substantially complete** with **8 of 8 require
 **Evidence:**
 
 **Record ID format** (`packages/backend/src/services/records.ts`, lines 95-98):
+
 ```typescript
 const hex = randomBytes(4).toString("hex").toUpperCase();
 const id = `${hex.slice(0, 4)}-${hex.slice(4)}`;
 ```
+
 Produces IDs like `7A21-6495`. Collision handling via 5-attempt retry with document create precondition (lines 95-108).
 
 **Timestamps and user tracking** (lines 118-124):
+
 ```typescript
 recordInformation: {
   createdAt: now,
@@ -77,9 +84,11 @@ recordInformation: {
   lastEditedBy: actorUid,
 }
 ```
+
 On update (lines 223-228): `lastEditedAt` and `lastEditedBy` are refreshed; `createdAt`/`createdBy` preserved.
 
 **Tree numbering** (lines 112-114, 117):
+
 ```typescript
 const group = groupSnapshot.exists
   ? addressGroup.assert(groupSnapshot.data())
@@ -87,9 +96,11 @@ const group = groupSnapshot.exists
 // ...
 treeNumber: group.nextTreeNumber,
 ```
+
 When creating, `treeNumber` assigned from address group's `nextTreeNumber`; group counter incremented atomically (lines 125-128). When updating with address change, new `treeNumber` assigned at destination (lines 213-215).
 
 **Test coverage:** `packages/backend/src/services/records.emulator.test.ts` verifies:
+
 - Record ID matches regex `^[0-9A-F]{4}-[0-9A-F]{4}$` (line 100)
 - Audit fields auto-populated (lines 103-114)
 - Tree numbering across same address (lines 169-195, second tree gets `treeNumber: 2`)
@@ -106,10 +117,12 @@ When creating, `treeNumber` assigned from address group's `nextTreeNumber`; grou
 **Endpoint:** `records.countAtAddress` in `packages/backend/src/routers/records.ts` (lines 29-32)
 
 **Implementation:** `countTreesAtAddress` in `packages/backend/src/services/records.ts` (lines 68-88)
+
 - Returns `{ count, nextTreeNumber, existingRecordId }` where `existingRecordId` is the first record at the address (or `null` if count is 0)
 - Address normalization via `treeAddressKey` (lines 23-28): lowercases, trims, and collapses whitespace before hashing
 
 **Frontend usage:** `packages/frontend/src/routes/_authenticated/records/new.tsx` (lines 101-114, 234-240):
+
 - Calls `trpc.records.countAtAddress` on address field blur
 - Displays banner: "X tree(s) already at this address" when count > 0
 
@@ -124,12 +137,14 @@ When creating, `treeNumber` assigned from address group's `nextTreeNumber`; grou
 **Evidence:**
 
 **Endpoint:** `people.activeMembers` in `packages/backend/src/routers/people.ts` (lines 15-19)
+
 - Uses `protectedProcedure` (accessible to all authenticated users)
 - Returns lightweight list: `{ uid: string; name: string }[]`
 
 **Implementation:** `listActiveMembers` in `packages/backend/src/services/people.ts` queries users collection for `status: 'active'` and formats names.
 
 **Frontend usage:**
+
 - Create form (`new.tsx`, line 87): `trpc.people.activeMembers.queryOptions()`
 - Edit form (`$recordId.edit.tsx`, line 90): same query
 - Both render `<Select>` dropdown with active members (create: lines 436-449; edit: lines 505-518)
@@ -143,15 +158,18 @@ When creating, `treeNumber` assigned from address group's `nextTreeNumber`; grou
 **Evidence:**
 
 **Backend endpoint:** `map.markers` in `packages/backend/src/routers/map.ts` (lines 9-14)
+
 - Public procedure (no auth required for map display)
 - Implementation in `packages/backend/src/services/map.ts` (lines 7-56): queries `trees` collection, counts trees per address, applies status/year filters
 
 **Frontend usage:** `packages/frontend/src/routes/index.tsx` (lines 72-74)
+
 ```typescript
 const markersQuery = useQuery(
   trpc.map.markers.queryOptions(toMarkerQueryInput(appliedFilters)),
 );
 ```
+
 Markers rendered on `MapView` (lines 148-156) with real lat/lng/status from database records.
 
 **No sample data dependency:** Previous sample data (referenced via `sampleRecordIds` in `record.ts`, line 7) is now only used for legacy fixture shapes, not by the map.
@@ -167,6 +185,7 @@ Markers rendered on `MapView` (lines 148-156) with real lat/lng/status from data
 **Seed data:** `packages/backend/src/dev/seed.ts`, function `seedTreeRecords` (lines 193-379)
 
 **Records created:**
+
 1. `A1B2-C3D4`: **requested** (line 254)
 2. `E5F6-A7B8`: **possible** (line 266)
 3. `C9D0-E1F2`: **approved** (line 278)
@@ -188,6 +207,7 @@ All records include valid address, coordinates, species, timestamps, and respons
 **Evidence:**
 
 **Creating records:** `packages/backend/src/services/records.emulator.test.ts`
+
 - Lines 95-154: "creates, reads and edits a record with server-generated audit values"
   - Validates record ID format, origin/status, treeNumber, treeCount, responsibleMemberUid, audit timestamps
   - Tests photo caption trimming and default "Untitled photo"
@@ -195,11 +215,13 @@ All records include valid address, coordinates, species, timestamps, and respons
   - Covers both `requested` and `possible` origins
 
 **Editing records:** Same test file
+
 - Lines 115-154: Updates status, changes nested fields (siteAssessment), reassigns responsible member
 - Verifies `lastEditedAt` timestamp advances, `lastEditedBy` updated, `createdAt`/`createdBy` preserved
 - Covers cross-role edits (volunteer creates, admin edits)
 
 **Tree numbering logic:**
+
 - Lines 156-195: "numbers normalized address matches and returns the current count on both reads"
   - First tree at address gets `treeNumber: 1`
   - Second tree at same address (normalized: trimmed, lowercased, whitespace-collapsed) gets `treeNumber: 2`
@@ -216,6 +238,7 @@ All records include valid address, coordinates, species, timestamps, and respons
 **Validation tests:** Lines 249-277: reject invalid assignments (removed member), reject cross-pipeline status changes, reject moves without coordinates, verify no partial writes on failure
 
 **Access control tests:** `packages/backend/src/routers/records.test.ts` (lines 56-91)
+
 - All endpoints reject signed-out users, removed members, accounts without profiles
 - Input validation rejects malformed data before calling persistence
 
@@ -226,18 +249,22 @@ All records include valid address, coordinates, species, timestamps, and respons
 ## Validation Against Acceptance Criteria
 
 ### ✅ Records can be created, viewed and edited locally
+
 - **Evidence:** Create form at `/records/new`, edit form at `/records/$recordId/edit`, detail view at `/records/$recordId`. Seed script provides 5 test records. Emulator tests cover full CRUD lifecycle.
 
 ### ✅ Adding a second tree at the same address makes it "Tree #2"
+
 - **Evidence:** Seed data includes two trees at "115 Orchard Row" with `treeNumber: 1` and `2`. Tests validate numbering for normalized addresses (lines 156-195) and concurrent creates (lines 197-205).
 
 ### ✅ A record can't be saved without its required fields
-- **Evidence:** 
+
+- **Evidence:**
   - Backend validation via arktype schemas: `createTreeRecordInput` and `updateTreeRecordInput` require address, city, state, lat, lng (lines 165-178)
   - Frontend validation in create form (lines 125-143) and edit form (lines 160-178) prevents submission with missing required fields
   - Router tests verify invalid input is rejected with `BAD_REQUEST` before persistence (lines 85-91)
 
 ### ✅ Tests cover creating, editing and tree numbering
+
 - **Evidence:** 288 lines of emulator tests (`records.emulator.test.ts`) covering all acceptance criteria scenarios, plus router-level access and validation tests.
 
 ---

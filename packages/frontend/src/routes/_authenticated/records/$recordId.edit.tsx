@@ -254,7 +254,7 @@ function EditRecordPage() {
       </div>
 
       <form onSubmit={handleSubmit}>
-        <RecordSection title="Location" defaultOpen>
+        <RecordSection title="Location">
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="address">Address</FieldLabel>
