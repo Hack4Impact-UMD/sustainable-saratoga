@@ -1,23 +1,26 @@
-# Review: Record Forms and Backend Wiring
+# Review: Record Forms and Backend Wiring (Pass 2)
 
 ## Evidence Summary
 
-**Commit:** `dc58f3b` - feat: add create/edit forms and wire records to backend
+**Commits reviewed:**
+- `dc58f3b` - feat: add create/edit forms and wire records to backend
+- `4de544a` - fix: include preparationRequired field and add status selector to edit form
 
-**Verification claims from commit:**
-
+**Verification claims from commit 4de544a:**
 - pnpm typecheck: all packages pass
 - pnpm test: 310 tests passed (5 skipped)
 - pnpm format: formatted successfully
+- Addresses all CHANGES_REQUESTED findings from review.json
 
 **Files modified:**
-
 - Created: `/records/new` form (573 lines)
 - Created: `/records/:recordId/edit` form (602 lines)
 - Updated: `$recordId.index.tsx` to use `records.get` endpoint
 - Updated: `$recordId.map.tsx` to use `records.get` endpoint
 - Added: `recordTransform.ts` utility
 - Updated: `RecordHeader.tsx` edit button routing
+- **Fixed:** preparationRequired now included in both form payloads
+- **Fixed:** Edit form now includes status selector dropdown
 
 ---
 
@@ -26,14 +29,16 @@
 ### ✅ Create record form page exists and works
 
 - `/records/new` route created with full form
+- Status defaults to "requested", limited to "requested" or "possible"
 
 ### ✅ Edit record form page exists and works
 
 - `/records/:recordId/edit` route created with pre-filled data
+- Status selector added (requested → possible → approved → planted)
 
 ### ✅ Detail and map pages use backend data
 
-- Both pages now call `trpc.records.get.queryOptions({ id: recordId })`
+- Both pages call `trpc.records.get.queryOptions({ id: recordId })`
 - Transform function converts `SavedTreeRecord` → `TreeRecord`
 
 ### ✅ Forms call records.create and records.update mutations
@@ -44,7 +49,8 @@
 ### ✅ Forms validate required fields
 
 - Both forms validate: address, city, state, lat, lng
-- Error messages display inline
+- Latitude/longitude properly parsed as floats with NaN checks
+- Error messages display inline with aria-invalid
 - Submit blocked when validation fails
 
 ### ✅ Forms use people.activeMembers for dropdowns
@@ -56,10 +62,11 @@
 
 - New form calls `trpc.records.countAtAddress.queryOptions()`
 - Shows "X tree(s) already at this address" banner
+- Triggered onBlur of address, city, state fields
 
 ### ✅ Map landing page uses map.markers
 
-- Route `/` (index.tsx) already calls `trpc.map.markers.queryOptions()`
+- Route `/` (index.tsx) calls `trpc.map.markers.queryOptions()`
 - No regression detected
 
 ### ✅ TypeScript checks pass
@@ -76,106 +83,82 @@
 
 ---
 
-## Blockers
+## Prior Findings Status
 
-### 1. preparationRequired field data loss
+### ✅ Finding #1: preparationRequired field data loss (FIXED)
 
-**Location:** `packages/frontend/src/routes/_authenticated/records/new.tsx:174-180` and `$recordId.edit.tsx:157-163`
+**Original issue:** Forms rendered preparationRequired input but omitted it from mutation payload.
 
-**Evidence:**
-Both forms render a "Preparation required" input field (line ~387 in new.tsx, ~368 in edit.tsx):
+**Fix verified in commit 4de544a:**
+- `new.tsx` line 173: `preparationRequired: formData.preparationRequired || null,`
+- `edit.tsx` line 187: `preparationRequired: formData.preparationRequired || null,`
 
-```tsx
-<Field>
-  <FieldLabel htmlFor="preparationRequired">Preparation required</FieldLabel>
-  <FieldDescription>{g.preparationRequired}</FieldDescription>
-  <Input
-    id="preparationRequired"
-    value={formData.preparationRequired || ""}
-    onChange={(e) => handleInputChange("preparationRequired", e.target.value)}
-  />
-</Field>
-```
+Both forms now include the field in their siteAssessment payloads.
 
-But the mutation payload omits it:
+### ✅ Finding #2: Edit form cannot change status (FIXED)
 
-```tsx
-siteAssessment: {
-  exposure: formData.exposure || null,
-  wireConflict: formData.wireConflict || null,
-  treeLawnRowSpace: formData.treeLawnRowSpace || null,
-  ifNotInRow: formData.ifNotInRow || null,
-  nextSteps: formData.notes || null,
-},
-```
+**Original issue:** Edit form had no UI control to modify status.
 
-The backend schema (`packages/common/src/record.ts:156`) accepts `preparationRequired` in the editable siteAssessment:
-
-```typescript
-"siteAssessment?": recordSiteAssessment
-  .omit("energyDirection", "notes")
-  .merge({ exposure: "string | null", nextSteps: "string | null" })
-```
-
-The base `recordSiteAssessment` includes `preparationRequired: "string | null"` (line ~100).
-
-**Consequence:** User input for "Preparation required" is captured in the UI but silently discarded on save. Any site preparation notes are lost.
-
-**Fix:** Add `preparationRequired: formData.preparationRequired || null` to the siteAssessment object in both forms' handleSubmit functions.
+**Fix verified in commit 4de544a:**
+- `edit.tsx` lines 530-553: Added status Select dropdown
+- Dropdown allows selection of requested, possible, approved, planted
+- Properly typed with type assertion for the union type
 
 ---
 
-### 2. Edit form cannot change status
+## New Blockers
 
-**Location:** `packages/frontend/src/routes/_authenticated/records/$recordId.edit.tsx:177` (mutation payload)
+### 1. preparationRequired lost in record detail/map views
+
+**Location:** `packages/frontend/src/lib/recordTransform.ts:45`
 
 **Evidence:**
-The edit form's FormData type includes status:
+
+The `toTreeRecord` transform function hardcodes `preparationRequired` to `null`:
 
 ```typescript
-status: "requested" | "possible" | "approved" | "planted";
+siteAssessment: {
+  energyDirection: saved.siteAssessment?.exposure ?? null,
+  wireConflict: saved.siteAssessment?.wireConflict ?? null,
+  treeLawnRowSpace: saved.siteAssessment?.treeLawnRowSpace ?? null,
+  ifNotInRow: saved.siteAssessment?.ifNotInRow ?? null,
+  overheadUtilities: null,
+  undergroundUtilities: null,
+  crown: null,
+  preparationRequired: null,  // ← Line 45: hardcoded instead of reading from saved
+  notes: saved.siteAssessment?.nextSteps ?? null,
+},
 ```
 
-The form loads the current status into state (line ~104):
+The backend `SavedTreeRecord` type includes `siteAssessment.preparationRequired` as `string | null` (from `recordSiteAssessment` schema in `packages/common/src/record.ts:100`).
+
+Both forms now correctly save this field (commits verified above), but the transform discards it when loading records for display.
+
+**Affected pages:**
+- `$recordId.index.tsx` (detail view, line 41): `const record = toTreeRecord(savedRecord, memberName);`
+- `$recordId.map.tsx` (map detail view, line 39): `const record = toTreeRecord(savedRecord, memberName);`
+
+**Not affected:**
+- `$recordId.edit.tsx` does NOT use the transform; it reads directly from `SavedTreeRecord`, so the edit form pre-fills correctly from the database
+
+**Consequence:** 
+
+Users can enter and save preparation requirements in the forms. The value persists to the database. When editing, the field pre-fills correctly. But when viewing the record details or map detail, the saved value never appears—it always shows empty/null.
+
+This creates user confusion: "I saved this data, why can't I see it?"
+
+**Fix:**
+
+In `packages/frontend/src/lib/recordTransform.ts` line 45, change:
 
 ```typescript
-status: record.status,
+preparationRequired: null,
 ```
 
-The mutation payload sends the status:
+to:
 
 ```typescript
-changes: {
-  ...
-  status: formData.status,
-```
-
-But nowhere in the form JSX (lines ~220-540) is there a UI control (Select, radio buttons, etc.) that allows the user to change the status value. The status is read-only once loaded.
-
-**Consequence:** Users cannot advance a record from "requested" → "possible" → "approved" → "planted" via the edit form. Status changes require manual database edits or a separate interface.
-
-**Fix:** Add a status Select dropdown in the edit form, similar to the responsible member dropdown:
-
-```tsx
-<Field>
-  <FieldLabel htmlFor="status">Status</FieldLabel>
-  <Select
-    value={formData.status}
-    onValueChange={(value) => handleInputChange("status", value)}
-  >
-    <SelectTrigger id="status">
-      <SelectValue />
-    </SelectTrigger>
-    <SelectContent>
-      <SelectGroup>
-        <SelectItem value="requested">Requested</SelectItem>
-        <SelectItem value="possible">Possible</SelectItem>
-        <SelectItem value="approved">Approved</SelectItem>
-        <SelectItem value="planted">Planted</SelectItem>
-      </SelectGroup>
-    </SelectContent>
-  </Select>
-</Field>
+preparationRequired: saved.siteAssessment?.preparationRequired ?? null,
 ```
 
 ---
@@ -184,11 +167,14 @@ But nowhere in the form JSX (lines ~220-540) is there a UI control (Select, radi
 
 **Verdict:** CHANGES_REQUESTED
 
-Two material blockers prevent approval:
+The two prior findings were correctly fixed in commit 4de544a. However, a new blocker was introduced by the transform utility that discards the `preparationRequired` field when displaying records.
 
-1. **Data loss:** preparationRequired field is shown but never saved
-2. **Missing functionality:** Edit form cannot change record status
+**Blocker count:** 1
 
-Both are straightforward additions to the existing forms. No architectural changes required.
+The fix is a one-line change to the recordTransform utility. All other requirements are satisfied.
 
-The backend wiring, validation, member dropdowns, address counting, and map integration all work as specified. Once the two form payload issues are corrected, all requirements will be satisfied.
+Once this transform mapping is corrected:
+- Forms save the data ✓ (already working)
+- Backend stores the data ✓ (already working)
+- Edit form loads the data ✓ (already working, doesn't use transform)
+- Detail and map views display the data ✓ (will work after fix)

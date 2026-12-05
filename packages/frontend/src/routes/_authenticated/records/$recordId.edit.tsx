@@ -161,15 +161,22 @@ function EditRecordPage() {
       return;
     }
 
+    // After validation, these fields are guaranteed to be defined
+    const address = formData.address as string;
+    const city = formData.city as string;
+    const state = formData.state as string;
+    const lat = formData.lat as number;
+    const lng = formData.lng as number;
+
     const input: UpdateTreeRecordInput = {
       id: recordId,
       changes: {
-        address: formData.address!,
-        city: formData.city!,
-        state: formData.state!,
+        address,
+        city,
+        state,
         zip: formData.zip || null,
-        lat: formData.lat!,
-        lng: formData.lng!,
+        lat,
+        lng,
         status: formData.status,
         species: formData.species || null,
         scientificName: formData.scientificName || null,
