@@ -7,7 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { RecordDetails } from "@frontend/components/records/RecordDetails.tsx";
 import { getSampleRecord } from "@frontend/lib/sampleRecords.ts";
@@ -69,12 +69,14 @@ describe("RecordDetails", () => {
     },
   );
 
-  it("opens Location by default and links its map preview to the full map", async () => {
+  it("opens every section by default and links the map preview to the full map", async () => {
     await renderRecord("maple-ln");
-    expect(screen.getByRole("button", { name: "Location" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    for (const heading of screen.getAllByRole("heading", { level: 2 })) {
+      expect(within(heading).getByRole("button")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+    }
     expect(screen.getByRole("link", { name: "Open full map" })).toHaveAttribute(
       "href",
       "/records/maple-ln/map",
@@ -102,12 +104,11 @@ describe("RecordDetails", () => {
       },
     };
     await renderRecord("maple-ln", record);
-    expect(screen.getByText("Mar 9, 2026")).toBeInTheDocument();
+    expect(screen.getAllByText("Mar 9, 2026").length).toBeGreaterThan(0);
   });
 
   it("links email and phone", async () => {
     await renderRecord("maple-ln");
-    fireEvent.click(screen.getByRole("button", { name: "Contacts" }));
     expect(
       screen.getByRole("link", { name: "mdelgado@example.org" }),
     ).toHaveAttribute("href", "mailto:mdelgado@example.org");
@@ -118,9 +119,6 @@ describe("RecordDetails", () => {
 
   it("shows a placeholder for empty values", async () => {
     await renderRecord("maple-ln");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Planting preparation" }),
-    );
     expect(screen.getAllByText("Not recorded").length).toBeGreaterThan(0);
   });
 });

@@ -4,6 +4,7 @@ import {
   createRootRouteWithContext,
   Outlet,
   useRouter,
+  useLocation,
 } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { SyncStatus } from "@frontend/components/SyncStatus.tsx";
@@ -25,6 +26,10 @@ function RootLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const queryClient = useQueryClient();
   const router = useRouter();
+  const { pathname } = useLocation();
+  // People and record pages have their own back button where the menu button would sit.
+  const showMenu =
+    isAuthed && pathname !== "/people" && !pathname.startsWith("/records/");
 
   const signOut = useMutation({
     mutationFn: () => auth.signOut(),
@@ -36,7 +41,7 @@ function RootLayout() {
 
   return (
     <>
-      {isAuthed && (
+      {showMenu && (
         <>
           <button
             type="button"

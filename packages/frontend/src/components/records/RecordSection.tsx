@@ -7,19 +7,14 @@ import {
 
 interface RecordSectionProps {
   title: string;
-  defaultOpen?: boolean;
   children: React.ReactNode;
 }
 
 /** One collapsible section: full-width gray title bar, white content. */
-export function RecordSection({
-  title,
-  defaultOpen = false,
-  children,
-}: RecordSectionProps) {
+export function RecordSection({ title, children }: RecordSectionProps) {
   return (
     <Collapsible
-      defaultOpen={defaultOpen}
+      defaultOpen
       className="border-t border-divider first:border-t-0"
     >
       <h2 className="m-0">

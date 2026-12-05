@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { RecordDetails } from "@frontend/components/records/RecordDetails.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
@@ -28,6 +28,9 @@ function RecordPage() {
       <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
         <p role="alert" className="type-body p-4 text-body">
           Record not found.
+          <Link to="/" className="type-link ml-1">
+            Back to records
+          </Link>
         </p>
       </main>
     );

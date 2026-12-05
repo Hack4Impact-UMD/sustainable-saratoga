@@ -278,7 +278,7 @@ export function LoginForm({
           </div>
 
           <button
-            className="flex h-12 w-full items-center justify-center gap-(--space-2) rounded-(--radius-pill) border border-solid border-(--color-primary) bg-(--bg-surface) px-4 py-0 hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-12 w-full items-center justify-center gap-(--space-2) rounded-(--radius-pill) border border-solid border-(--color-primary) bg-(--bg-surface) px-4 py-0 text-primary hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
             type="button"
             onClick={handleGoogleSignIn}
             disabled={isSigningIn}
