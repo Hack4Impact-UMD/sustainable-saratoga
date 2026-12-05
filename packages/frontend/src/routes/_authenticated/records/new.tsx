@@ -61,6 +61,7 @@ type FormData = {
 function NewRecordPage() {
   const navigate = useNavigate();
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [existingTreesCount, setExistingTreesCount] = useState<number | null>(
     null,
   );
@@ -96,6 +97,19 @@ function NewRecordPage() {
         delete next[field];
         return next;
       });
+    }
+    // Clear submission error on edit
+    if (submissionError) {
+      setSubmissionError(null);
+    }
+    // Reset existing trees count when address fields change
+    if (
+      field === "address" ||
+      field === "city" ||
+      field === "state" ||
+      field === "zip"
+    ) {
+      setExistingTreesCount(null);
     }
   };
 
@@ -195,7 +209,15 @@ function NewRecordPage() {
       },
     };
 
-    await createRecordMutation.mutateAsync(input);
+    try {
+      await createRecordMutation.mutateAsync(input);
+    } catch (error) {
+      setSubmissionError(
+        error instanceof Error
+          ? error.message
+          : "Failed to create record. Please try again.",
+      );
+    }
   };
 
   return (
@@ -216,6 +238,14 @@ function NewRecordPage() {
       </div>
 
       <form onSubmit={handleSubmit}>
+        {submissionError && (
+          <div className="mx-4 mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+            <p role="alert" className="type-body text-destructive">
+              {submissionError}
+            </p>
+          </div>
+        )}
+
         {existingTreesCount !== null && existingTreesCount > 0 && (
           <div className="mx-4 mt-4 rounded-md border border-primary/30 bg-primary/5 p-3">
             <p className="type-body text-body">

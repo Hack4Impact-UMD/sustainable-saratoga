@@ -42,7 +42,7 @@ export function toTreeRecord(
       overheadUtilities: null,
       undergroundUtilities: null,
       crown: null,
-      preparationRequired: null,
+      preparationRequired: saved.siteAssessment?.preparationRequired ?? null,
       notes: saved.siteAssessment?.nextSteps ?? null,
     },
     plantingPreparation: {

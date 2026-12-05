@@ -62,7 +62,9 @@ function EditRecordPage() {
   const navigate = useNavigate();
   const { recordId } = Route.useParams();
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<FormData>>({});
+  const [isHydrated, setIsHydrated] = useState(false);
 
   const recordQuery = useQuery(trpc.records.get.queryOptions({ id: recordId }));
 
@@ -79,7 +81,7 @@ function EditRecordPage() {
   });
 
   useEffect(() => {
-    if (recordQuery.data) {
+    if (recordQuery.data && !isHydrated) {
       const record = recordQuery.data;
       setFormData({
         address: record.address,
@@ -110,8 +112,9 @@ function EditRecordPage() {
         plantingDate: record.eventPlantingDetails?.plantingDate || "",
         plantedBy: record.eventPlantingDetails?.plantedBy || "",
       });
+      setIsHydrated(true);
     }
-  }, [recordQuery.data]);
+  }, [recordQuery.data, isHydrated]);
 
   const handleInputChange = (field: keyof FormData, value: string) => {
     setFormData((prev) => {
@@ -128,6 +131,10 @@ function EditRecordPage() {
         delete next[field];
         return next;
       });
+    }
+    // Clear submission error on edit
+    if (submissionError) {
+      setSubmissionError(null);
     }
   };
 
@@ -209,7 +216,15 @@ function EditRecordPage() {
       },
     };
 
-    await updateRecordMutation.mutateAsync(input);
+    try {
+      await updateRecordMutation.mutateAsync(input);
+    } catch (error) {
+      setSubmissionError(
+        error instanceof Error
+          ? error.message
+          : "Failed to update record. Please try again.",
+      );
+    }
   };
 
   if (recordQuery.isPending) {
@@ -254,6 +269,14 @@ function EditRecordPage() {
       </div>
 
       <form onSubmit={handleSubmit}>
+        {submissionError && (
+          <div className="mx-4 mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+            <p role="alert" className="type-body text-destructive">
+              {submissionError}
+            </p>
+          </div>
+        )}
+
         <RecordSection title="Location">
           <FieldGroup>
             <Field>
@@ -551,8 +574,12 @@ function EditRecordPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value="requested">Requested</SelectItem>
-                    <SelectItem value="possible">Possible</SelectItem>
+                    {recordQuery.data?.origin === "requested" && (
+                      <SelectItem value="requested">Requested</SelectItem>
+                    )}
+                    {recordQuery.data?.origin === "possible" && (
+                      <SelectItem value="possible">Possible</SelectItem>
+                    )}
                     <SelectItem value="approved">Approved</SelectItem>
                     <SelectItem value="planted">Planted</SelectItem>
                   </SelectGroup>

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { RecordDetails } from "@frontend/components/records/RecordDetails.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
 import { toTreeRecord } from "@frontend/lib/recordTransform.ts";
+import { Button } from "@frontend/components/ui/button.tsx";
 
 export const Route = createFileRoute("/_authenticated/records/$recordId/")({
   component: RecordPage,
@@ -23,7 +24,20 @@ function RecordPage() {
     );
   }
 
-  if (recordQuery.isError || !recordQuery.data) {
+  if (recordQuery.isError) {
+    return (
+      <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
+        <div className="flex flex-col items-center justify-center gap-4 p-8">
+          <p role="alert" className="type-body text-body">
+            Failed to load record.
+          </p>
+          <Button onClick={() => recordQuery.refetch()}>Retry</Button>
+        </div>
+      </main>
+    );
+  }
+
+  if (!recordQuery.data) {
     return (
       <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
         <p role="alert" className="type-body p-4 text-body">
@@ -37,10 +51,11 @@ function RecordPage() {
   }
 
   const savedRecord = recordQuery.data;
-  const memberName =
-    activeMembersQuery.data?.find(
-      (m) => m.uid === savedRecord.responsibleMemberUid,
-    )?.name ?? null;
+  const memberName = activeMembersQuery.isError
+    ? null
+    : (activeMembersQuery.data?.find(
+        (m) => m.uid === savedRecord.responsibleMemberUid,
+      )?.name ?? null);
   const record = toTreeRecord(savedRecord, memberName);
 
   return (
