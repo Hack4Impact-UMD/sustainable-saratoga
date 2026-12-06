@@ -18,9 +18,8 @@ export const peopleRouter = router({
   ),
 
   // Lightweight list for dropdown pickers — available to all signed-in users with an active profile
-  activeMembers: protectedProcedure.query(
-    ({ ctx }): Promise<{ uid: string; name: string }[]> =>
-      listActiveMembers(ctx.db),
+  activeMembers: protectedProcedure.query(({ ctx }) =>
+    listActiveMembers(ctx.db),
   ),
 
   // Disables the account and marks the profile removed; the profile is kept

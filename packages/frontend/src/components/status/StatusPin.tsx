@@ -7,6 +7,8 @@ interface StatusPinProps {
   selected?: boolean;
   /** A step not reached yet: white pin with a grey outline and glyph. */
   upcoming?: boolean;
+  /** Omit the shadow in compact status menus. */
+  flat?: boolean;
 }
 
 const colors: Record<
@@ -45,6 +47,7 @@ export function StatusPin({
   width,
   selected = false,
   upcoming = false,
+  flat = false,
 }: StatusPinProps) {
   const c = colors[status];
   return (
@@ -54,7 +57,7 @@ export function StatusPin({
       width={width}
       height={(width * 4) / 3}
       viewBox="0 0 24 32"
-      className="shrink-0 overflow-visible drop-shadow-[0_1px_1.5px_rgb(0_0_0/0.3)]"
+      className={`shrink-0 overflow-visible ${flat ? "" : "drop-shadow-[0_1px_1.5px_rgb(0_0_0/0.3)]"}`}
     >
       <path
         d="M12 1C5.9 1 1 5.9 1 12c0 7.8 11 19 11 19s11-11.2 11-19C23 5.9 18.1 1 12 1Z"
