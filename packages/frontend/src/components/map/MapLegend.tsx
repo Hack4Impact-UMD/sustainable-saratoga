@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { useState } from "react";
 import type { TreeStatus } from "@repo/common";
-import { StatusMarker } from "@frontend/components/status/StatusMarker.tsx";
+import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
 
 const LEGEND_ITEMS: { status: TreeStatus; label: string }[] = [
   { status: "requested", label: "Requested" },
@@ -58,7 +58,7 @@ export function MapLegend() {
                 <li className="mt-2.5 flex gap-2.5" key={status}>
                   {/* Hidden from screen readers: the label beside it names the status */}
                   <span aria-hidden="true" className="flex shrink-0">
-                    <StatusMarker status={status} size={24} />
+                    <StatusPin status={status} width={18} />
                   </span>
                   <span className="text-(--color-text-muted) leading-(--type-supporting-line-height)">
                     {label}

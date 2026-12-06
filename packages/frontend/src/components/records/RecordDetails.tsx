@@ -7,6 +7,7 @@ import { RecordPhotos } from "@frontend/components/records/RecordPhotos.tsx";
 import { RecordSection } from "@frontend/components/records/RecordSection.tsx";
 import { formatDate } from "@frontend/lib/formatDate.ts";
 
+/** Read-only record details: header plus the eight collapsible sections. */
 export function RecordDetails({ record }: { record: TreeRecord }) {
   const { location, siteAssessment, plantingPreparation } = record;
   const { contacts, eventPlantingDetails, recordInformation } = record;
@@ -15,7 +16,7 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
     <div>
       <RecordHeader record={record} />
 
-      <RecordSection title="Location" defaultOpen>
+      <RecordSection title="Location">
         <div className="flex flex-col gap-4">
           <FieldList>
             <Field

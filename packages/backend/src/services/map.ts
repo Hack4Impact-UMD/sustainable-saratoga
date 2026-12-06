@@ -1,19 +1,45 @@
 import type { Firestore } from "firebase-admin/firestore";
+import { treeDocument } from "@repo/common";
 import type { MapMarker, MapMarkersInput } from "@repo/common";
-import { mockMapMarkers } from "@backend/services/mockMapMarkers.ts";
 
-/**
- * Returns markers matching the filters. Reads mock data until a trees
- * collection exists. `_db` stays on the signature so that query can replace
- * the fixture without changing callers.
- */
-export function listMapMarkers(
-  _db: Firestore,
+export async function listMapMarkers(
+  db: Firestore,
   filters: MapMarkersInput,
-): MapMarker[] {
-  return mockMapMarkers
-    .filter((marker) => matchesFilters(marker, filters))
-    .map((marker) => ({ ...marker }));
+): Promise<MapMarker[]> {
+  const snapshot = await db.collection("trees").get();
+  const docs = snapshot.docs.map((doc) => treeDocument.assert(doc.data()));
+
+  // Count trees per address key from the snapshot itself — avoids a separate
+  // treeAddresses read and guarantees treeCount >= 1 for every listed tree.
+  const countMap = new Map<string, number>();
+  for (const doc of docs) {
+    countMap.set(doc.addressKey, (countMap.get(doc.addressKey) ?? 0) + 1);
+  }
+
+  const markers: MapMarker[] = docs.map((record) => {
+    const treeCount = countMap.get(record.addressKey) ?? 1;
+    const seasonYear =
+      record.eventPlantingDetails?.year ??
+      new Date(record.recordInformation.createdAt).getFullYear();
+    const plantedYear = record.eventPlantingDetails?.yearPlanted ?? undefined;
+
+    return {
+      id: record.id,
+      lat: record.lat,
+      lng: record.lng,
+      address: record.address,
+      treeNumber: record.treeNumber,
+      treeCount,
+      recordType: "planting" as const,
+      status: record.status,
+      seasonYear,
+      issuedBy: record.responsibleMemberUid ?? "unassigned",
+      ...(record.species !== null && { species: record.species }),
+      ...(plantedYear !== null && { plantedYear }),
+    };
+  });
+
+  return markers.filter((marker) => matchesFilters(marker, filters));
 }
 
 function matchesFilters(marker: MapMarker, filters: MapMarkersInput): boolean {

@@ -27,9 +27,9 @@ function RootLayout() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const { pathname } = useLocation();
-  // The People page has its own back button where the menu button would sit.
+  // People and record pages have their own back button where the menu button would sit.
   const showMenu =
-    isAuthed && pathname !== "/people" && pathname !== "/records/new";
+    isAuthed && pathname !== "/people" && !pathname.startsWith("/records/");
 
   const signOut = useMutation({
     mutationFn: () => signOutAndClear(queryClient),

@@ -13,7 +13,16 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [["html"], ["list"]] : "list",
   use: { baseURL, trace: "on-first-retry" },
-  projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // CI runners ship Google Chrome, so CI skips downloading Chromium.
+        ...(process.env.CI ? { channel: "chrome" } : {}),
+      },
+    },
+  ],
   // Boots Vite, the esbuild watcher, and the emulators. Running `pnpm dev`
   // in another terminal first is also fine outside CI.
   webServer: {

@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { getSampleRecord } from "@frontend/lib/sampleRecords.ts";
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -24,11 +23,16 @@ test("edit a record location and reopen its saved coordinates", async ({
   );
   expect(login.ok()).toBeTruthy();
   const { idToken } = await login.json();
-  const sample = getSampleRecord("maple-ln");
-  if (!sample) throw new Error("Missing maple-ln test record");
   const created = await request.post("/api/trpc/records.create", {
     headers: { Authorization: `Bearer ${idToken}` },
-    data: { ...sample, address: "62 Phila St", treeNumber: 1, treeCount: 1 },
+    data: {
+      address: "62 Phila St",
+      city: "Saratoga Springs",
+      state: "NY",
+      lat: 43.0812,
+      lng: -73.7846,
+      status: "requested",
+    },
   });
   expect(created.ok(), await created.text()).toBeTruthy();
   const {

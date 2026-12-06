@@ -101,8 +101,8 @@
   --pin-approved-edge: #6741a3;
   --pin-planted: #86b73e;
   --pin-planted-edge: #5f8a25;
-  --pin-possible: var(--status-possible);
-  --pin-possible-edge: var(--status-possible-text);
+  --pin-possible: #f2994a;
+  --pin-possible-edge: #b8641f;
   --pin-upcoming-edge: #9ca3af; /* white, not-yet-reached step */
 
   /* ------------------------------------------------------------------ Map
