@@ -7,6 +7,7 @@ import {
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecordFullMap } from "@frontend/components/records/RecordFullMap.tsx";
+import { recordToMarker } from "@frontend/components/records/recordMarkers.tsx";
 import {
   getSampleRecord,
   listSampleRecords,
@@ -32,7 +33,10 @@ describe("RecordFullMap", () => {
     const router = createRouter({
       routeTree: createRootRoute({
         component: () => (
-          <RecordFullMap record={record} others={listSampleRecords()} />
+          <RecordFullMap
+            record={record}
+            others={listSampleRecords().map(recordToMarker)}
+          />
         ),
       }),
       history: createMemoryHistory({ initialEntries: ["/"] }),

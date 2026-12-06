@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { treeSpecies } from "@repo/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MemberPicker,
@@ -177,7 +178,7 @@ describe("SpeciesPicker", () => {
       screen.getByRole("button", { name: "Species: Swamp white oak" }),
     );
     expect(screen.getByRole("dialog", { name: "Species" })).toBeInTheDocument();
-    expect(screen.getAllByRole("radio")).toHaveLength(8);
+    expect(screen.getAllByRole("radio")).toHaveLength(treeSpecies.length);
     expect(
       screen.getByRole("radio", {
         name: /Swamp white oak.*Quercus bicolor/,
@@ -202,7 +203,7 @@ describe("SpeciesPicker", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Species: Swamp white oak" }),
     );
-    expect(screen.getAllByRole("radio")).toHaveLength(8);
+    expect(screen.getAllByRole("radio")).toHaveLength(treeSpecies.length);
   });
 
   it("clears the selection and closes the sheet", () => {

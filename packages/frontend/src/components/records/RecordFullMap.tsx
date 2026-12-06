@@ -1,4 +1,4 @@
-import type { TreeRecord } from "@repo/common";
+import type { MapMarker, TreeRecord } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, LocateFixed } from "lucide-react";
 import { MapView } from "@frontend/components/map/MapView.tsx";
@@ -16,11 +16,12 @@ export function RecordFullMap({
   others,
 }: {
   record: TreeRecord;
-  others: TreeRecord[];
+  others: MapMarker[];
 }) {
-  const markers = [record, ...others.filter((r) => r.id !== record.id)].map(
-    recordToMarker,
-  );
+  const markers = [
+    recordToMarker(record),
+    ...others.filter((marker) => marker.id !== record.id),
+  ];
 
   return (
     <div className="flex h-dvh flex-col bg-surface">

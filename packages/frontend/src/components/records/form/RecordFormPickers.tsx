@@ -6,6 +6,8 @@
  */
 import { useId, useState } from "react";
 import { Check, ChevronDown, UserRound } from "lucide-react";
+import { treeSpecies } from "@repo/common";
+import type { TreeSpecies } from "@repo/common";
 import type { RecordStatus } from "@frontend/components/records/form/recordFormValues.ts";
 import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
 import { PeopleSearchInput } from "@frontend/components/ui/PeopleSearchInput.tsx";
@@ -295,21 +297,7 @@ function memberInitials(name: string) {
     : (parts[0]?.slice(0, 2).toUpperCase() ?? "");
 }
 
-export interface SpeciesChoice {
-  species: string;
-  scientificName: string;
-}
-
-const sampleSpecies: SpeciesChoice[] = [
-  { species: "Red maple", scientificName: "Acer rubrum" },
-  { species: "Sugar maple", scientificName: "Acer saccharum" },
-  { species: "Freeman maple", scientificName: "Acer × freemanii" },
-  { species: "Swamp white oak", scientificName: "Quercus bicolor" },
-  { species: "Serviceberry", scientificName: "Amelanchier canadensis" },
-  { species: "Ginkgo", scientificName: "Ginkgo biloba" },
-  { species: "Eastern redbud", scientificName: "Cercis canadensis" },
-  { species: "Kentucky coffeetree", scientificName: "Gymnocladus dioicus" },
-];
+export type SpeciesChoice = TreeSpecies;
 
 /** onChange(null) is "Clear selection". */
 export function SpeciesPicker({
@@ -326,7 +314,7 @@ export function SpeciesPicker({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const normalizedSearch = search.trim().toLowerCase();
-  const filteredSpecies = sampleSpecies.filter(({ species, scientificName }) =>
+  const filteredSpecies = treeSpecies.filter(({ species, scientificName }) =>
     `${species} ${scientificName}`.toLowerCase().includes(normalizedSearch),
   );
 

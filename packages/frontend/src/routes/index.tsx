@@ -1,7 +1,7 @@
 import type { MapMarker as MapMarkerData, TreeStatus } from "@repo/common";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FilterSheet } from "@frontend/components/filters/FilterSheet.tsx";
 import { MapOverlays } from "@frontend/components/map/MapOverlays.tsx";
 import { MapView } from "@frontend/components/map/MapView.tsx";
@@ -71,6 +71,13 @@ function Home() {
     useState<Filters>(DEFAULT_FILTERS);
   const markersQuery = useQuery(
     trpc.map.markers.queryOptions(toMarkerQueryInput(appliedFilters)),
+  );
+  const membersQuery = useQuery(trpc.people.activeMembers.queryOptions());
+  const memberNames = useMemo(
+    () =>
+      membersQuery.data &&
+      new Map(membersQuery.data.map(({ uid, name }) => [uid, name])),
+    [membersQuery.data],
   );
 
   const activeFilters = [
@@ -161,6 +168,7 @@ function Home() {
         selectedId={selectedMarker?.id}
         sheet={sheet}
         onSheetChange={handleSheetChange}
+        memberNames={memberNames}
       />
 
       <div className="absolute top-4 right-4 left-17 z-50">

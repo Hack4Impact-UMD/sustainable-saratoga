@@ -402,10 +402,11 @@ export async function seed(
   db: Firestore,
   auth: Auth,
   now: Date = new Date(),
+  { sampleTrees = true }: { sampleTrees?: boolean } = {},
 ): Promise<{ users: number; invitations: number; trees: number }> {
   const users = seedUsers(now);
   const invitations = seedInvitations(now);
-  const { records } = seedTreeRecords(now);
+  const { records } = sampleTrees ? seedTreeRecords(now) : { records: [] };
 
   for (const { uid, profile, disabled } of users) {
     // fail loudly if the seed data drifts from the schema
