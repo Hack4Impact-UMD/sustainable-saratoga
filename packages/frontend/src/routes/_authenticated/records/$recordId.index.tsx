@@ -51,12 +51,7 @@ function RecordPage() {
   }
 
   const savedRecord = recordQuery.data;
-  const memberName = activeMembersQuery.isError
-    ? null
-    : (activeMembersQuery.data?.find(
-        (m) => m.uid === savedRecord.responsibleMemberUid,
-      )?.name ?? null);
-  const record = toTreeRecord(savedRecord, memberName);
+  const record = toTreeRecord(savedRecord, activeMembersQuery.data);
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">

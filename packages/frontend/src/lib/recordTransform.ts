@@ -2,14 +2,19 @@ import type { SavedTreeRecord, TreeRecord } from "@repo/common";
 
 /**
  * Transforms a SavedTreeRecord from the backend to a TreeRecord for the UI.
- * The UI expects a "responsible" name string, but the backend provides
- * "responsibleMemberUid". This function fills in the responsible name
- * when a member lookup is provided.
+ * The backend stores member UIDs (responsible member, created/edited by);
+ * the UI shows names, looked up in `members`. A UID with no match (e.g. a
+ * removed member) shows as "Former member". Without a member list (it failed
+ * to load), names are left blank.
  */
 export function toTreeRecord(
   saved: SavedTreeRecord,
-  memberName: string | null = null,
+  members?: readonly { uid: string; name: string }[],
 ): TreeRecord {
+  const nameOf = (uid: string) =>
+    members
+      ? (members.find((member) => member.uid === uid)?.name ?? "Former member")
+      : null;
   const base = {
     id: saved.id,
     address: saved.address,
@@ -21,7 +26,10 @@ export function toTreeRecord(
     species: saved.species ?? null,
     scientificName: saved.scientificName ?? null,
     cultivar: saved.cultivar ?? null,
-    responsible: memberName,
+    responsible:
+      saved.responsibleMemberUid === null
+        ? null
+        : nameOf(saved.responsibleMemberUid),
     lat: saved.lat,
     lng: saved.lng,
     latestPhotoDate:
@@ -70,7 +78,12 @@ export function toTreeRecord(
       yearPlanted: saved.eventPlantingDetails?.yearPlanted ?? null,
       plantedBy: saved.eventPlantingDetails?.plantedBy ?? null,
     },
-    recordInformation: saved.recordInformation,
+    recordInformation: {
+      createdAt: saved.recordInformation.createdAt,
+      createdBy: nameOf(saved.recordInformation.createdBy),
+      lastEditedAt: saved.recordInformation.lastEditedAt,
+      lastEditedBy: nameOf(saved.recordInformation.lastEditedBy),
+    },
   };
 
   // The TreeRecord type requires origin and status to match via discriminated union
