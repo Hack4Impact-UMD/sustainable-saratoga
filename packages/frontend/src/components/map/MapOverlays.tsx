@@ -32,7 +32,7 @@ export function MapOverlays() {
         <div className="mr-[19.85px] flex flex-col items-end">
           {/* Location button - focuses on user's location */}
           <button
-            className="pointer-events-auto flex self-end h-12 w-12 p-3.25 mt-[19.85px] justify-center items-center bg-surface rounded-pill border-line-subtle hover:bg-pressed active:bg-selected disabled:border-line-subtle shadow-1"
+            className="pointer-events-auto flex self-end h-11 w-11 mt-[19.85px] justify-center items-center bg-surface rounded-pill border-line-subtle hover:bg-pressed active:bg-selected disabled:border-line-subtle shadow-1"
             type="button"
             aria-label="Find my location"
             aria-busy={status === "requesting"}
@@ -50,13 +50,12 @@ export function MapOverlays() {
             <output aria-live="polite">{locationMessage}</output>
           )}
 
-          {/* Add Record (+) Button */}
           <button
-            className="pointer-events-auto mt-3 flex h-12 w-12 items-center justify-center self-end rounded-pill border-primary bg-primary text-primary hover:bg-(--color-primary-hover) active:bg-(--color-primary-pressed)"
+            className="type-badge pointer-events-auto mt-4 flex h-10 items-center gap-1 rounded-pill border border-surface bg-primary pr-4 pl-3 text-on-primary shadow-2 hover:bg-(--color-primary-hover) active:bg-(--color-primary-pressed)"
             type="button"
-            aria-label="Add record"
           >
-            <Plus className="h-5 w-5 text-(--bg-surface)" aria-hidden="true" />
+            <Plus className="size-5" aria-hidden="true" />
+            New record
           </button>
         </div>
       </div>

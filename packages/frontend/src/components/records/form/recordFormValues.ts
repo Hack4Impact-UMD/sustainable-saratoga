@@ -1,4 +1,8 @@
-import type { TreeRecord } from "@repo/common";
+import type {
+  SavedTreeRecord,
+  TreeRecord,
+  UpdateTreeRecordInput,
+} from "@repo/common";
 
 export type RecordStatus = TreeRecord["status"];
 export type FormPhoto = TreeRecord["photos"][number];
@@ -11,6 +15,7 @@ export type FormPhoto = TreeRecord["photos"][number];
  */
 export interface RecordFormValues {
   status: RecordStatus;
+  /** Responsible member's UID; null means Unassigned. */
   responsible: string | null;
 
   address: string;
@@ -170,4 +175,81 @@ export function getChangedFields(
   return (Object.keys(initial) as (keyof RecordFormValues)[]).filter(
     (key) => key !== "scientificName" && isChanged(key, initial, current),
   );
+}
+
+/** Form values for a saved record. Memoize the result in the caller. */
+export function savedRecordToFormValues(
+  saved: SavedTreeRecord,
+  record: TreeRecord,
+): RecordFormValues {
+  return {
+    ...recordToFormValues(record),
+    // The form tracks the member by UID; `record.responsible` is a name.
+    responsible: saved.responsibleMemberUid,
+  };
+}
+
+const orNull = (value: string | null) => value?.trim() || null;
+const toInt = (value: string | null) =>
+  value?.trim() ? Number.parseInt(value, 10) : null;
+
+/**
+ * The `changes` for records.update. The address is sent only when it changed,
+ * because the server then requires a new pin (lat/lng) as well.
+ */
+export function toUpdateChanges(
+  initial: RecordFormValues,
+  values: RecordFormValues,
+): UpdateTreeRecordInput["changes"] {
+  const changes: UpdateTreeRecordInput["changes"] = {
+    status: values.status,
+    responsibleMemberUid: values.responsible,
+    species: values.species,
+    scientificName: values.scientificName,
+    cultivar: orNull(values.cultivar),
+    location: {
+      ownership: values.ownership,
+      description: orNull(values.locationDescription),
+    },
+    contacts: {
+      treeHost: orNull(values.treeHost),
+      email: orNull(values.email),
+      phone: orNull(values.phone),
+      propertyOwner: values.propertyOwner,
+    },
+    siteAssessment: {
+      treeLawnRowSpace: values.treeLawnRowSpace.trim()
+        ? `${values.treeLawnRowSpace.trim()} ft`
+        : null,
+      ifNotInRow: values.ifNotInRow,
+      exposure: values.energyDirection,
+      wireConflict: values.wireConflict,
+      preparationRequired: orNull(values.preparationRequired),
+      nextSteps: orNull(values.notes),
+    },
+    plantingPreparation: {
+      spotFlagged: values.spotFlagged,
+      comingSoonSign: values.comingSoonSign,
+      utilityMarked: values.utilityMarked,
+      readyToPlant: values.readyToPlant,
+    },
+    eventPlantingDetails: {
+      event: values.event,
+      year: toInt(values.year),
+      treeTogaNumber: toInt(values.treeTogaNumber),
+      plantingDate: orNull(values.plantingDate),
+      plantedBy: orNull(values.plantedBy),
+    },
+    // Photo upload isn't built yet: new photos only exist in this browser
+    // (blob: URLs), so only photos already saved are kept.
+    photos: values.photos.filter((photo) => !photo.src.startsWith("blob:")),
+  };
+
+  if (values.address.trim() !== initial.address.trim()) {
+    const [address = "", city = "", state = ""] = values.address
+      .split(",")
+      .map((part) => part.trim());
+    Object.assign(changes, { address, city, state });
+  }
+  return changes;
 }

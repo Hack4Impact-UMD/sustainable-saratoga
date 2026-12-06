@@ -20,9 +20,12 @@ describe("StatusPipeline", () => {
       expect(within(pipeline).getByText(label)).toBeInTheDocument();
     }
     for (const step of [origin, "approved", "planted"]) {
+      const stepIndex = [origin, "approved", "planted"].indexOf(step);
+      const statusIndex = [origin, "approved", "planted"].indexOf(status);
+      const isUpcoming = stepIndex > statusIndex;
       expect(
         within(pipeline).getByRole("img", {
-          name: `${step} status${step === status ? ", selected" : ""}`,
+          name: `${step} status${step === status ? ", selected" : isUpcoming ? ", upcoming" : ""}`,
         }),
       ).toBeInTheDocument();
     }

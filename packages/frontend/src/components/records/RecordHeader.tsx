@@ -74,7 +74,6 @@ export function RecordHeader({ record }: { record: TreeRecord }) {
         >
           {record.address}
         </p>
-
         <Link
           to="/records/$recordId/edit"
           params={{ recordId: record.id }}
@@ -114,7 +113,7 @@ export function RecordHeader({ record }: { record: TreeRecord }) {
               <span className="type-body-strong inline-flex min-w-0 items-center gap-2 rounded-pill border border-divider bg-surface py-0.5 pr-3 pl-0.5 text-heading">
                 <span
                   aria-hidden="true"
-                  className="type-badge grid size-7 shrink-0 place-items-center rounded-pill bg-status-planted text-on-primary"
+                  className="type-badge grid size-7 shrink-0 place-items-center rounded-pill bg-secondary text-on-primary"
                 >
                   {initials(record.responsible)}
                 </span>

@@ -5,7 +5,10 @@ import {
   SpeciesPicker,
   StatusPicker,
 } from "@frontend/components/records/form/RecordFormPickers.tsx";
-import type { SpeciesChoice } from "@frontend/components/records/form/RecordFormPickers.tsx";
+import type {
+  MemberOption,
+  SpeciesChoice,
+} from "@frontend/components/records/form/RecordFormPickers.tsx";
 import type { RecordStatus } from "@frontend/components/records/form/recordFormValues.ts";
 import { DefaultAuthState, AuthContext } from "@frontend/lib/useAuth.ts";
 import type { User } from "firebase/auth";
@@ -59,6 +62,13 @@ describe("StatusPicker", () => {
 describe("MemberPicker", () => {
   afterEach(cleanup);
 
+  const members: MemberOption[] = [
+    { uid: "dana", name: "Dana Ruiz", role: "volunteer" },
+    { uid: "leo", name: "Leo Brandt", role: "admin" },
+    { uid: "priya", name: "Priya Nair", role: "volunteer" },
+    { uid: "sam", name: "Sam Okafor", role: "volunteer" },
+  ];
+
   it("searches members, marks the signed-in user, and closes on selection", () => {
     const onChange = vi.fn<(member: string | null) => void>();
     const user = {
@@ -70,7 +80,12 @@ describe("MemberPicker", () => {
       <AuthContext.Provider
         value={{ ...DefaultAuthState, isPending: false, isAuthed: true, user }}
       >
-        <MemberPicker id="member" value="Dana Ruiz" onChange={onChange} />
+        <MemberPicker
+          id="member"
+          value="dana"
+          members={members}
+          onChange={onChange}
+        />
       </AuthContext.Provider>,
     );
 
@@ -107,7 +122,7 @@ describe("MemberPicker", () => {
     fireEvent.click(
       screen.getByRole("radio", { name: /Priya Nair.*Volunteer/ }),
     );
-    expect(onChange).toHaveBeenCalledWith("Priya Nair");
+    expect(onChange).toHaveBeenCalledWith("priya");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(
@@ -118,7 +133,14 @@ describe("MemberPicker", () => {
 
   it("can clear the member assignment", () => {
     const onChange = vi.fn<(member: string | null) => void>();
-    render(<MemberPicker id="member" value="Sam Okafor" onChange={onChange} />);
+    render(
+      <MemberPicker
+        id="member"
+        value="sam"
+        members={members}
+        onChange={onChange}
+      />,
+    );
 
     fireEvent.click(
       screen.getByRole("button", { name: "Responsible member: Sam Okafor" }),

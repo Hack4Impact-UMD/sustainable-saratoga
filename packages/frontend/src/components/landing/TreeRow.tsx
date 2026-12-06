@@ -1,8 +1,7 @@
 import type { MapMarker } from "@repo/common";
 import { ChevronRight } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
-import { StatusMarker } from "@frontend/components/status/StatusMarker.tsx";
-import { treeLabel } from "@frontend/components/landing/treeLabel.ts";
+import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
 
 const statusLabels: Record<MapMarker["status"], string> = {
   requested: "Requested",
@@ -42,21 +41,24 @@ export function TreeRow({ marker, selectedId }: TreeRowProps) {
     <button
       type="button"
       onClick={handleClick}
-      className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-hover${isSelected ? " bg-hover" : ""}`}
+      className={`flex h-16 w-full items-center gap-3 border-b border-divider pr-3 pl-4 text-left hover:bg-hover${isSelected ? " bg-hover" : ""}`}
     >
-      <StatusMarker status={marker.status} size={24} selected={isSelected} />
+      <StatusPin status={marker.status} width={24} selected={isSelected} />
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Address label — 17px/24px medium sans (type-h3) */}
-        <span className="type-h3 break-words text-heading">
-          {treeLabel(marker)}
+        <span className="type-supporting flex font-medium text-heading">
+          <span className="truncate">{marker.address}</span>
+          {marker.treeCount > 1 && (
+            <span className="shrink-0 whitespace-pre">
+              {" · Tree #"}
+              {marker.treeNumber}
+            </span>
+          )}
         </span>
-        {/* Status · Name — 16px/22px regular sans, muted (type-supporting) */}
-        <span className="type-supporting truncate">
+        <span className="type-caption truncate text-body-muted">
           {statusLabels[marker.status]} · {formatName(marker.issuedBy)}
         </span>
       </div>
-      {/* Chevron — black */}
-      <ChevronRight size={20} className="shrink-0 text-heading" />
+      <ChevronRight size={22} className="shrink-0 text-icon-secondary" />
     </button>
   );
 }

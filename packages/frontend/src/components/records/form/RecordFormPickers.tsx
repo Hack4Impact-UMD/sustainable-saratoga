@@ -42,14 +42,16 @@ export function StatusPicker({
   id,
   value,
   onChange,
+  statuses = Object.keys(statusLabels) as RecordStatus[],
   required,
   invalid,
   describedBy,
 }: PickerBase & {
   value: RecordStatus;
   onChange: (status: RecordStatus) => void;
+  /** Statuses the record may take; defaults to all four. */
+  statuses?: readonly RecordStatus[];
 }) {
-  const statuses = Object.keys(statusLabels) as RecordStatus[];
   return (
     <Select
       value={value}
@@ -89,55 +91,55 @@ export function StatusPicker({
   );
 }
 
-const sampleMembers = [
-  { name: "Dana Ruiz", role: "Volunteer" },
-  { name: "Leo Brandt", role: "Admin" },
-  { name: "Priya Nair", role: "Volunteer" },
-  { name: "Sam Okafor", role: "Volunteer" },
-];
+/** An active member the record can be assigned to. */
+export interface MemberOption {
+  uid: string;
+  name: string;
+  role: "admin" | "volunteer";
+}
 
-/** `value` is the member's name for now; null means Unassigned. */
+const roleLabels: Record<MemberOption["role"], string> = {
+  admin: "Admin",
+  volunteer: "Volunteer",
+};
+
+/** `value` is the member's UID; null means Unassigned. */
 export function MemberPicker({
   id,
   value,
   onChange,
+  members,
   invalid,
   describedBy,
 }: PickerBase & {
   value: string | null;
-  onChange: (member: string | null) => void;
+  onChange: (memberUid: string | null) => void;
+  members: readonly MemberOption[];
 }) {
   const { user } = useAuth();
   const radioGroupName = useId();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const signedInName =
-    user?.displayName?.trim() || user?.email?.split("@")[0] || null;
-  const members = [...sampleMembers];
-
-  for (const name of [signedInName, value]) {
-    if (
-      name &&
-      !members.some(
-        (member) => member.name.toLowerCase() === name.toLowerCase(),
-      )
-    ) {
-      members.unshift({ name, role: "Volunteer" });
-    }
-  }
+  const selectedName =
+    value === null
+      ? "Unassigned"
+      : (members.find((member) => member.uid === value)?.name ??
+        "Former member");
 
   const options = [
     {
+      key: "unassigned",
       name: "Unassigned",
       role: "No responsible member",
       value: null,
       isYou: false,
     },
-    ...members.map(({ name, role }) => ({
-      name,
-      role,
-      value: name,
-      isYou: name.toLowerCase() === signedInName?.toLowerCase(),
+    ...members.map((member) => ({
+      key: member.uid,
+      name: member.name,
+      role: roleLabels[member.role],
+      value: member.uid,
+      isYou: member.uid === user?.uid,
     })),
   ];
   const filteredOptions = options.filter((option) =>
@@ -165,7 +167,7 @@ export function MemberPicker({
           <button
             id={id}
             type="button"
-            aria-label={`Responsible member: ${value ?? "Unassigned"}`}
+            aria-label={`Responsible member: ${selectedName}`}
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-describedby={describedBy}
@@ -175,7 +177,7 @@ export function MemberPicker({
           />
         }
       >
-        {value ?? "Unassigned"}
+        {selectedName}
         <ChevronDown
           aria-hidden="true"
           className={`size-5 text-icon-primary transition-transform ${open ? "rotate-180" : ""}`}
@@ -211,7 +213,7 @@ export function MemberPicker({
                   ? "border-b border-divider"
                   : "";
               return (
-                <label key={option.name} className="block cursor-pointer">
+                <label key={option.key} className="block cursor-pointer">
                   <input
                     type="radio"
                     name={radioGroupName}

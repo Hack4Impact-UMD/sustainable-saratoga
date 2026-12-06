@@ -21,7 +21,10 @@ import {
   wireConflictOptions,
   yesNoOptions,
 } from "@frontend/components/records/form/recordFormOptions.ts";
-import type { RecordFormErrors } from "@frontend/components/records/form/recordFormValues.ts";
+import type {
+  RecordFormErrors,
+  RecordStatus,
+} from "@frontend/components/records/form/recordFormValues.ts";
 import { RecordInformation } from "@frontend/components/records/form/RecordInformation.tsx";
 import { RecordFormPhotos } from "@frontend/components/records/form/RecordFormPhotos.tsx";
 import {
@@ -29,6 +32,7 @@ import {
   SpeciesPicker,
   StatusPicker,
 } from "@frontend/components/records/form/RecordFormPickers.tsx";
+import type { MemberOption } from "@frontend/components/records/form/RecordFormPickers.tsx";
 import { RecordSection } from "@frontend/components/records/RecordSection.tsx";
 import type { RecordFormApi } from "@frontend/components/records/form/useRecordForm.ts";
 
@@ -52,6 +56,10 @@ interface RecordFormProps {
   errors?: RecordFormErrors;
   /** Map preview + "Move pin" (E9), rendered under Address. */
   mapSlot?: ReactNode;
+  /** Active members for the responsible member picker. */
+  members?: readonly MemberOption[];
+  /** Statuses this record may take (its origin's pipeline). */
+  statuses?: readonly RecordStatus[];
 }
 
 /** The record form used by both New record and Edit record (E1). */
@@ -60,6 +68,8 @@ export function RecordForm({
   record,
   errors = {},
   mapSlot,
+  members = [],
+  statuses,
 }: RecordFormProps) {
   const { values, setField, setFields } = form;
   const years = eventYearOptions();
@@ -68,7 +78,7 @@ export function RecordForm({
 
   return (
     <div>
-      <RecordSection title="Status & assignment" defaultOpen>
+      <RecordSection title="Status & assignment">
         <div className={stack}>
           <FormField
             label="Status"
@@ -83,6 +93,7 @@ export function RecordForm({
                 invalid={invalid}
                 describedBy={describedBy}
                 value={values.status}
+                statuses={statuses}
                 onChange={(status) => setField("status", status)}
               />
             )}
@@ -94,6 +105,7 @@ export function RecordForm({
                 invalid={invalid}
                 describedBy={describedBy}
                 value={values.responsible}
+                members={members}
                 onChange={(member) => setField("responsible", member)}
               />
             )}
@@ -101,7 +113,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Location" defaultOpen>
+      <RecordSection title="Location">
         <div className={stack}>
           <FormField label="Address" info={g.address} error={errors.address}>
             {({ id, invalid, describedBy }) => (
@@ -151,7 +163,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Contacts" defaultOpen>
+      <RecordSection title="Contacts">
         <div className={stack}>
           <FormField
             label="Tree host name"
@@ -215,7 +227,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Site assessment" defaultOpen>
+      <RecordSection title="Site assessment">
         <div className={stack}>
           <FormField
             label="Tree lawn / right-of-way space"
@@ -316,7 +328,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Planting preparation" defaultOpen>
+      <RecordSection title="Planting preparation">
         <div className={stack}>
           {plantingChecks.map(([key, label, info]) => (
             <FormField
@@ -343,7 +355,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Tree details" defaultOpen>
+      <RecordSection title="Tree details">
         <div className={stack}>
           <FormField label="Species" info={g.species} error={errors.species}>
             {({ id, invalid, describedBy }) => (
@@ -383,14 +395,14 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title={photoTitle} defaultOpen>
+      <RecordSection title={photoTitle}>
         <RecordFormPhotos
           photos={values.photos}
           onChange={(photos) => setField("photos", photos)}
         />
       </RecordSection>
 
-      <RecordSection title="Event & planting details" defaultOpen>
+      <RecordSection title="Event & planting details">
         <div className={stack}>
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Event" info={g.event} error={errors.event}>

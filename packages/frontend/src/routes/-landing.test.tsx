@@ -24,7 +24,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("keeps map pins and rows in the same activity while toggling the sheet", async () => {
+it("lists every record type and keeps the pins while toggling the sheet", async () => {
   vi.stubEnv("VITE_GOOGLE_MAPS_API_KEY", "");
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const pruning = mockMapMarkers.slice(0, 1).map((marker) => ({
@@ -50,38 +50,20 @@ it("keeps map pins and rows in the same activity while toggling the sheet", asyn
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  const picker = await screen.findByRole("combobox", { name: "Record type" });
+  await screen.findByRole("heading", {
+    name: `Records (${mockMapMarkers.length + 1})`,
+  });
   const pins = within(screen.getByTestId("map-stub"));
-  expect(
-    pins.queryByRole("button", { name: "pruning-1" }),
-  ).not.toBeInTheDocument();
   expect(pins.getByRole("button", { name: "maple-ln" })).toBeInTheDocument();
-
-  fireEvent.change(picker, { target: { value: "pruning" } });
-  await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({ view: "pruning" }),
-  );
-  expect(
-    pins.queryByRole("button", { name: "maple-ln" }),
-  ).not.toBeInTheDocument();
   expect(pins.getByRole("button", { name: "pruning-1" })).toBeInTheDocument();
-  expect(
-    screen.getAllByRole("button", { name: /12 Maple Hollow Ln/ }),
-  ).toHaveLength(1);
 
   fireEvent.click(screen.getByRole("button", { name: /Expand list/ }));
   await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({
-      view: "pruning",
-      sheet: "expanded",
-    }),
+    expect(router.state.location.search).toMatchObject({ sheet: "expanded" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Show map" }));
   await waitFor(() =>
-    expect(router.state.location.search).toMatchObject({
-      view: "pruning",
-      sheet: "partial",
-    }),
+    expect(router.state.location.search).toMatchObject({ sheet: "partial" }),
   );
   expect(
     within(screen.getByTestId("map-stub")).getByRole("button", {
