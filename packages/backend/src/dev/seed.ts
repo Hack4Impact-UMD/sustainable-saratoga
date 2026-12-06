@@ -2,6 +2,7 @@ import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import { invitation, treeDocument, userProfile } from "@repo/common";
 import type { Invitation, TreeDocument, UserProfile } from "@repo/common";
+import { hashInviteToken } from "@backend/services/invites.ts";
 import { treeAddressKey } from "@backend/services/records.ts";
 
 /**
@@ -122,6 +123,7 @@ export function seedInvitations(now: Date = new Date()): SeedInvitation[] {
       createdAt: daysFrom(now, -createdDaysAgo),
       expiresAt: daysFrom(now, expiresInDays),
       invitedBy: ADMIN_UID,
+      tokenHash: hashInviteToken(id),
     },
   });
 

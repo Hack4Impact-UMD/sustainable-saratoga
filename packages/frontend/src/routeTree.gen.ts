@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as GuestRouteRouteImport } from './routes/_guest/route'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedPeopleRouteImport } from './routes/_authenticated/people'
 import { Route as GuestLoginRouteImport } from './routes/_guest/login'
 import { Route as AuthenticatedRecordsNewRouteImport } from './routes/_authenticated/records/new'
 import { Route as GuestInviteTokenRouteImport } from './routes/_guest/invite/$token'
@@ -45,6 +46,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedPeopleRoute = AuthenticatedPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const GuestLoginRoute = GuestLoginRouteImport.update({
   id: '/login',
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/people': typeof AuthenticatedPeopleRoute
   '/login': typeof GuestLoginRouteWithChildren
   '/records/new': typeof AuthenticatedRecordsNewRoute
   '/invite/$token': typeof GuestInviteTokenRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/people': typeof AuthenticatedPeopleRoute
   '/login': typeof GuestLoginRouteWithChildren
   '/records/new': typeof AuthenticatedRecordsNewRoute
   '/invite/$token': typeof GuestInviteTokenRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/_guest': typeof GuestRouteRouteWithChildren
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/people': typeof AuthenticatedPeopleRoute
   '/_guest/login': typeof GuestLoginRouteWithChildren
   '/_authenticated/records/new': typeof AuthenticatedRecordsNewRoute
   '/_guest/invite/$token': typeof GuestInviteTokenRoute
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/'
     | '/no-access'
     | '/reset-password'
+    | '/people'
     | '/login'
     | '/records/new'
     | '/invite/$token'
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/'
     | '/no-access'
     | '/reset-password'
+    | '/people'
     | '/login'
     | '/records/new'
     | '/invite/$token'
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/_guest'
     | '/no-access'
     | '/reset-password'
+    | '/_authenticated/people'
     | '/_guest/login'
     | '/_authenticated/records/new'
     | '/_guest/invite/$token'
@@ -221,6 +233,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/people': {
+      id: '/_authenticated/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof AuthenticatedPeopleRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_guest/login': {
       id: '/_guest/login'
@@ -282,6 +301,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedPeopleRoute: typeof AuthenticatedPeopleRoute
   AuthenticatedRecordsNewRoute: typeof AuthenticatedRecordsNewRoute
   AuthenticatedRecordsRecordIdEditRoute: typeof AuthenticatedRecordsRecordIdEditRoute
   AuthenticatedRecordsRecordIdMapRoute: typeof AuthenticatedRecordsRecordIdMapRoute
@@ -289,6 +309,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedPeopleRoute: AuthenticatedPeopleRoute,
   AuthenticatedRecordsNewRoute: AuthenticatedRecordsNewRoute,
   AuthenticatedRecordsRecordIdEditRoute: AuthenticatedRecordsRecordIdEditRoute,
   AuthenticatedRecordsRecordIdMapRoute: AuthenticatedRecordsRecordIdMapRoute,
