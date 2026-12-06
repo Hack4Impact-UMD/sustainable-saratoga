@@ -19,6 +19,8 @@ export interface RecordFormValues {
   responsible: string | null;
 
   address: string;
+  /** Exact planting spot. Required again whenever the address changes. */
+  pin: { lat: number; lng: number } | null;
   ownership: string | null;
   locationDescription: string;
 
@@ -61,6 +63,7 @@ export const emptyRecordFormValues: RecordFormValues = {
   status: "requested",
   responsible: null,
   address: "",
+  pin: null,
   ownership: null,
   locationDescription: "",
   treeHost: "",
@@ -98,6 +101,7 @@ export function recordToFormValues(record: TreeRecord): RecordFormValues {
     responsible: record.responsible,
 
     address: [record.address, record.city, record.state].join(", "),
+    pin: { lat: record.lat, lng: record.lng },
     ownership: location.ownership,
     locationDescription: location.description ?? "",
 
@@ -148,6 +152,12 @@ function isChanged(
   initial: RecordFormValues,
   current: RecordFormValues,
 ): boolean {
+  if (key === "pin") {
+    return (
+      initial.pin?.lat !== current.pin?.lat ||
+      initial.pin?.lng !== current.pin?.lng
+    );
+  }
   if (key === "photos") {
     return photoSignature(initial.photos) !== photoSignature(current.photos);
   }
@@ -194,8 +204,8 @@ const toInt = (value: string | null) =>
   value?.trim() ? Number.parseInt(value, 10) : null;
 
 /**
- * The `changes` for records.update. The address is sent only when it changed,
- * because the server then requires a new pin (lat/lng) as well.
+ * The `changes` for records.update. The address and pin are sent only when
+ * they changed: a new address must come with a new pin.
  */
 export function toUpdateChanges(
   initial: RecordFormValues,
@@ -246,10 +256,15 @@ export function toUpdateChanges(
   };
 
   if (values.address.trim() !== initial.address.trim()) {
-    const [address = "", city = "", state = ""] = values.address
-      .split(",")
-      .map((part) => part.trim());
+    const [address = "", city = "Saratoga Springs", state = "NY"] =
+      values.address.split(",").map((part) => part.trim());
     Object.assign(changes, { address, city, state });
+  }
+  if (
+    values.pin &&
+    (values.pin.lat !== initial.pin?.lat || values.pin.lng !== initial.pin?.lng)
+  ) {
+    Object.assign(changes, { lat: values.pin.lat, lng: values.pin.lng });
   }
   return changes;
 }

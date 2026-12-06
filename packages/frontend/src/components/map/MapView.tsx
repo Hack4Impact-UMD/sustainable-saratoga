@@ -5,6 +5,7 @@ import {
   Map,
   useApiLoadingStatus,
   useMap,
+  useMapsLibrary,
 } from "@vis.gl/react-google-maps";
 import { useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
@@ -58,6 +59,8 @@ function GoogleMap({
   renderMarker,
   defaultCenter = DEFAULT_CENTER,
   defaultZoom = DEFAULT_ZOOM,
+  onCenterChange,
+  pinComparison,
   interactive = true,
   children,
 }: MapViewProps & { mapId: string }) {
@@ -85,6 +88,7 @@ function GoogleMap({
         keyboardShortcuts={interactive}
         clickableIcons={false}
       >
+        {pinComparison && <PinComparison {...pinComparison} />}
         {markers.map((marker) => {
           const selected = marker.id === selectedId;
           return (
@@ -99,15 +103,72 @@ function GoogleMap({
           );
         })}
       </Map>
-      <GoogleMapCamera>
+      <GoogleMapCamera onCenterChange={onCenterChange}>
         <MapOverlayLayer>{children}</MapOverlayLayer>
       </GoogleMapCamera>
     </div>
   );
 }
 
-function GoogleMapCamera({ children }: { children?: ReactNode }) {
+function PinComparison({
+  from,
+  to,
+}: NonNullable<MapViewProps["pinComparison"]>) {
   const map = useMap();
+  const maps = useMapsLibrary("maps");
+
+  const line = useMemo(() => {
+    if (!maps) return null;
+    return new maps.Polyline({
+      clickable: false,
+      strokeOpacity: 0,
+      icons: [
+        {
+          icon: {
+            path: "M 0,-1 0,1",
+            strokeOpacity: 1,
+            scale: 2,
+            strokeColor: getComputedStyle(document.documentElement)
+              .getPropertyValue("--color-text-muted")
+              .trim(),
+          },
+          offset: "0",
+          repeat: "8px",
+        },
+      ],
+    });
+  }, [maps]);
+
+  useEffect(() => {
+    line?.setMap(map);
+    return () => line?.setMap(null);
+  }, [map, line]);
+
+  useEffect(() => {
+    line?.setPath([from, to]);
+  }, [line, from, to]);
+
+  return (
+    <AdvancedMarker position={from} anchorTop="-14px">
+      <div className="pointer-events-none flex flex-col items-center text-body">
+        <span className="size-7 rounded-pill border-2 border-body bg-surface/60" />
+        <span className="type-caption mt-1 rounded bg-surface px-1.5 shadow-1">
+          Before
+        </span>
+      </div>
+    </AdvancedMarker>
+  );
+}
+
+function GoogleMapCamera({
+  children,
+  onCenterChange,
+}: {
+  children?: ReactNode;
+  onCenterChange?: (center: { lat: number; lng: number }) => void;
+}) {
+  const map = useMap();
+  const geocodingLibrary = useMapsLibrary("geocoding");
   const pending = useRef<PanToCall | null>(null);
 
   useEffect(() => {
@@ -116,14 +177,65 @@ function GoogleMapCamera({ children }: { children?: ReactNode }) {
     pending.current = null;
   }, [map]);
 
+  useEffect(() => {
+    if (!map || !onCenterChange) return;
+    const listener = map.addListener("center_changed", () => {
+      const center = map.getCenter()?.toJSON();
+      if (center) onCenterChange(center);
+    });
+    const center = map.getCenter()?.toJSON();
+    if (center) onCenterChange(center);
+    return () => listener.remove();
+  }, [map, onCenterChange]);
+
   const camera = useMemo<MapCamera>(
     () => ({
       panTo: (pos, zoom) => {
         if (map) moveCamera(map, { pos, zoom });
         else pending.current = { pos, zoom };
       },
+      geocodingStatus: geocodingLibrary ? "ready" : "loading",
+      geocodeAddress: async (address) => {
+        if (!geocodingLibrary)
+          throw new Error("Address lookup is not ready yet.");
+        const { results } = await new geocodingLibrary.Geocoder().geocode({
+          address,
+          componentRestrictions: { country: "US" },
+        });
+        const location = results[0]?.geometry.location;
+        if (!location) throw new Error("No matching address was found.");
+        return location.toJSON();
+      },
+      reverseGeocode: async (position) => {
+        if (!geocodingLibrary)
+          throw new Error("Address lookup is not ready yet.");
+        const { results } = await new geocodingLibrary.Geocoder().geocode({
+          location: position,
+        });
+        const address = results
+          .map(
+            (result: {
+              address_components: {
+                long_name: string;
+                types: string[];
+              }[];
+            }) => {
+              const number = result.address_components.find((component) =>
+                component.types.includes("street_number"),
+              )?.long_name;
+              const street = result.address_components.find((component) =>
+                component.types.includes("route"),
+              )?.long_name;
+              return number && street ? `${number} ${street}` : (street ?? "");
+            },
+          )
+          .find(Boolean);
+        if (!address)
+          throw new Error("No nearby street address was found for this spot.");
+        return address;
+      },
     }),
-    [map],
+    [map, geocodingLibrary],
   );
   return (
     <MapCameraContext.Provider value={camera}>
@@ -139,7 +251,18 @@ function moveCamera(map: GoogleMapInstance, { pos, zoom }: PanToCall) {
   if (zoom !== undefined) map.setZoom(zoom);
 }
 
-const noopCamera: MapCamera = { panTo: () => {} };
+const noopCamera: MapCamera = {
+  panTo: () => {},
+  geocodingStatus: "unavailable",
+  geocodeAddress: () =>
+    Promise.reject(
+      new Error("Address lookup is unavailable because the map is offline."),
+    ),
+  reverseGeocode: () =>
+    Promise.reject(
+      new Error("Address lookup is unavailable because the map is offline."),
+    ),
+};
 
 function MapFallback({
   reason,

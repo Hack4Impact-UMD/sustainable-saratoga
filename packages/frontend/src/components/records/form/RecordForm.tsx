@@ -54,7 +54,10 @@ interface RecordFormProps {
   /** Pass when editing, to show the read-only Record information section. */
   record?: TreeRecord;
   errors?: RecordFormErrors;
-  /** Map preview + "Move pin" (E9), rendered under Address. */
+  /**
+   * Address search + pin map (E9). Replaces the plain Address field, since
+   * it has its own address input.
+   */
   mapSlot?: ReactNode;
   /** Active members for the responsible member picker. */
   members?: readonly MemberOption[];
@@ -115,19 +118,20 @@ export function RecordForm({
 
       <RecordSection title="Location">
         <div className={stack}>
-          <FormField label="Address" info={g.address} error={errors.address}>
-            {({ id, invalid, describedBy }) => (
-              <TextInput
-                id={id}
-                invalid={invalid}
-                describedBy={describedBy}
-                autoComplete="street-address"
-                value={values.address}
-                onChange={(v) => setField("address", v)}
-              />
-            )}
-          </FormField>
-          {mapSlot}
+          {mapSlot ?? (
+            <FormField label="Address" info={g.address} error={errors.address}>
+              {({ id, invalid, describedBy }) => (
+                <TextInput
+                  id={id}
+                  invalid={invalid}
+                  describedBy={describedBy}
+                  autoComplete="street-address"
+                  value={values.address}
+                  onChange={(v) => setField("address", v)}
+                />
+              )}
+            </FormField>
+          )}
           <FormField
             label="Location description & landmarks"
             info={g.locationDescription}

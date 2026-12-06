@@ -1,7 +1,7 @@
 import type { SavedTreeRecord } from "@repo/common";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { RecordForm } from "@frontend/components/records/form/RecordForm.tsx";
 import type { MemberOption } from "@frontend/components/records/form/RecordFormPickers.tsx";
 import {
@@ -10,6 +10,8 @@ import {
 } from "@frontend/components/records/form/recordFormValues.ts";
 import type { RecordStatus } from "@frontend/components/records/form/recordFormValues.ts";
 import { useRecordForm } from "@frontend/components/records/form/useRecordForm.ts";
+import type { AddressSuggestion } from "@frontend/components/records/location/AddressSearch.tsx";
+import { RecordLocation } from "@frontend/components/records/location/RecordLocation.tsx";
 import { Button } from "@frontend/components/ui/button.tsx";
 import { notify } from "@frontend/lib/notify.tsx";
 import { toTreeRecord } from "@frontend/lib/recordTransform.ts";
@@ -65,6 +67,27 @@ function EditRecord({
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [pinError, setPinError] = useState(false);
+  // Every saved tree: address suggestions and context pins on the map.
+  const markersQuery = useQuery(trpc.map.markers.queryOptions({}));
+  const otherMarkers = (markersQuery.data ?? []).filter(
+    (marker) => marker.id !== saved.id,
+  );
+  const suggestions: AddressSuggestion[] = [
+    ...new Map(
+      otherMarkers.map((marker) => [
+        marker.address.toLowerCase(),
+        {
+          address: marker.address,
+          city: "Saratoga Springs",
+          state: "NY",
+          treeCount: marker.treeCount,
+          hasHouseNumber: /^\d/.test(marker.address),
+          location: { lat: marker.lat, lng: marker.lng },
+        },
+      ]),
+    ).values(),
+  ];
   const record = useMemo(() => toTreeRecord(saved, members), [saved, members]);
   const initial = useMemo(
     () => savedRecordToFormValues(saved, record),
@@ -111,12 +134,17 @@ function EditRecord({
         <Button
           type="button"
           disabled={form.changedCount === 0 || update.isPending}
-          onClick={() =>
+          onClick={() => {
+            // A new address clears the pin; the server needs one to save.
+            if (!form.values.pin) {
+              setPinError(true);
+              return;
+            }
             update.mutate({
               id: saved.id,
               changes: toUpdateChanges(initial, form.values),
-            })
-          }
+            });
+          }}
           className="h-9 px-4"
         >
           {update.isPending ? "Saving…" : "Save"}
@@ -135,6 +163,26 @@ function EditRecord({
         record={record}
         members={members}
         statuses={pipelines[saved.origin]}
+        mapSlot={
+          <RecordLocation
+            editing
+            status={form.values.status}
+            suggestions={suggestions}
+            backgroundMarkers={otherMarkers}
+            disabled={update.isPending}
+            pinError={pinError}
+            value={{
+              address: form.values.address,
+              pin: form.values.pin,
+              description: "",
+              ownership: "",
+            }}
+            onChange={(next) => {
+              form.setFields({ address: next.address, pin: next.pin });
+              if (next.pin) setPinError(false);
+            }}
+          />
+        }
       />
     </>
   );
