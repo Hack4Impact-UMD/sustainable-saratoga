@@ -14,6 +14,9 @@ export const sampleRecordIds = [
   "fernhill-dr",
 ] as const;
 
+/** Author of records imported from Fulcrum. Not a real account. */
+export const FULCRUM_IMPORT_UID = "fulcrum-import";
+
 export const recordOrigin = type("'requested' | 'possible'");
 
 /** A status must belong to the pipeline that originated the record. */

@@ -10,23 +10,14 @@ const statusLabels: Record<MapMarker["status"], string> = {
   planted: "Planted",
 };
 
-/**
- * Formats a kebab-case or slug ID into a proper name.
- * "dana-ruiz" → "Dana Ruiz"
- */
-function formatName(raw: string): string {
-  return raw
-    .split(/[-_]/)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
 interface TreeRowProps {
   marker: MapMarker;
   selectedId?: string;
+  /** Responsible member's name; omitted while members are loading. */
+  responsible?: string | null;
 }
 
-export function TreeRow({ marker, selectedId }: TreeRowProps) {
+export function TreeRow({ marker, selectedId, responsible }: TreeRowProps) {
   const navigate = useNavigate();
   const isSelected = marker.id === selectedId;
 
@@ -55,7 +46,8 @@ export function TreeRow({ marker, selectedId }: TreeRowProps) {
           )}
         </span>
         <span className="type-caption truncate text-body-muted">
-          {statusLabels[marker.status]} · {formatName(marker.issuedBy)}
+          {statusLabels[marker.status]}
+          {responsible && ` · ${responsible}`}
         </span>
       </div>
       <ChevronRight size={22} className="shrink-0 text-icon-secondary" />

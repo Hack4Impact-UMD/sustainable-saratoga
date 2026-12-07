@@ -39,6 +39,9 @@ it("lists every record type and keeps the pins while toggling the sheet", async 
     ...mockMapMarkers,
     ...pruning,
   ]);
+  client.setQueryData(trpc.people.activeMembers.queryOptions().queryKey, [
+    { uid: "dana-ruiz", name: "Dana Ruiz", role: "volunteer" },
+  ]);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ["/"] }),
@@ -56,6 +59,23 @@ it("lists every record type and keeps the pins while toggling the sheet", async 
   const pins = within(screen.getByTestId("map-stub"));
   expect(pins.getByRole("button", { name: "maple-ln" })).toBeInTheDocument();
   expect(pins.getByRole("button", { name: "pruning-1" })).toBeInTheDocument();
+  expect(screen.getAllByText(/· Dana Ruiz$/)).toHaveLength(3);
+  expect(screen.getAllByText(/· Former member$/).length).toBeGreaterThan(0);
+  const rows = Array.from(
+    document.querySelectorAll("li .type-supporting"),
+    (row) => row.textContent,
+  );
+  expect(rows).toEqual([
+    "48 Birchfield Ave",
+    "260 Fernhill Dr",
+    "7 Lantern Ct",
+    "12 Maple Hollow Ln · Tree #1",
+    "12 Maple Hollow Ln · Tree #2",
+    "12 Maple Hollow Ln · Tree #2",
+    "115 Orchard Row",
+    "203 Quarry St",
+    "31 Willowbrook Rd",
+  ]);
 
   fireEvent.click(screen.getByRole("button", { name: /Expand list/ }));
   await waitFor(() =>

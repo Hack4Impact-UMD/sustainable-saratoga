@@ -1,3 +1,4 @@
+import { FULCRUM_IMPORT_UID } from "@repo/common";
 import type { SavedTreeRecord, TreeRecord } from "@repo/common";
 
 /**
@@ -11,10 +12,12 @@ export function toTreeRecord(
   saved: SavedTreeRecord,
   members?: readonly { uid: string; name: string }[],
 ): TreeRecord {
-  const nameOf = (uid: string) =>
-    members
+  const nameOf = (uid: string) => {
+    if (uid === FULCRUM_IMPORT_UID) return "Fulcrum import";
+    return members
       ? (members.find((member) => member.uid === uid)?.name ?? "Former member")
       : null;
+  };
   const base = {
     id: saved.id,
     address: saved.address,

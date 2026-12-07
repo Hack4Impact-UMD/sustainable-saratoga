@@ -7,6 +7,7 @@
 // can't reach a real Firebase project, and the project ID is a `demo-` one,
 // which Firebase never connects to production.
 // The accounts are listed in src/dev/seed.ts.
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -54,6 +55,11 @@ if (wait) {
   );
   process.exit(1);
 }
+
+// With the Fulcrum export present (gitignored, so only on machines that have
+// it), the seed imports those records instead of the sample trees.
+const fulcrumDir = join(repoRoot, "data", "fulcrum_data");
+if (existsSync(fulcrumDir)) process.env.FULCRUM_DATA_DIR = fulcrumDir;
 
 // Bundle the TypeScript seed (it imports @repo/common) and run it.
 const result = await esbuild.build({

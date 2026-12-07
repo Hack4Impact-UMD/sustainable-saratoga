@@ -9,7 +9,6 @@ export type SignUpResultState =
   | "account-exists"
   | "no-access";
 
-// TODO: Replace dummy content
 const resultContent: Record<
   SignUpResultState,
   {
@@ -22,7 +21,7 @@ const resultContent: Record<
 > = {
   success: {
     title: "You’re all set",
-    message: "You’re signed in as Jordan Lee (jordan.lee@example.org).",
+    message: "You’re signed in.",
     tone: "success",
     icon: CircleCheck,
     action: "Open Tree Tracker",
@@ -138,7 +137,9 @@ export function SignUpResult({
                   <p className="type-caption">{result.message}</p>
                 )}
                 {state === "success" && (
-                  <p className="type-caption">{result.message}</p>
+                  <p className="type-caption">
+                    {email ? `You’re signed in as ${email}.` : result.message}
+                  </p>
                 )}
               </div>
             </div>

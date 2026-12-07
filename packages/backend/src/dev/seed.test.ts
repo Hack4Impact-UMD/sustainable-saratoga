@@ -74,6 +74,16 @@ describe("seed data", () => {
 });
 
 describe("seed", () => {
+  it("leaves out the sample trees when asked", async () => {
+    updateUser.mockResolvedValue();
+
+    await expect(
+      seed(db, auth, now, { sampleTrees: false }),
+    ).resolves.toMatchObject({ trees: 0 });
+    expect(collection).not.toHaveBeenCalledWith("trees");
+    expect(collection).not.toHaveBeenCalledWith("treeAddresses");
+  });
+
   it("creates missing accounts and writes every profile and invite", async () => {
     updateUser.mockRejectedValue({ code: "auth/user-not-found" });
 
