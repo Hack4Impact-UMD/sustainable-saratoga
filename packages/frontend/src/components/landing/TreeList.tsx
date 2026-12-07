@@ -7,6 +7,26 @@ import { TreeRow } from "@frontend/components/landing/TreeRow.tsx";
 
 export type SheetState = "collapsed" | "partial" | "expanded";
 
+function compareText(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+}
+
+/** "12 Maple Hollow Ln" sorts by street, then house number, then tree number. */
+function byAddress(a: MapMarker, b: MapMarker): number {
+  const [streetA, houseA] = splitAddress(a.address);
+  const [streetB, houseB] = splitAddress(b.address);
+  return (
+    compareText(streetA, streetB) ||
+    compareText(houseA, houseB) ||
+    a.treeNumber - b.treeNumber
+  );
+}
+
+function splitAddress(address: string): [street: string, house: string] {
+  const match = /^(\d\S*)\s+(.+)$/.exec(address.trim());
+  return match?.[1] && match[2] ? [match[2], match[1]] : [address, ""];
+}
+
 interface TreeListProps {
   markers: MapMarker[] | undefined;
   isLoading: boolean;
@@ -14,6 +34,8 @@ interface TreeListProps {
   selectedId?: string;
   sheet: SheetState;
   onSheetChange: (sheet: SheetState) => void;
+  /** Member names by UID, once loaded. */
+  memberNames?: ReadonlyMap<string, string>;
 }
 
 export function TreeList({
@@ -23,8 +45,15 @@ export function TreeList({
   selectedId,
   sheet,
   onSheetChange,
+  memberNames,
 }: TreeListProps) {
-  const records = markers ?? [];
+  const records = (markers ?? []).toSorted(byAddress);
+
+  function responsibleName(issuedBy: string): string | null {
+    if (!memberNames) return null;
+    if (issuedBy === "unassigned") return "Unassigned";
+    return memberNames.get(issuedBy) ?? "Former member";
+  }
 
   // Drag-to-snap: track the Y position where the drag started.
   const dragStartY = useRef<number | null>(null);
@@ -145,7 +174,11 @@ export function TreeList({
           <ul className="flex-1 overflow-y-auto border-t border-divider">
             {records.map((marker) => (
               <li key={marker.id}>
-                <TreeRow marker={marker} selectedId={selectedId} />
+                <TreeRow
+                  marker={marker}
+                  selectedId={selectedId}
+                  responsible={responsibleName(marker.issuedBy)}
+                />
               </li>
             ))}
           </ul>

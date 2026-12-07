@@ -1,4 +1,4 @@
-import type { TreeRecord } from "@repo/common";
+import type { MapMarker, TreeRecord } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, LocateFixed } from "lucide-react";
 import { MapView } from "@frontend/components/map/MapView.tsx";
@@ -14,13 +14,17 @@ const FULL_MAP_ZOOM = 17;
 export function RecordFullMap({
   record,
   others,
+  onRetryOthers,
 }: {
   record: TreeRecord;
-  others: TreeRecord[];
+  others: MapMarker[];
+  /** Set when nearby trees failed to load. */
+  onRetryOthers?: () => void;
 }) {
-  const markers = [record, ...others.filter((r) => r.id !== record.id)].map(
-    recordToMarker,
-  );
+  const markers = [
+    recordToMarker(record),
+    ...others.filter((marker) => marker.id !== record.id),
+  ];
 
   return (
     <div className="flex h-dvh flex-col bg-surface">
@@ -37,6 +41,21 @@ export function RecordFullMap({
           {record.address}
         </h1>
       </header>
+      {onRetryOthers && (
+        <div
+          role="alert"
+          className="type-caption flex shrink-0 items-center justify-between gap-3 border-b border-divider bg-attention px-4 py-2 text-warning"
+        >
+          Couldn&apos;t load nearby trees.
+          <button
+            type="button"
+            onClick={onRetryOthers}
+            className="type-link shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
       <div className="min-h-0 flex-1">
         <MapView
           markers={markers}

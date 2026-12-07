@@ -4,7 +4,6 @@ import { RecordFullMap } from "@frontend/components/records/RecordFullMap.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
 import { toTreeRecord } from "@frontend/lib/recordTransform.ts";
 import { Button } from "@frontend/components/ui/button.tsx";
-import type { TreeRecord } from "@repo/common";
 
 export const Route = createFileRoute("/_authenticated/records/$recordId/map")({
   component: RecordMapPage,
@@ -14,6 +13,7 @@ function RecordMapPage() {
   const { recordId } = Route.useParams();
   const recordQuery = useQuery(trpc.records.get.queryOptions({ id: recordId }));
   const activeMembersQuery = useQuery(trpc.people.activeMembers.queryOptions());
+  const othersQuery = useQuery(trpc.map.markers.queryOptions({}));
 
   if (recordQuery.isPending || activeMembersQuery.isPending) {
     return (
@@ -52,12 +52,15 @@ function RecordMapPage() {
   const savedRecord = recordQuery.data;
   const record = toTreeRecord(savedRecord, activeMembersQuery.data);
 
-  // TODO: Load surrounding trees from backend records list endpoint
-  const others: TreeRecord[] = [];
-
   return (
     <main className="mx-auto w-full max-w-md">
-      <RecordFullMap record={record} others={others} />
+      <RecordFullMap
+        record={record}
+        others={othersQuery.data ?? []}
+        {...(othersQuery.isError && {
+          onRetryOthers: () => void othersQuery.refetch(),
+        })}
+      />
     </main>
   );
 }
