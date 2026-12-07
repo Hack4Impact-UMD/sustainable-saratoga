@@ -22,6 +22,42 @@ afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+});
+
+it("scrolls the list to a record when its pin is clicked", async () => {
+  vi.stubEnv("VITE_GOOGLE_MAPS_API_KEY", "");
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const scrollIntoView = vi.fn<(options?: ScrollIntoViewOptions) => void>();
+  Element.prototype.scrollIntoView = scrollIntoView;
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
+  client.setQueryData(
+    trpc.map.markers.queryOptions({}).queryKey,
+    mockMapMarkers,
+  );
+  client.setQueryData(trpc.people.activeMembers.queryOptions().queryKey, []);
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+    context: { auth: { isAuthed: true, isPending: false, user: null } },
+  });
+  await act(() => router.load());
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  const pins = within(await screen.findByTestId("map-stub"));
+  expect(scrollIntoView).not.toHaveBeenCalled();
+
+  fireEvent.click(pins.getByRole("button", { name: "willowbrook-rd" }));
+
+  await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+  const row = scrollIntoView.mock.contexts[0] as HTMLElement;
+  expect(row).toHaveTextContent("31 Willowbrook Rd");
+  expect(row.closest("li")).not.toBeNull();
 });
 
 it("lists every record type and keeps the pins while toggling the sheet", async () => {

@@ -1,5 +1,6 @@
 import type { MapMarker } from "@repo/common";
 import { ChevronRight } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
 
@@ -20,6 +21,13 @@ interface TreeRowProps {
 export function TreeRow({ marker, selectedId, responsible }: TreeRowProps) {
   const navigate = useNavigate();
   const isSelected = marker.id === selectedId;
+  const rowRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (isSelected) {
+      rowRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [isSelected]);
 
   function handleClick() {
     void navigate({
@@ -30,6 +38,7 @@ export function TreeRow({ marker, selectedId, responsible }: TreeRowProps) {
 
   return (
     <button
+      ref={rowRef}
       type="button"
       onClick={handleClick}
       className={`flex h-16 w-full items-center gap-3 border-b border-divider pr-3 pl-4 text-left hover:bg-hover${isSelected ? " bg-hover" : ""}`}

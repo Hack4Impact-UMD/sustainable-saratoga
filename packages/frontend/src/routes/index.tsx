@@ -129,6 +129,7 @@ function Home() {
         sheet: prev.sheet ?? "partial",
         record: id,
       }),
+      resetScroll: false,
     });
   }
 
