@@ -1,4 +1,5 @@
 import type {
+  CreateTreeRecordInput,
   SavedTreeRecord,
   TreeRecord,
   UpdateTreeRecordInput,
@@ -267,4 +268,24 @@ export function toUpdateChanges(
     Object.assign(changes, { lat: values.pin.lat, lng: values.pin.lng });
   }
   return changes;
+}
+
+/** The records.create input for a new record. Needs an address and a pin. */
+export function toCreateInput(
+  values: RecordFormValues,
+  pin: { lat: number; lng: number },
+): CreateTreeRecordInput {
+  const { status, ...changes } = toUpdateChanges(emptyRecordFormValues, values);
+  const [address = "", city = "Saratoga Springs", state = "NY"] = values.address
+    .split(",")
+    .map((part) => part.trim());
+  return {
+    ...changes,
+    address,
+    city,
+    state,
+    lat: pin.lat,
+    lng: pin.lng,
+    status: status === "possible" ? "possible" : "requested",
+  };
 }

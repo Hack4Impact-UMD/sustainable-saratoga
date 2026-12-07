@@ -93,6 +93,45 @@ export function StatusPicker({
   );
 }
 
+/** Requested or Possible: the pipeline a new record starts in (N1). */
+export function StartingStatusChoice({
+  value,
+  onChange,
+  labelledBy,
+}: {
+  value: RecordStatus;
+  onChange: (status: "requested" | "possible") => void;
+  labelledBy: string;
+}) {
+  const name = useId();
+  return (
+    <div
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      className="grid grid-cols-2 gap-2"
+    >
+      {(["requested", "possible"] as const).map((status) => (
+        <label key={status} className="relative block cursor-pointer">
+          <input
+            type="radio"
+            name={name}
+            value={status}
+            checked={value === status}
+            onChange={() => onChange(status)}
+            className="peer sr-only"
+          />
+          <span className="flex h-11 items-center justify-center gap-2 rounded-input border border-line-strong bg-surface type-btn-secondary text-heading transition-colors hover:bg-hover peer-checked:border-primary peer-checked:bg-selected peer-checked:text-primary peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50">
+            <span aria-hidden="true" className="flex">
+              <StatusPin status={status} width={20} flat />
+            </span>
+            {statusLabels[status]}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /** An active member the record can be assigned to. */
 export interface MemberOption {
   uid: string;

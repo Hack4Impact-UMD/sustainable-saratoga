@@ -1,3 +1,6 @@
+import type { MapMarker } from "@repo/common";
+import type { AddressSuggestion } from "@frontend/components/records/location/AddressSearch.tsx";
+
 export type LatLng = { lat: number; lng: number };
 
 export type Ownership = "dpw" | "private";
@@ -35,4 +38,25 @@ export function countFilledLocationFields(value: LocationValue) {
     (value.description.trim() ? 1 : 0) +
     (value.ownership ? 1 : 0)
   );
+}
+
+/** One suggestion per saved address, with how many trees are there. */
+export function markerAddressSuggestions(
+  markers: readonly MapMarker[],
+): AddressSuggestion[] {
+  return [
+    ...new Map(
+      markers.map((marker) => [
+        marker.address.toLowerCase(),
+        {
+          address: marker.address,
+          city: "Saratoga Springs",
+          state: "NY",
+          treeCount: marker.treeCount,
+          hasHouseNumber: /^\d/.test(marker.address),
+          location: { lat: marker.lat, lng: marker.lng },
+        },
+      ]),
+    ).values(),
+  ];
 }

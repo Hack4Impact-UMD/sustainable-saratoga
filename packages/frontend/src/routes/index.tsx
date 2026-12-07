@@ -157,7 +157,9 @@ function Home() {
             renderMarker={renderMarker}
           >
             <RecordCamera marker={selectedMarker} />
-            <MapOverlays />
+            <MapOverlays
+              onNewRecord={() => void navigate({ to: "/records/new" })}
+            />
           </MapView>
         </div>
       )}
