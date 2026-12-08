@@ -1,4 +1,5 @@
 import type {
+  CreateTreeRecordInput,
   SavedTreeRecord,
   TreeRecord,
   UpdateTreeRecordInput,
@@ -256,9 +257,7 @@ export function toUpdateChanges(
   };
 
   if (values.address.trim() !== initial.address.trim()) {
-    const [address = "", city = "Saratoga Springs", state = "NY"] =
-      values.address.split(",").map((part) => part.trim());
-    Object.assign(changes, { address, city, state });
+    Object.assign(changes, parseFormAddress(values.address));
   }
   if (
     values.pin &&
@@ -267,4 +266,35 @@ export function toUpdateChanges(
     Object.assign(changes, { lat: values.pin.lat, lng: values.pin.lng });
   }
   return changes;
+}
+
+/**
+ * Splits "street, city, state" from the right, so a street with its own
+ * comma ("62 Phila St, Apt 2") stays whole. A missing city or state falls
+ * back to Saratoga Springs, NY.
+ */
+export function parseFormAddress(text: string) {
+  const parts = text
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const [city = "Saratoga Springs", state = "NY"] =
+    parts.length >= 3 ? parts.slice(-2) : parts.slice(1);
+  const street = parts.length >= 3 ? parts.slice(0, -2) : parts.slice(0, 1);
+  return { address: street.join(", "), city, state };
+}
+
+/** The records.create input for a new record. Needs an address and a pin. */
+export function toCreateInput(
+  values: RecordFormValues,
+  pin: { lat: number; lng: number },
+): CreateTreeRecordInput {
+  const { status, ...changes } = toUpdateChanges(emptyRecordFormValues, values);
+  return {
+    ...changes,
+    ...parseFormAddress(values.address),
+    lat: pin.lat,
+    lng: pin.lng,
+    status: status === "possible" ? "possible" : "requested",
+  };
 }

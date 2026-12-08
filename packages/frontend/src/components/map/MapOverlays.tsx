@@ -8,7 +8,7 @@ import { useMapCamera } from "@frontend/components/map/useMapCamera.ts";
  * Controls rendered above the map. The parent must render this inside MapView
  * so the camera context is available.
  */
-export function MapOverlays() {
+export function MapOverlays({ onNewRecord }: { onNewRecord?: () => void }) {
   const { panTo } = useMapCamera();
   const { locate, status, position } = useCurrentPosition();
 
@@ -53,6 +53,7 @@ export function MapOverlays() {
           <button
             className="type-badge pointer-events-auto mt-4 flex h-10 items-center gap-1 rounded-pill border border-surface bg-primary pr-4 pl-3 text-on-primary shadow-2 hover:bg-(--color-primary-hover) active:bg-(--color-primary-pressed)"
             type="button"
+            onClick={onNewRecord}
           >
             <Plus className="size-5" aria-hidden="true" />
             New record

@@ -30,6 +30,7 @@ import { RecordFormPhotos } from "@frontend/components/records/form/RecordFormPh
 import {
   MemberPicker,
   SpeciesPicker,
+  StartingStatusChoice,
   StatusPicker,
 } from "@frontend/components/records/form/RecordFormPickers.tsx";
 import type { MemberOption } from "@frontend/components/records/form/RecordFormPickers.tsx";
@@ -63,6 +64,8 @@ interface RecordFormProps {
   members?: readonly MemberOption[];
   /** Statuses this record may take (its origin's pipeline). */
   statuses?: readonly RecordStatus[];
+  /** New record (N1): pick a starting status instead of any status. */
+  isNew?: boolean;
 }
 
 /** The record form used by both New record and Edit record (E1). */
@@ -73,48 +76,78 @@ export function RecordForm({
   mapSlot,
   members = [],
   statuses,
+  isNew = false,
 }: RecordFormProps) {
   const { values, setField, setFields } = form;
   const years = eventYearOptions();
   const photoTitle =
     values.photos.length > 0 ? `Photos (${values.photos.length})` : "Photos";
 
+  const statusField = isNew ? (
+    <FormField
+      label="Starting status"
+      info={statusInfo}
+      required
+      group
+      error={errors.status}
+    >
+      {({ labelId }) => (
+        <StartingStatusChoice
+          labelledBy={labelId}
+          value={values.status}
+          onChange={(status) => setField("status", status)}
+        />
+      )}
+    </FormField>
+  ) : (
+    <FormField label="Status" info={statusInfo} required error={errors.status}>
+      {({ id, required, invalid, describedBy }) => (
+        <StatusPicker
+          id={id}
+          required={required}
+          invalid={invalid}
+          describedBy={describedBy}
+          value={values.status}
+          statuses={statuses}
+          onChange={(status) => setField("status", status)}
+        />
+      )}
+    </FormField>
+  );
+  const memberField = (
+    <FormField label="Responsible member" error={errors.responsible}>
+      {({ id, invalid, describedBy }) => (
+        <MemberPicker
+          id={id}
+          invalid={invalid}
+          describedBy={describedBy}
+          value={values.responsible}
+          members={members}
+          onChange={(member) => setField("responsible", member)}
+        />
+      )}
+    </FormField>
+  );
+
   return (
     <div>
-      <RecordSection title="Status & assignment">
-        <div className={stack}>
-          <FormField
-            label="Status"
-            info={statusInfo}
-            required
-            error={errors.status}
-          >
-            {({ id, required, invalid, describedBy }) => (
-              <StatusPicker
-                id={id}
-                required={required}
-                invalid={invalid}
-                describedBy={describedBy}
-                value={values.status}
-                statuses={statuses}
-                onChange={(status) => setField("status", status)}
-              />
-            )}
-          </FormField>
-          <FormField label="Responsible member" error={errors.responsible}>
-            {({ id, invalid, describedBy }) => (
-              <MemberPicker
-                id={id}
-                invalid={invalid}
-                describedBy={describedBy}
-                value={values.responsible}
-                members={members}
-                onChange={(member) => setField("responsible", member)}
-              />
-            )}
-          </FormField>
+      {isNew ? (
+        <div className="flex flex-col gap-4 px-4 py-4">
+          <p className="type-body-sm text-body-muted">
+            Fields marked <span className="text-destructive">*</span> are
+            required. Everything else can be added later.
+          </p>
+          {statusField}
+          {memberField}
         </div>
-      </RecordSection>
+      ) : (
+        <RecordSection title="Status & assignment">
+          <div className={stack}>
+            {statusField}
+            {memberField}
+          </div>
+        </RecordSection>
+      )}
 
       <RecordSection title="Location">
         <div className={stack}>

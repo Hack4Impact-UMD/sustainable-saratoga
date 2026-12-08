@@ -10,7 +10,7 @@ import {
 } from "@frontend/components/records/form/recordFormValues.ts";
 import type { RecordStatus } from "@frontend/components/records/form/recordFormValues.ts";
 import { useRecordForm } from "@frontend/components/records/form/useRecordForm.ts";
-import type { AddressSuggestion } from "@frontend/components/records/location/AddressSearch.tsx";
+import { markerAddressSuggestions } from "@frontend/components/records/location/types.ts";
 import { RecordLocation } from "@frontend/components/records/location/RecordLocation.tsx";
 import { Button } from "@frontend/components/ui/button.tsx";
 import { notify } from "@frontend/lib/notify.tsx";
@@ -73,21 +73,7 @@ function EditRecord({
   const otherMarkers = (markersQuery.data ?? []).filter(
     (marker) => marker.id !== saved.id,
   );
-  const suggestions: AddressSuggestion[] = [
-    ...new Map(
-      otherMarkers.map((marker) => [
-        marker.address.toLowerCase(),
-        {
-          address: marker.address,
-          city: "Saratoga Springs",
-          state: "NY",
-          treeCount: marker.treeCount,
-          hasHouseNumber: /^\d/.test(marker.address),
-          location: { lat: marker.lat, lng: marker.lng },
-        },
-      ]),
-    ).values(),
-  ];
+  const suggestions = markerAddressSuggestions(otherMarkers);
   const record = useMemo(() => toTreeRecord(saved, members), [saved, members]);
   const initial = useMemo(
     () => savedRecordToFormValues(saved, record),

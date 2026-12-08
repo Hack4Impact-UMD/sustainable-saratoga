@@ -12,14 +12,14 @@ afterEach(() => {
   resetStubCamera();
 });
 
-function renderOverlays() {
+function renderOverlays(onNewRecord?: () => void) {
   render(
     <MapView
       markers={[]}
       onMarkerSelect={vi.fn<(id: string) => void>()}
       renderMarker={() => null}
     >
-      <MapOverlays />
+      <MapOverlays onNewRecord={onNewRecord} />
     </MapView>,
   );
 }
@@ -37,6 +37,15 @@ describe("MapOverlays", () => {
     expect(screen.getByRole("button", { name: "New record" })).toHaveClass(
       "pointer-events-auto",
     );
+  });
+
+  it("starts a new record from the New record button", () => {
+    const onNewRecord = vi.fn<() => void>();
+    renderOverlays(onNewRecord);
+
+    fireEvent.click(screen.getByRole("button", { name: "New record" }));
+
+    expect(onNewRecord).toHaveBeenCalledTimes(1);
   });
 
   it("centers the map after locating the user", () => {

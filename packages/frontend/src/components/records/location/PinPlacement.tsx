@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { TreeStatus } from "@repo/common";
 import { Check, ChevronLeft, LocateFixed, LoaderCircle } from "lucide-react";
 import { MapView } from "@frontend/components/map/MapView.tsx";
@@ -59,7 +59,6 @@ export function PinPlacement({
   const [nearbyAddress, setNearbyAddress] = useState(address ?? "");
   const [nearbyAddressError, setNearbyAddressError] = useState("");
   const [saveState, setSaveState] = useState<SaveState>({ status: "idle" });
-  const nearbyAddressRef = useRef(nearbyAddress);
   const {
     locate,
     status: locationStatus,
@@ -104,27 +103,18 @@ export function PinPlacement({
   const cityLine = [city, state].filter(Boolean).join(", ");
 
   useEffect(() => {
-    nearbyAddressRef.current = nearbyAddress;
-  }, [nearbyAddress]);
-
-  useEffect(() => {
     if (saveState.status === "idle") return;
 
     const timer = window.setTimeout(() => {
       if (saveState.status === "saving") {
         setSaveState({ ...saveState, status: "saved" });
       } else {
-        onUseSpot({
-          ...saveState.spot,
-          ...(mode !== "place" && nearbyAddressRef.current
-            ? { nearbyAddress: nearbyAddressRef.current }
-            : {}),
-        });
+        onUseSpot(saveState.spot);
       }
     }, 450);
 
     return () => window.clearTimeout(timer);
-  }, [mode, onUseSpot, saveState]);
+  }, [onUseSpot, saveState]);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface pt-[env(safe-area-inset-top)]">
@@ -262,6 +252,9 @@ export function PinPlacement({
                     spot: {
                       ...center,
                       accuracyMeters,
+                      ...(mode !== "place" && nearbyAddress
+                        ? { nearbyAddress }
+                        : {}),
                     },
                   });
                 }}
