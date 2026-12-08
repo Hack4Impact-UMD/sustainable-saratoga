@@ -1,6 +1,11 @@
 import type { SavedTreeRecord } from "@repo/common";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useBlocker,
+  useNavigate,
+} from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { RecordForm } from "@frontend/components/records/form/RecordForm.tsx";
 import type { MemberOption } from "@frontend/components/records/form/RecordFormPickers.tsx";
@@ -13,6 +18,12 @@ import { useRecordForm } from "@frontend/components/records/form/useRecordForm.t
 import { markerAddressSuggestions } from "@frontend/components/records/location/types.ts";
 import { RecordLocation } from "@frontend/components/records/location/RecordLocation.tsx";
 import { Button } from "@frontend/components/ui/button.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@frontend/components/ui/dialog.tsx";
 import { notify } from "@frontend/lib/notify.tsx";
 import { toTreeRecord } from "@frontend/lib/recordTransform.ts";
 import { trpc } from "@frontend/lib/trpc.ts";
@@ -93,11 +104,18 @@ function EditRecord({
         await navigate({
           to: "/records/$recordId",
           params: { recordId: saved.id },
+          ignoreBlocker: true,
         });
       },
       onError: (error) => notify("error", error.message),
     }),
   );
+
+  const leave = useBlocker({
+    shouldBlockFn: () => form.changedCount > 0,
+    enableBeforeUnload: () => form.changedCount > 0,
+    withResolver: true,
+  });
 
   return (
     <>
@@ -170,6 +188,41 @@ function EditRecord({
           />
         }
       />
+
+      <Dialog
+        open={leave.status === "blocked"}
+        onOpenChange={(open) => {
+          if (!open) leave.reset?.();
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="max-w-[358px] gap-3 rounded-lg p-5"
+        >
+          <DialogTitle className="type-h3 font-display text-heading">
+            Discard your changes?
+          </DialogTitle>
+          <DialogDescription className="type-body text-body">
+            {countLabel}. Nothing has been saved yet.
+          </DialogDescription>
+          <Button
+            type="button"
+            onClick={() => leave.reset?.()}
+            className="mt-2 h-touch rounded-pill"
+          >
+            Keep editing
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={update.isPending}
+            onClick={() => leave.proceed?.()}
+            className="h-touch rounded-pill text-primary"
+          >
+            Discard changes
+          </Button>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
