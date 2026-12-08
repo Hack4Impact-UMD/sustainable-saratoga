@@ -16,7 +16,7 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
     <div>
       <RecordHeader record={record} />
 
-      <RecordSection title="Location">
+      <RecordSection title="Location" rememberAs="location">
         <div className="flex flex-col gap-4">
           <FieldList>
             <Field
@@ -40,7 +40,7 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
         </div>
       </RecordSection>
 
-      <RecordSection title="Contacts">
+      <RecordSection title="Contacts" rememberAs="contacts">
         <FieldList>
           <Field
             label="Tree host"
@@ -73,7 +73,7 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
         </FieldList>
       </RecordSection>
 
-      <RecordSection title="Site assessment">
+      <RecordSection title="Site assessment" rememberAs="siteAssessment">
         <FieldList>
           <Field
             label="Tree lawn / ROW space"
@@ -110,7 +110,10 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
         </FieldList>
       </RecordSection>
 
-      <RecordSection title="Planting preparation">
+      <RecordSection
+        title="Planting preparation"
+        rememberAs="plantingPreparation"
+      >
         <FieldList>
           <Field
             label="Spot flagged"
@@ -135,7 +138,7 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
         </FieldList>
       </RecordSection>
 
-      <RecordSection title="Tree details">
+      <RecordSection title="Tree details" rememberAs="treeDetails">
         <FieldList>
           <Field
             label="Species"
@@ -152,6 +155,7 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
       </RecordSection>
 
       <RecordSection
+        rememberAs="photos"
         title={
           record.photos.length > 0
             ? `Photos (${record.photos.length})`
@@ -161,7 +165,10 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
         <RecordPhotos photos={record.photos} />
       </RecordSection>
 
-      <RecordSection title="Event & planting details">
+      <RecordSection
+        title="Event & planting details"
+        rememberAs="eventPlantingDetails"
+      >
         <FieldList>
           <Field
             label="Event"
@@ -192,7 +199,7 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
         </FieldList>
       </RecordSection>
 
-      <RecordSection title="Record information">
+      <RecordSection title="Record information" rememberAs="recordInformation">
         <FieldList>
           <Field
             label="Last edited"

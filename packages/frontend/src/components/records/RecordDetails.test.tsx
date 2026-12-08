@@ -7,12 +7,21 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { RecordDetails } from "@frontend/components/records/RecordDetails.tsx";
 import { getSampleRecord } from "@frontend/lib/sampleRecords.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const sections = [
   "Location",
@@ -81,6 +90,29 @@ describe("RecordDetails", () => {
       "href",
       "/records/maple-ln/map",
     );
+  });
+
+  it("keeps a section closed across records until it's reopened", async () => {
+    const [first, second, third] = sampleRecordIds;
+    const contactsButton = () =>
+      screen.getByRole("button", { name: "Contacts" });
+
+    await renderRecord(first);
+    fireEvent.click(contactsButton());
+    expect(contactsButton()).toHaveAttribute("aria-expanded", "false");
+    cleanup();
+
+    await renderRecord(second);
+    expect(contactsButton()).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Location" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    fireEvent.click(contactsButton());
+    cleanup();
+
+    await renderRecord(third);
+    expect(contactsButton()).toHaveAttribute("aria-expanded", "true");
   });
 
   it("shows the species number when species is missing and the address is shared", async () => {

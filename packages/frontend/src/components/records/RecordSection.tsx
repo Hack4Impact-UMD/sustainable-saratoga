@@ -1,20 +1,60 @@
 import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@frontend/components/ui/collapsible.tsx";
 
+const CLOSED_SECTIONS_KEY = "record-details-closed-sections";
+
+function readClosedSections(): string[] {
+  try {
+    const stored: unknown = JSON.parse(
+      localStorage.getItem(CLOSED_SECTIONS_KEY) ?? "[]",
+    );
+    return Array.isArray(stored)
+      ? stored.filter((key) => typeof key === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberSection(key: string, open: boolean) {
+  const closed = readClosedSections().filter((other) => other !== key);
+  if (!open) closed.push(key);
+  try {
+    localStorage.setItem(CLOSED_SECTIONS_KEY, JSON.stringify(closed));
+  } catch {
+    // Storage can be unavailable (private browsing); the section still toggles.
+  }
+}
+
 interface RecordSectionProps {
   title: string;
   children: React.ReactNode;
+  /** Keeps the section open or closed across records, under this key. */
+  rememberAs?: string;
 }
 
 /** One collapsible section: full-width gray title bar, white content. */
-export function RecordSection({ title, children }: RecordSectionProps) {
+export function RecordSection({
+  title,
+  children,
+  rememberAs,
+}: RecordSectionProps) {
+  const [open, setOpen] = useState(
+    () => !rememberAs || !readClosedSections().includes(rememberAs),
+  );
+
   return (
     <Collapsible
-      defaultOpen
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (rememberAs) rememberSection(rememberAs, next);
+      }}
       className="border-t border-divider first:border-t-0"
     >
       <h2 className="m-0">
