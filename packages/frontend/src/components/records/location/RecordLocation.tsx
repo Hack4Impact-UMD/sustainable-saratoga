@@ -35,6 +35,8 @@ interface RecordLocationProps {
   editing?: boolean;
   disabled?: boolean;
   pinError?: boolean;
+  /** Trees already saved at the address, when known from the server. */
+  treeCount?: number;
 }
 
 /** Address field and its search/map-selection flow for the record form. */
@@ -47,6 +49,7 @@ export function RecordLocation({
   editing = false,
   disabled = false,
   pinError = false,
+  treeCount: knownTreeCount,
 }: RecordLocationProps) {
   const pinRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -74,6 +77,7 @@ export function RecordLocation({
         city,
         state,
         treeCount:
+          knownTreeCount ??
           suggestions.find(
             (item) => item.address.toLowerCase() === street.toLowerCase(),
           )?.treeCount ??
@@ -99,7 +103,7 @@ export function RecordLocation({
     change({
       ...value,
       address:
-        editing && value.address
+        (editing || step === "move-pin") && value.address
           ? value.address
           : (nearbyAddress(spot) ?? value.address),
       pin: { lat: spot.lat, lng: spot.lng },

@@ -88,6 +88,20 @@ vi.mock("@frontend/lib/trpc.ts", () => {
             queryFn: () => new Promise(() => {}),
           }),
         },
+        countAtAddress: {
+          queryOptions: (input: unknown) => ({
+            queryKey: ["count", input],
+            queryFn:
+              typeof input === "symbol"
+                ? input
+                : () =>
+                    Promise.resolve({
+                      count: 1,
+                      nextTreeNumber: 2,
+                      existingRecordId: "AAAA-0001",
+                    }),
+          }),
+        },
         create: {
           mutationOptions: (options: object) => ({
             ...options,
@@ -173,6 +187,15 @@ describe("New record", () => {
       "Record created",
       expect.objectContaining({ label: "View on map" }),
     );
+
+    const created = vi
+      .mocked(notify)
+      .mock.calls.find(([, message]) => message === "Record created");
+    act(() => created?.[2]?.onClick());
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    expect(router.state.location.search).toMatchObject({
+      record: "BBBB-0002",
+    });
   });
 
   it("asks before leaving a record with fields filled in", async () => {

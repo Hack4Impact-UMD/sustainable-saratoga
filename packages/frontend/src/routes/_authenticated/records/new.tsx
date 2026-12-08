@@ -1,10 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  createFileRoute,
+  useBlocker,
+  useNavigate,
+} from "@tanstack/react-router";
+import { useMemo } from "react";
 import { RecordForm } from "@frontend/components/records/form/RecordForm.tsx";
 import type { MemberOption } from "@frontend/components/records/form/RecordFormPickers.tsx";
 import {
   emptyRecordFormValues,
+  parseFormAddress,
   toCreateInput,
 } from "@frontend/components/records/form/recordFormValues.ts";
 import { useRecordForm } from "@frontend/components/records/form/useRecordForm.ts";
@@ -31,7 +41,7 @@ function NewRecordPage() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
-      {membersQuery.isPending ? (
+      {membersQuery.isLoading ? (
         <p className="type-body p-4 text-body-muted">Loading...</p>
       ) : (
         <NewRecord members={membersQuery.data ?? []} />
@@ -44,24 +54,24 @@ function NewRecord({ members }: { members: MemberOption[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [confirmingLeave, setConfirmingLeave] = useState(false);
   const markersQuery = useQuery(trpc.map.markers.queryOptions({}));
   const markers = markersQuery.data ?? [];
   const suggestions = markerAddressSuggestions(markers);
 
-  const uid = user?.uid;
+  const uid = user?.uid ?? null;
   const initial = useMemo(
-    () => ({
-      ...emptyRecordFormValues,
-      responsible: members.some((member) => member.uid === uid)
-        ? (uid ?? null)
-        : null,
-    }),
-    [members, uid],
+    () => ({ ...emptyRecordFormValues, responsible: uid }),
+    [uid],
   );
   const form = useRecordForm(initial);
   const { address, pin } = form.values;
+  const parsedAddress = parseFormAddress(address);
   const filled = form.changedCount;
+  const countQuery = useQuery(
+    trpc.records.countAtAddress.queryOptions(
+      parsedAddress.address ? parsedAddress : skipToken,
+    ),
+  );
 
   const create = useMutation(
     trpc.records.create.mutationOptions({
@@ -79,23 +89,27 @@ function NewRecord({ members }: { members: MemberOption[] }) {
           to: "/records/$recordId",
           params: { recordId: record.id },
           replace: true,
+          ignoreBlocker: true,
         });
       },
       onError: (error) => notify("error", error.message),
     }),
   );
 
-  function leave() {
-    void navigate({ to: "/" });
-  }
+  const leave = useBlocker({
+    shouldBlockFn: () => filled > 0,
+    enableBeforeUnload: () => filled > 0,
+    withResolver: true,
+  });
 
   return (
     <>
       <div className="sticky top-0 z-20 grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-divider bg-surface px-4">
         <button
           type="button"
-          onClick={() => (filled > 0 ? setConfirmingLeave(true) : leave())}
-          className="type-body-strong justify-self-start text-heading"
+          disabled={create.isPending}
+          onClick={() => void navigate({ to: "/" })}
+          className="type-body-strong justify-self-start text-heading disabled:text-body-muted"
         >
           Cancel
         </button>
@@ -104,7 +118,7 @@ function NewRecord({ members }: { members: MemberOption[] }) {
         </h1>
         <Button
           type="button"
-          disabled={!address.trim() || !pin || create.isPending}
+          disabled={!parsedAddress.address || !pin || create.isPending}
           aria-label={create.isPending ? "Creating…" : undefined}
           onClick={() => {
             if (pin) create.mutate(toCreateInput(form.values, pin));
@@ -115,25 +129,33 @@ function NewRecord({ members }: { members: MemberOption[] }) {
         </Button>
       </div>
 
-      <RecordForm
-        form={form}
-        members={members}
-        isNew
-        mapSlot={
-          <RecordLocation
-            status={form.values.status}
-            suggestions={suggestions}
-            backgroundMarkers={markers}
-            disabled={create.isPending}
-            value={{ address, pin, description: "", ownership: "" }}
-            onChange={(next) =>
-              form.setFields({ address: next.address, pin: next.pin })
-            }
-          />
-        }
-      />
+      <fieldset disabled={create.isPending} className="min-w-0">
+        <RecordForm
+          form={form}
+          members={members}
+          isNew
+          mapSlot={
+            <RecordLocation
+              status={form.values.status}
+              suggestions={suggestions}
+              backgroundMarkers={markers}
+              treeCount={countQuery.data?.count}
+              disabled={create.isPending}
+              value={{ address, pin, description: "", ownership: "" }}
+              onChange={(next) =>
+                form.setFields({ address: next.address, pin: next.pin })
+              }
+            />
+          }
+        />
+      </fieldset>
 
-      <Dialog open={confirmingLeave} onOpenChange={setConfirmingLeave}>
+      <Dialog
+        open={leave.status === "blocked"}
+        onOpenChange={(open) => {
+          if (!open) leave.reset?.();
+        }}
+      >
         <DialogContent
           showCloseButton={false}
           className="max-w-[358px] gap-3 rounded-lg p-5"
@@ -147,15 +169,16 @@ function NewRecord({ members }: { members: MemberOption[] }) {
           </DialogDescription>
           <Button
             type="button"
-            onClick={() => setConfirmingLeave(false)}
+            onClick={() => leave.reset?.()}
             className="mt-2 h-touch rounded-pill"
           >
             Keep editing
           </Button>
           <button
             type="button"
-            onClick={leave}
-            className="type-btn-secondary h-touch text-error"
+            disabled={create.isPending}
+            onClick={() => leave.proceed?.()}
+            className="type-btn-secondary h-touch text-error disabled:text-body-muted"
           >
             Discard record
           </button>

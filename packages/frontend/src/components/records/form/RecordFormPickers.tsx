@@ -108,6 +108,7 @@ export function StartingStatusChoice({
     <div
       role="radiogroup"
       aria-labelledby={labelledBy}
+      aria-required="true"
       className="grid grid-cols-2 gap-2"
     >
       {(["requested", "possible"] as const).map((status) => (
