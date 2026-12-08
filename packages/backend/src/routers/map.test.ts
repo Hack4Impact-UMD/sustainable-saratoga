@@ -6,7 +6,7 @@ import type {
   QuerySnapshot,
 } from "firebase-admin/firestore";
 import { describe, expect, it } from "vitest";
-import type { MapMarker } from "@repo/common";
+import type { MapMarker, UserProfile } from "@repo/common";
 import type { Context } from "@backend/trpc/context.ts";
 import { createCaller } from "@backend/routers/index.ts";
 import { treeAddressKey } from "@backend/services/records.ts";
@@ -216,6 +216,27 @@ function addressGroupCount(addressKey: string): number {
   return addressKey === mapleKey ? 2 : 1;
 }
 
+const profiles: Record<string, UserProfile> = {
+  "member-1": {
+    firstName: "Mem",
+    lastName: "Ber",
+    email: "member@example.com",
+    role: "volunteer",
+    status: "active",
+    volunteerTypes: ["planter"],
+  },
+  "removed-1": {
+    firstName: "Re",
+    lastName: "Moved",
+    email: "removed@example.com",
+    role: "volunteer",
+    status: "removed",
+    volunteerTypes: ["planter"],
+    removedAt: "2026-01-01T00:00:00.000Z",
+    removedBy: "member-1",
+  },
+};
+
 function makeMockDb(): Firestore {
   const db = {
     collection(name: string) {
@@ -245,6 +266,21 @@ function makeMockDb(): Firestore {
           },
         };
       }
+      if (name === "users") {
+        return {
+          doc(uid: string) {
+            return {
+              get(): Promise<DocumentSnapshot> {
+                const profile = profiles[uid];
+                return Promise.resolve({
+                  exists: profile !== undefined,
+                  data: () => profile,
+                } as unknown as DocumentSnapshot);
+              },
+            };
+          },
+        };
+      }
       throw new Error(`Unexpected collection: ${name}`);
     },
   } as unknown as Firestore;
@@ -258,6 +294,16 @@ function caller(session: Context["session"]) {
 }
 
 const anonymous = caller(null);
+const member = caller({
+  uid: "member-1",
+  email: "member@example.com",
+  emailVerified: true,
+});
+const removed = caller({
+  uid: "removed-1",
+  email: "removed@example.com",
+  emailVerified: true,
+});
 
 /** Expected markers from the mock data, in insertion order. */
 const expectedMarkers: MapMarker[] = [
@@ -371,12 +417,21 @@ const expectedMarkers: MapMarker[] = [
 ];
 
 describe("map.markers", () => {
-  it("returns every mock marker to an anonymous caller", async () => {
-    await expect(anonymous.map.markers({})).resolves.toEqual(expectedMarkers);
+  it("refuses signed-out and removed callers", async () => {
+    await expect(anonymous.map.markers({})).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(removed.map.markers({})).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("returns every mock marker to a signed-in member", async () => {
+    await expect(member.map.markers({})).resolves.toEqual(expectedMarkers);
   });
 
   it("narrows by status", async () => {
-    const markers = await anonymous.map.markers({ status: ["planted"] });
+    const markers = await member.map.markers({ status: ["planted"] });
 
     expect(markers.map((marker) => marker.id)).toEqual([
       "AA11-0001",
@@ -386,7 +441,7 @@ describe("map.markers", () => {
   });
 
   it("filters by season year, including possible records", async () => {
-    const markers = await anonymous.map.markers({ year: [2024] });
+    const markers = await member.map.markers({ year: [2024] });
 
     expect(markers.map((marker) => marker.id)).toEqual([
       "AA11-0002",
@@ -397,13 +452,13 @@ describe("map.markers", () => {
   });
 
   it("rejects fractional season years", async () => {
-    await expect(
-      anonymous.map.markers({ year: [2024.5] }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(member.map.markers({ year: [2024.5] })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
   });
 
   it("applies status and year together", async () => {
-    const markers = await anonymous.map.markers({
+    const markers = await member.map.markers({
       status: ["planted"],
       year: [2024],
     });
@@ -414,7 +469,7 @@ describe("map.markers", () => {
   });
 
   it("returns issuer user IDs for each marker", async () => {
-    const markers = await anonymous.map.markers({});
+    const markers = await member.map.markers({});
 
     expect(markers.map(({ id, issuedBy }) => [id, issuedBy])).toEqual([
       ["AA11-0001", "dana-ruiz"],
@@ -430,18 +485,18 @@ describe("map.markers", () => {
 
   it("treats explicit undefined filters as omitted", async () => {
     await expect(
-      anonymous.map.markers({ year: undefined, status: undefined }),
+      member.map.markers({ year: undefined, status: undefined }),
     ).resolves.toEqual(expectedMarkers);
   });
 
   it("rejects an invalid status", async () => {
     await expect(
-      anonymous.map.markers({ status: "bogus" } as never),
+      member.map.markers({ status: "bogus" } as never),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("returns copies that only include public fields", async () => {
-    const markers = await anonymous.map.markers({});
+    const markers = await member.map.markers({});
     const first = markers[0];
     expect(first).toBeDefined();
     if (!first) return;
@@ -469,7 +524,7 @@ describe("map.markers", () => {
     }
 
     first.species = "Changed species";
-    const again = await anonymous.map.markers({});
+    const again = await member.map.markers({});
     expect(again[0]?.species).toBe("Red maple");
   });
 });
