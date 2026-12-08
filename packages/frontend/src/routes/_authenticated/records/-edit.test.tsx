@@ -72,6 +72,7 @@ const saved = vi.hoisted((): SavedTreeRecord => ({
     lastEditedBy: "current-user",
   },
 }));
+const getState = vi.hoisted(() => ({ error: null as unknown }));
 const updateRecord = vi.hoisted(() =>
   vi.fn<(input: unknown) => Promise<SavedTreeRecord>>(),
 );
@@ -112,7 +113,15 @@ vi.mock("@frontend/lib/trpc.ts", () => {
       },
       map: { markers: query("markers", []) },
       records: {
-        get: query("record", saved),
+        get: {
+          queryOptions: () => ({
+            queryKey: ["record"],
+            queryFn: () =>
+              getState.error
+                ? Promise.reject(getState.error)
+                : Promise.resolve(saved),
+          }),
+        },
         update: {
           mutationOptions: (options: object) => ({
             ...options,
@@ -126,12 +135,13 @@ vi.mock("@frontend/lib/trpc.ts", () => {
 });
 
 afterEach(() => {
+  getState.error = null;
   cleanup();
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
-async function renderEditRecord() {
+async function renderEditRecord(heading = "Edit record") {
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const auth: AuthState = {
     isPending: false,
@@ -147,13 +157,17 @@ async function renderEditRecord() {
   });
   await act(() => router.load());
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
       <AuthContext.Provider value={auth}>
         <RouterProvider router={router} />
       </AuthContext.Provider>
     </QueryClientProvider>,
   );
-  await screen.findByRole("heading", { name: "Edit record" });
+  if (heading) await screen.findByRole("heading", { name: heading });
   return router;
 }
 
@@ -211,5 +225,36 @@ describe("Edit record", () => {
     );
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(updateRecord).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["NOT_FOUND", "BAD_REQUEST"])(
+    "says the record doesn't exist on %s",
+    async (code) => {
+      getState.error = Object.assign(new Error("Record not found."), {
+        data: { code },
+      });
+      const router = await renderEditRecord("");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "This record doesn’t exist.",
+      );
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+      fireEvent.click(screen.getByRole("link", { name: "Back to records" }));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    },
+  );
+
+  it("offers a retry when loading fails", async () => {
+    getState.error = new Error("Network error");
+    await renderEditRecord("");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Failed to load record.",
+    );
+    getState.error = null;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByRole("heading", { name: "Edit record" }),
+    ).toBeInTheDocument();
   });
 });

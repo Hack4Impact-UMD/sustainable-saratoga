@@ -1,9 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { RecordDetails } from "@frontend/components/records/RecordDetails.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
 import { toTreeRecord } from "@frontend/lib/recordTransform.ts";
-import { Button } from "@frontend/components/ui/button.tsx";
+import { RecordLoadError } from "@frontend/components/records/RecordLoadError.tsx";
 
 export const Route = createFileRoute("/_authenticated/records/$recordId/")({
   component: RecordPage,
@@ -27,25 +27,10 @@ function RecordPage() {
   if (recordQuery.isError) {
     return (
       <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
-        <div className="flex flex-col items-center justify-center gap-4 p-8">
-          <p role="alert" className="type-body text-body">
-            Failed to load record.
-          </p>
-          <Button onClick={() => recordQuery.refetch()}>Retry</Button>
-        </div>
-      </main>
-    );
-  }
-
-  if (!recordQuery.data) {
-    return (
-      <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
-        <p role="alert" className="type-body p-4 text-body">
-          Record not found.
-          <Link to="/" className="type-link ml-1">
-            Back to records
-          </Link>
-        </p>
+        <RecordLoadError
+          error={recordQuery.error}
+          onRetry={() => void recordQuery.refetch()}
+        />
       </main>
     );
   }

@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { RecordForm } from "@frontend/components/records/form/RecordForm.tsx";
+import { RecordLoadError } from "@frontend/components/records/RecordLoadError.tsx";
 import type { MemberOption } from "@frontend/components/records/form/RecordFormPickers.tsx";
 import {
   savedRecordToFormValues,
@@ -48,9 +49,10 @@ function EditRecordPage() {
     content = <p className="type-body p-4 text-body-muted">Loading...</p>;
   } else if (recordQuery.isError) {
     content = (
-      <p role="alert" className="type-body p-4 text-body">
-        Record not found.
-      </p>
+      <RecordLoadError
+        error={recordQuery.error}
+        onRetry={() => void recordQuery.refetch()}
+      />
     );
   } else {
     content = (
