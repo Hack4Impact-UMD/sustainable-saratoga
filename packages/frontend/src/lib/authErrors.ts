@@ -101,7 +101,28 @@ export function authErrorMessage(
   }
 
   if (method === "google") {
-    return GOOGLE_FAILED;
+    // Logged so a failed Google sign-in on a deployed site can be diagnosed
+    // from the browser console.
+    console.error("Google sign-in failed", code ?? error);
+    switch (code) {
+      case "auth/popup-blocked":
+        return {
+          variant: "warning",
+          title: "Your browser blocked the Google window",
+          message: "Allow pop-ups for this site, then try again.",
+          canRetry: true,
+        };
+      case "auth/operation-not-allowed":
+      case "auth/unauthorized-domain":
+        return {
+          variant: "error",
+          title: "Google sign-in isn’t set up for this site",
+          message: "Use your email and password, and tell your administrator.",
+          canRetry: false,
+        };
+      default:
+        return GOOGLE_FAILED;
+    }
   }
 
   switch (code) {
