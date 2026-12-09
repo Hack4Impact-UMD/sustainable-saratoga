@@ -6,6 +6,7 @@ import {
   SEED_PASSWORD,
   seed,
   seedInvitations,
+  GENERATED_TREE_COUNT,
   seedTreeRecords,
   seedUsers,
 } from "@backend/dev/seed.ts";
@@ -90,7 +91,7 @@ describe("seed", () => {
     await expect(seed(db, auth, now)).resolves.toEqual({
       users: seedUsers(now).length,
       invitations: seedInvitations(now).length,
-      trees: 5,
+      trees: 5 + GENERATED_TREE_COUNT,
     });
 
     expect(createUser).toHaveBeenCalledTimes(seedUsers(now).length);
