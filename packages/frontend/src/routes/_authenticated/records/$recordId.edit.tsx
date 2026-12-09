@@ -182,6 +182,7 @@ function EditRecord({
         record={record}
         members={members}
         errors={errors}
+        locationError={pinError}
         statuses={pipelines[saved.origin]}
         mapSlot={
           <RecordLocation

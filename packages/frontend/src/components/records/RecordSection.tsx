@@ -36,6 +36,10 @@ interface RecordSectionProps {
   children: React.ReactNode;
   /** Keeps the section open or closed across records, under this key. */
   rememberAs?: string;
+  /** Holds the section open, e.g. while it shows a validation error. */
+  forceOpen?: boolean;
+  /** Keeps the contents mounted while closed, so their state survives. */
+  keepMounted?: boolean;
 }
 
 /** One collapsible section: full-width gray title bar, white content. */
@@ -43,6 +47,8 @@ export function RecordSection({
   title,
   children,
   rememberAs,
+  forceOpen = false,
+  keepMounted = false,
 }: RecordSectionProps) {
   const [open, setOpen] = useState(
     () => !rememberAs || !readClosedSections().includes(rememberAs),
@@ -50,7 +56,7 @@ export function RecordSection({
 
   return (
     <Collapsible
-      open={open}
+      open={open || forceOpen}
       onOpenChange={(next) => {
         setOpen(next);
         if (rememberAs) rememberSection(rememberAs, next);
@@ -66,7 +72,10 @@ export function RecordSection({
           />
         </CollapsibleTrigger>
       </h2>
-      <CollapsiblePanel className="bg-surface px-4 py-4">
+      <CollapsiblePanel
+        keepMounted={keepMounted}
+        className="bg-surface px-4 py-4"
+      >
         {children}
       </CollapsiblePanel>
     </Collapsible>

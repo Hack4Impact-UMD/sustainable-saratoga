@@ -52,7 +52,9 @@ export const signUpInput = type({
   ...profileFields,
   email: "string.email",
   password: strongPassword,
-  confirmPassword: requiredText("Confirm your password"),
+  confirmPassword: type("string > 0").configure({
+    message: "Confirm your password",
+  }),
 }).narrow(
   (data, ctx) =>
     data.password === data.confirmPassword ||

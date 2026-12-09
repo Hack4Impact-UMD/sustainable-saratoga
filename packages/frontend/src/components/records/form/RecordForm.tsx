@@ -60,6 +60,8 @@ interface RecordFormProps {
    * it has its own address input.
    */
   mapSlot?: ReactNode;
+  /** The map slot is showing an error, so Location must stay open. */
+  locationError?: boolean;
   /** Active members for the responsible member picker. */
   members?: readonly MemberOption[];
   /** Statuses this record may take (its origin's pipeline). */
@@ -74,6 +76,7 @@ export function RecordForm({
   record,
   errors = {},
   mapSlot,
+  locationError = false,
   members = [],
   statuses,
   isNew = false,
@@ -149,7 +152,7 @@ export function RecordForm({
         </RecordSection>
       )}
 
-      <RecordSection title="Location">
+      <RecordSection title="Location" forceOpen={locationError}>
         <div className={stack}>
           {mapSlot ?? (
             <FormField label="Address" info={g.address} error={errors.address}>
@@ -200,7 +203,10 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Contacts">
+      <RecordSection
+        title="Contacts"
+        forceOpen={Boolean(errors.email || errors.phone)}
+      >
         <div className={stack}>
           <FormField
             label="Tree host name"
@@ -432,7 +438,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title={photoTitle}>
+      <RecordSection title={photoTitle} keepMounted>
         <RecordFormPhotos
           photos={values.photos}
           onChange={(photos) => setField("photos", photos)}
