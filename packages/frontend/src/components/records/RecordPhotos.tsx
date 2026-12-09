@@ -3,6 +3,7 @@ import { ImageIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@frontend/components/ui/button.tsx";
 import { formatDate } from "@frontend/lib/formatDate.ts";
+import { photoKey } from "@frontend/lib/compressPhoto.ts";
 
 export const PHOTO_PREVIEW_COUNT = 3;
 
@@ -22,7 +23,9 @@ export function RecordPhotos({ photos }: { photos: TreeRecord["photos"] }) {
       <ul className="grid grid-cols-3 gap-2" data-testid="photo-grid">
         {visible.map((photo) => (
           <li
-            key={`${photo.caption}-${photo.takenAt}`}
+            // Phones often name every upload "image", so caption and date
+            // can repeat; the end of the image data tells photos apart.
+            key={photoKey(photo)}
             className="flex min-w-0 flex-col gap-1"
           >
             <img

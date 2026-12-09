@@ -251,8 +251,8 @@ export function toUpdateChanges(
       plantingDate: orNull(values.plantingDate),
       plantedBy: orNull(values.plantedBy),
     },
-    // Photo upload isn't built yet: new photos only exist in this browser
-    // (blob: URLs), so only photos already saved are kept.
+    // New photos are saved as small JPEG data URLs (see compressPhoto.ts).
+    // A blob: URL only exists in this browser, so never save one.
     photos: values.photos.filter((photo) => !photo.src.startsWith("blob:")),
   };
 

@@ -147,6 +147,23 @@ const savedRecordPhoto = type({
   takenAt: "string.date.iso",
 });
 
+/**
+ * Photos are stored in the record document (Firestore caps one at 1 MiB), as
+ * small JPEG data URLs the browser makes. This keeps a record's photos well
+ * under that cap; the form enforces the same count.
+ */
+export const MAX_RECORD_PHOTOS = 10;
+export const MAX_PHOTO_BYTES_PER_RECORD = 800_000;
+const editablePhotos = savedRecordPhoto
+  .array()
+  .atMostLength(MAX_RECORD_PHOTOS)
+  .narrow(
+    (photos, ctx) =>
+      photos.reduce((total, photo) => total + photo.src.length, 0) <=
+        MAX_PHOTO_BYTES_PER_RECORD ||
+      ctx.mustBe("photos under 800 KB in total"),
+  );
+
 const editableTreeFields = treeAddress.merge({
   lat: "-90 <= number <= 90",
   lng: "-180 <= number <= 180",
@@ -163,7 +180,7 @@ const editableTreeFields = treeAddress.merge({
   "plantingPreparation?": recordPlantingPreparation
     .partial()
     .onUndeclaredKey("reject"),
-  "photos?": savedRecordPhoto.array(),
+  "photos?": editablePhotos,
   "contacts?": recordContacts.partial().onUndeclaredKey("reject"),
   "eventPlantingDetails?": recordEventPlantingDetails
     .partial()
