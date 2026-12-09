@@ -237,18 +237,44 @@ const profiles: Record<string, UserProfile> = {
   },
 };
 
+/** Keeps only the selected fields, like a Firestore projection query. */
+function project(data: DocumentData, fields: string[]): DocumentData {
+  const out: DocumentData = {};
+  for (const field of fields) {
+    const [key = "", child] = field.split(".");
+    const value: unknown = data[key];
+    if (value === undefined) continue;
+    if (child === undefined) {
+      out[key] = value;
+    } else if (typeof value === "object" && value !== null && child in value) {
+      out[key] = {
+        ...(out[key] as DocumentData | undefined),
+        [child]: (value as DocumentData)[child],
+      };
+    }
+  }
+  return out;
+}
+
 function makeMockDb(trees: DocumentData[] = treeDocs): Firestore {
   const db = {
     collection(name: string) {
       if (name === "trees") {
         return {
-          get(): Promise<QuerySnapshot> {
-            return Promise.resolve({
-              docs: trees.map((data) => ({
-                id: data["id"],
-                data: () => data,
-              })),
-            } as unknown as QuerySnapshot);
+          get() {
+            throw new Error("The map must not read whole tree documents");
+          },
+          select(...fields: string[]) {
+            return {
+              get(): Promise<QuerySnapshot> {
+                return Promise.resolve({
+                  docs: trees.map((data) => ({
+                    id: data["id"],
+                    data: () => project(data, fields),
+                  })),
+                } as unknown as QuerySnapshot);
+              },
+            };
           },
         };
       }
@@ -542,14 +568,23 @@ describe("map.markers", () => {
     error.mockRestore();
   });
 
+  it("never reads tree photos", async () => {
+    const withPhotos = caller(
+      { uid: "member-1", email: "member@example.com", emailVerified: true },
+      treeDocs.map((doc) => ({
+        ...doc,
+        photos: [{ src: "data:image/jpeg;base64,AAAA", caption: "x" }],
+      })),
+    );
+    await expect(withPhotos.map.markers({})).resolves.toEqual(expectedMarkers);
+  });
+
   it("keeps the address count when a tree at that address is skipped", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const withBadSibling = caller(
       { uid: "member-1", email: "member@example.com", emailVerified: true },
       treeDocs.map((doc) =>
-        doc["id"] === "AA11-0002"
-          ? { ...doc, recordInformation: { lastEditedAt: "not a date" } }
-          : doc,
+        doc["id"] === "AA11-0002" ? { ...doc, lat: "not a number" } : doc,
       ),
     );
     const markers = await withBadSibling.map.markers({});
