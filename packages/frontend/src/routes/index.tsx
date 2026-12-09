@@ -15,6 +15,8 @@ import {
   DEFAULT_FILTERS,
   STATUSES,
   allStatusesSelected,
+  countActiveFilters,
+  matchesMembers,
   toMarkerQueryInput,
 } from "@frontend/lib/filters.ts";
 import type { Filters } from "@frontend/lib/filters.ts";
@@ -81,43 +83,66 @@ function Home() {
   );
 
   const activeFilters = [
-    ...appliedFilters.years.map((year) => ({
-      id: `year-${year}`,
-      label: String(year),
-    })),
+    ...(appliedFilters.years.length > 0
+      ? [
+          {
+            id: "year",
+            label: `Year: ${appliedFilters.years.toSorted((a, b) => b - a).join(", ")}`,
+          },
+        ]
+      : []),
     ...(allStatusesSelected(appliedFilters.statuses)
       ? []
-      : appliedFilters.statuses.map((status) => ({
-          id: `status-${status}`,
-          label: STATUS_LABEL[status],
-        }))),
+      : [
+          {
+            id: "status",
+            label: `Status: ${STATUSES.filter((status) =>
+              appliedFilters.statuses.includes(status),
+            )
+              .map((status) => STATUS_LABEL[status])
+              .join(", ")}`,
+          },
+        ]),
+    ...(appliedFilters.members.length > 0
+      ? [
+          {
+            id: "member",
+            label: `Responsible: ${appliedFilters.members
+              .map((member) =>
+                member === "unassigned"
+                  ? "Unassigned"
+                  : (memberNames?.get(member) ?? "Former member"),
+              )
+              .join(", ")}`,
+          },
+        ]
+      : []),
   ];
 
   function removeFilter(id: string) {
-    if (id.startsWith("year-")) {
-      const year = Number(id.replace("year-", ""));
-      setAppliedFilters((current) => ({
-        ...current,
-        years: current.years.filter((y) => y !== year),
-      }));
-      return;
-    }
+    setAppliedFilters((current) => ({
+      ...current,
+      ...(id === "year" && { years: [] }),
+      ...(id === "status" && { statuses: [...STATUSES] }),
+      ...(id === "member" && { members: [] }),
+    }));
+  }
 
-    const status = id.replace("status-", "") as TreeStatus;
-    setAppliedFilters((current) => {
-      const remaining = current.statuses.filter((s) => s !== status);
-      return {
-        ...current,
-        statuses: remaining.length === 0 ? [...STATUSES] : remaining,
-      };
-    });
+  const isFiltering =
+    query.trim() !== "" || countActiveFilters(appliedFilters) > 0;
+
+  function clearFilters() {
+    setQuery("");
+    setAppliedFilters(DEFAULT_FILTERS);
   }
 
   const markers =
     appliedFilters.statuses.length === 0
       ? []
-      : (markersQuery.data ?? []).filter((marker) =>
-          matchesSearch(marker, query),
+      : (markersQuery.data ?? []).filter(
+          (marker) =>
+            matchesSearch(marker, query) &&
+            matchesMembers(marker, appliedFilters.members),
         );
   const selectedMarker = findSelectedMarker(markers, record);
 
@@ -172,12 +197,13 @@ function Home() {
         sheet={sheet}
         onSheetChange={handleSheetChange}
         memberNames={memberNames}
+        onClearFilters={isFiltering ? clearFilters : undefined}
       />
 
       <div className="absolute top-4 right-4 left-17 z-50">
         <SearchBar
           query={query}
-          activeFilterCount={activeFilters.length}
+          activeFilterCount={countActiveFilters(appliedFilters)}
           activeFilters={activeFilters}
           onQueryChange={setQuery}
           onFilterClick={() => setIsFilterOpen(true)}

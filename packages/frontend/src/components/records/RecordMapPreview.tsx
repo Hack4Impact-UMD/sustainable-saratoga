@@ -4,7 +4,7 @@ import { Maximize2 } from "lucide-react";
 import { MapView } from "@frontend/components/map/MapView.tsx";
 import {
   recordToMarker,
-  renderRecordMarker,
+  renderPreviewMarker,
 } from "@frontend/components/records/recordMarkers.tsx";
 
 /** Small, non-interactive map inside Location; the icon opens the full map. */
@@ -15,7 +15,7 @@ export function RecordMapPreview({ record }: { record: TreeRecord }) {
         markers={[recordToMarker(record)]}
         selectedId={record.id}
         onMarkerSelect={() => {}}
-        renderMarker={renderRecordMarker}
+        renderMarker={renderPreviewMarker}
         defaultCenter={{ lat: record.lat, lng: record.lng }}
         defaultZoom={17}
         interactive={false}

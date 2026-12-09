@@ -50,15 +50,18 @@ export function TextArea({
   invalid,
   describedBy,
   rows = 3,
+  placeholder,
 }: ControlProps & {
   value: string;
   onChange: (value: string) => void;
   rows?: number;
+  placeholder?: string;
 }) {
   return (
     <textarea
       id={id}
       rows={rows}
+      placeholder={placeholder}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-invalid={invalid || undefined}

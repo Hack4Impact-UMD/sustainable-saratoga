@@ -9,11 +9,13 @@ import {
   useBlocker,
   useNavigate,
 } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { RecordForm } from "@frontend/components/records/form/RecordForm.tsx";
 import type { MemberOption } from "@frontend/components/records/form/RecordFormPickers.tsx";
 import {
+  contactErrors,
   emptyRecordFormValues,
+  focusFirstError,
   parseFormAddress,
   toCreateInput,
 } from "@frontend/components/records/form/recordFormValues.ts";
@@ -64,6 +66,8 @@ function NewRecord({ members }: { members: MemberOption[] }) {
     [uid],
   );
   const form = useRecordForm(initial);
+  const [checkContacts, setCheckContacts] = useState(false);
+  const errors = checkContacts ? contactErrors(initial, form.values) : {};
   const { address, pin } = form.values;
   const parsedAddress = parseFormAddress(address);
   const filled = form.changedCount;
@@ -80,11 +84,16 @@ function NewRecord({ members }: { members: MemberOption[] }) {
           queryClient.invalidateQueries(trpc.records.pathFilter()),
           queryClient.invalidateQueries(trpc.map.pathFilter()),
         ]);
-        notify("success", "Record created", {
-          label: "View on map",
-          onClick: () =>
-            void navigate({ to: "/", search: { record: record.id } }),
-        });
+        notify(
+          "success",
+          "Record created",
+          {
+            label: "View on map",
+            onClick: () =>
+              void navigate({ to: "/", search: { record: record.id } }),
+          },
+          "Synced",
+        );
         await navigate({
           to: "/records/$recordId",
           params: { recordId: record.id },
@@ -118,9 +127,19 @@ function NewRecord({ members }: { members: MemberOption[] }) {
         </h1>
         <Button
           type="button"
-          disabled={!parsedAddress.address || !pin || create.isPending}
+          disabled={
+            !parsedAddress.address ||
+            !pin ||
+            create.isPending ||
+            form.isProcessingPhotos
+          }
           aria-label={create.isPending ? "Creating…" : undefined}
           onClick={() => {
+            if (Object.keys(contactErrors(initial, form.values)).length > 0) {
+              setCheckContacts(true);
+              focusFirstError();
+              return;
+            }
             if (pin) create.mutate(toCreateInput(form.values, pin));
           }}
           className={`h-10 min-w-20 justify-self-end rounded-pill px-4 disabled:opacity-100 ${create.isPending ? "" : "disabled:bg-divider disabled:text-body-muted"}`}
@@ -133,6 +152,7 @@ function NewRecord({ members }: { members: MemberOption[] }) {
         <RecordForm
           form={form}
           members={members}
+          errors={errors}
           isNew
           mapSlot={
             <RecordLocation

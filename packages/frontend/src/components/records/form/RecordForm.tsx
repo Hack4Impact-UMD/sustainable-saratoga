@@ -60,6 +60,8 @@ interface RecordFormProps {
    * it has its own address input.
    */
   mapSlot?: ReactNode;
+  /** The map slot is showing an error, so Location must stay open. */
+  locationError?: boolean;
   /** Active members for the responsible member picker. */
   members?: readonly MemberOption[];
   /** Statuses this record may take (its origin's pipeline). */
@@ -74,6 +76,7 @@ export function RecordForm({
   record,
   errors = {},
   mapSlot,
+  locationError = false,
   members = [],
   statuses,
   isNew = false,
@@ -149,7 +152,7 @@ export function RecordForm({
         </RecordSection>
       )}
 
-      <RecordSection title="Location">
+      <RecordSection title="Location" forceOpen={locationError}>
         <div className={stack}>
           {mapSlot ?? (
             <FormField label="Address" info={g.address} error={errors.address}>
@@ -175,6 +178,7 @@ export function RecordForm({
                 id={id}
                 invalid={invalid}
                 describedBy={describedBy}
+                placeholder="e.g. Tree lawn, right of the front walk"
                 value={values.locationDescription}
                 onChange={(v) => setField("locationDescription", v)}
               />
@@ -200,7 +204,11 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Contacts">
+      <RecordSection
+        title="Contacts"
+        defaultOpen={!isNew}
+        forceOpen={Boolean(errors.email || errors.phone)}
+      >
         <div className={stack}>
           <FormField
             label="Tree host name"
@@ -264,7 +272,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Site assessment">
+      <RecordSection title="Site assessment" defaultOpen={!isNew}>
         <div className={stack}>
           <FormField
             label="Tree lawn / right-of-way space"
@@ -365,7 +373,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Planting preparation">
+      <RecordSection title="Planting preparation" defaultOpen={!isNew}>
         <div className={stack}>
           {plantingChecks.map(([key, label, info]) => (
             <FormField
@@ -392,7 +400,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Tree details">
+      <RecordSection title="Tree details" defaultOpen={!isNew}>
         <div className={stack}>
           <FormField label="Species" info={g.species} error={errors.species}>
             {({ id, invalid, describedBy }) => (
@@ -432,14 +440,15 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title={photoTitle}>
+      <RecordSection title={photoTitle} keepMounted defaultOpen={!isNew}>
         <RecordFormPhotos
           photos={values.photos}
           onChange={(photos) => setField("photos", photos)}
+          onProcessingChange={form.setIsProcessingPhotos}
         />
       </RecordSection>
 
-      <RecordSection title="Event & planting details">
+      <RecordSection title="Event & planting details" defaultOpen={!isNew}>
         <div className={stack}>
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Event" info={g.event} error={errors.event}>
@@ -523,7 +532,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      {record && <RecordInformation record={record} />}
+      {(record || isNew) && <RecordInformation record={record} />}
     </div>
   );
 }

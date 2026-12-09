@@ -25,10 +25,10 @@ import {
   SelectValue,
 } from "@frontend/components/ui/select.tsx";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@frontend/components/ui/tooltip.tsx";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@frontend/components/ui/popover.tsx";
 
 type EmailIssue =
   | "invalid-format"
@@ -114,7 +114,7 @@ function getEmailIssueCopy(issue: EmailIssue, email: string, detail?: string) {
     case "invalid-format":
       return {
         title: "Not a valid email address",
-        description: `Check "${email}" for typos. It should look like name@example.org.`,
+        description: `Check “${email}” for typos. It should look like name@example.org.`,
       };
     case "already-member":
       return {
@@ -186,7 +186,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
   }
 
   function commitEmailText(value: string) {
-    addEmails(value.split(/[,\s]+/).filter(Boolean));
+    addEmails(value.split(/[,;\s]+/).filter(Boolean));
     setEmailDraft("");
   }
 
@@ -276,7 +276,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
         </DialogTrigger>
         <DialogContent
           showCloseButton={false}
-          className="min-w-0 w-[calc(100%-2rem)] max-w-[432px] gap-6 rounded-lg border-0 bg-surface p-7 shadow-2 sm:p-7"
+          className="max-h-[calc(100dvh-2rem)] min-w-0 w-[calc(100%-2rem)] max-w-[432px] gap-6 overflow-y-auto rounded-lg border-0 bg-surface p-7 shadow-2 sm:p-7"
         >
           <DialogHeader className="flex-row items-center justify-between gap-4">
             <DialogTitle className="type-h2">Invite members</DialogTitle>
@@ -305,7 +305,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                 Email addresses
               </Label>
               <div
-                className={`flex w-full min-w-0 max-h-[180px] min-h-16 flex-wrap items-center gap-2 overflow-y-auto overscroll-contain rounded-input border border-line-strong px-3 py-2 focus-within:border-focus focus-within:ring-3 focus-within:ring-ring/50 ${
+                className={`flex w-full min-w-0 min-h-16 flex-wrap items-center gap-2 rounded-input border border-line-strong px-3 py-2 focus-within:border-focus focus-within:ring-3 focus-within:ring-ring/50 ${
                   isSending ? "bg-disabled-fill" : "bg-surface"
                 }`}
               >
@@ -335,8 +335,9 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                       }`}
                     >
                       {issueCopy ? (
-                        <Tooltip>
-                          <TooltipTrigger
+                        <Popover>
+                          <PopoverTrigger
+                            openOnHover
                             delay={0}
                             render={
                               <button
@@ -357,8 +358,8 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                               aria-hidden="true"
                             />
                             <span className="break-all">{address}</span>
-                          </TooltipTrigger>
-                          <TooltipContent
+                          </PopoverTrigger>
+                          <PopoverContent
                             id={`${tooltipId}-popup`}
                             role="tooltip"
                             side="bottom"
@@ -371,11 +372,11 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                             <span className="type-body block min-w-0 max-w-full break-words text-on-primary">
                               {issueCopy.description}
                             </span>
-                          </TooltipContent>
+                          </PopoverContent>
                           <span id={tooltipId} className="sr-only">
                             {issueCopy.title}. {issueCopy.description}
                           </span>
-                        </Tooltip>
+                        </Popover>
                       ) : (
                         <span className="break-all">{address}</span>
                       )}
@@ -414,6 +415,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                     if (
                       event.key === "Enter" ||
                       event.key === "," ||
+                      event.key === ";" ||
                       event.key === " "
                     ) {
                       event.preventDefault();

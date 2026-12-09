@@ -17,6 +17,15 @@ export function recordToMarker(record: TreeRecord): MapMarker {
   };
 }
 
+/** The record preview's pin: large, with no address label (V1). */
+export function renderPreviewMarker(marker: MapMarker, selected: boolean) {
+  return selected ? (
+    <StatusPin status={marker.status} width={36} selected />
+  ) : (
+    renderRecordMarker(marker, selected)
+  );
+}
+
 /** Selected pin is large with its address above it; the rest are inert. */
 export function renderRecordMarker(marker: MapMarker, selected: boolean) {
   if (!selected) {

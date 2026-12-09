@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { SignUpForm } from "@frontend/components/auth/SignUpForm.tsx";
@@ -13,9 +14,15 @@ function InvitePage() {
   const navigate = useNavigate();
 
   const inviteQuery = useQuery(trpc.invites.check.queryOptions({ token }));
+  const [createdName, setCreatedName] = useState<string>();
+  const [accountExists, setAccountExists] = useState(false);
 
   function goToLogin() {
     void navigate({ to: "/login" });
+  }
+
+  function goToForgotPassword() {
+    void navigate({ to: "/login/forgot-password" });
   }
 
   if (inviteQuery.isPending) {
@@ -26,7 +33,7 @@ function InvitePage() {
     return (
       <div className="min-h-screen w-full pt-[60px] pb-[34px] px-4 md:px-8 max-w-7xl mx-auto text-heading">
         <div className="grid grid-cols-4 md:grid-cols-12 gap-4 md:gap-6">
-          <div className="col-span-4 md:col-start-4 md:col-span-6 flex flex-col gap-4 rounded-md bg-page p-4">
+          <div className="col-span-4 md:col-start-4 md:col-span-6 flex flex-col gap-4 rounded-md bg-page py-4">
             <h1 className="type-h1 text-center">
               Couldn&apos;t check your invitation
             </h1>
@@ -45,6 +52,28 @@ function InvitePage() {
 
   const invite = inviteQuery.data;
 
+  if (createdName !== undefined) {
+    return (
+      <SignUpResult
+        state="success"
+        email={invite.email}
+        name={createdName}
+        onAction={() => void navigate({ to: "/" })}
+      />
+    );
+  }
+
+  if (accountExists || invite.status === "used") {
+    return (
+      <SignUpResult
+        state="account-exists"
+        email={invite.email}
+        onAction={goToLogin}
+        onForgotPassword={goToForgotPassword}
+      />
+    );
+  }
+
   if (invite.status !== "valid") {
     return (
       <SignUpResult
@@ -59,8 +88,8 @@ function InvitePage() {
     <SignUpForm
       email={invite.email}
       token={token}
-      onSuccess={() => void navigate({ to: "/" })}
-      onAccountExists={goToLogin}
+      onSuccess={setCreatedName}
+      onAccountExists={() => setAccountExists(true)}
     />
   );
 }

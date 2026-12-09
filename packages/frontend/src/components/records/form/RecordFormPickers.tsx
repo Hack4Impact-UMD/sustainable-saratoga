@@ -146,6 +146,48 @@ const roleLabels: Record<MemberOption["role"], string> = {
 };
 
 /** `value` is the member's UID; null means Unassigned. */
+function MemberAvatar({
+  option,
+  small = false,
+}: {
+  option: { name: string; value: string | null; isYou: boolean };
+  small?: boolean;
+}) {
+  const size = small ? "size-6" : "size-8";
+  if (option.value === null) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`grid ${size} shrink-0 place-items-center rounded-full border border-line bg-surface text-icon-primary`}
+      >
+        <UserRound className="size-4" />
+      </span>
+    );
+  }
+  if (option.isYou) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`grid ${size} shrink-0 place-items-center rounded-full bg-[#C7CCC6]`}
+      >
+        <UserRound
+          className={small ? "size-5" : "size-7"}
+          fill="#EEF0EC"
+          stroke="none"
+        />
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid ${size} shrink-0 place-items-center rounded-full bg-secondary font-bold text-on-primary ${small ? "text-[10px]" : "text-[12px]"}`}
+    >
+      {memberInitials(option.name)}
+    </span>
+  );
+}
+
 export function MemberPicker({
   id,
   value,
@@ -184,6 +226,7 @@ export function MemberPicker({
       isYou: member.uid === user?.uid,
     })),
   ];
+  const selectedOption = options.find((option) => option.value === value);
   const filteredOptions = options.filter((option) =>
     `${option.name} ${option.role ?? ""}${option.isYou ? " (you)" : ""}`
       .toLowerCase()
@@ -219,7 +262,13 @@ export function MemberPicker({
           />
         }
       >
-        {selectedName}
+        <span className="flex min-w-0 items-center gap-2">
+          {selectedOption && <MemberAvatar option={selectedOption} small />}
+          <span className="truncate">{selectedName}</span>
+          {selectedOption?.isYou && (
+            <span className="shrink-0 text-body-muted">(you)</span>
+          )}
+        </span>
         <ChevronDown
           aria-hidden="true"
           className={`size-5 text-icon-primary transition-transform ${open ? "rotate-180" : ""}`}
@@ -267,32 +316,7 @@ export function MemberPicker({
                   <span
                     className={`flex h-13 w-full items-center gap-3 px-2 text-left type-body text-heading hover:bg-hover peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:bg-selected peer-checked:font-bold peer-checked:text-primary ${separator}`}
                   >
-                    {option.value === null ? (
-                      <span
-                        aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center rounded-full bg-surface border border-line text-icon-primary"
-                      >
-                        <UserRound className="size-4" />
-                      </span>
-                    ) : option.isYou ? (
-                      <span
-                        aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center rounded-full bg-[#C7CCC6]"
-                      >
-                        <UserRound
-                          className="size-7"
-                          fill="#EEF0EC"
-                          stroke="none"
-                        />
-                      </span>
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary font-bold text-[12px] text-on-primary"
-                      >
-                        {memberInitials(option.name)}
-                      </span>
-                    )}
+                    <MemberAvatar option={option} />
                     <span className="min-w-0 flex-1">
                       <span
                         className={`block truncate type-error ${isSelected ? "text-primary-pressed font-semibold" : "text-heading"}`}

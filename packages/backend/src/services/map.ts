@@ -1,19 +1,70 @@
+import { type } from "arktype";
 import type { Firestore } from "firebase-admin/firestore";
-import { treeDocument } from "@repo/common";
+import { treeStatus } from "@repo/common";
 import type { MapMarker, MapMarkersInput } from "@repo/common";
+
+// Tree documents also hold their photos (up to 800 KB each), which the map
+// never shows, so read only the fields a marker needs.
+const markerFields = [
+  "addressKey",
+  "address",
+  "lat",
+  "lng",
+  "treeNumber",
+  "status",
+  "responsibleMemberUid",
+  "species",
+  "eventPlantingDetails.year",
+  "eventPlantingDetails.yearPlanted",
+  "recordInformation.createdAt",
+];
+
+const markerSource = type({
+  addressKey: "string",
+  address: "string >= 1",
+  lat: "-90 <= number <= 90",
+  lng: "-180 <= number <= 180",
+  treeNumber: "number.integer >= 1",
+  status: treeStatus,
+  "responsibleMemberUid?": "string | null",
+  "species?": "string | null",
+  "eventPlantingDetails?": {
+    "year?": "number.integer | null",
+    "yearPlanted?": "number.integer | null",
+  },
+  recordInformation: { createdAt: "string.date.iso" },
+});
+type MarkerSource = typeof markerSource.infer & { id: string };
 
 export async function listMapMarkers(
   db: Firestore,
   filters: MapMarkersInput,
 ): Promise<MapMarker[]> {
-  const snapshot = await db.collection("trees").get();
-  const docs = snapshot.docs.map((doc) => treeDocument.assert(doc.data()));
+  const snapshot = await db
+    .collection("trees")
+    .select(...markerFields)
+    .get();
+  // One malformed document (for example, from an import) must not empty the
+  // whole map: skip it and log why, so it can be fixed by hand.
+  const docs: MarkerSource[] = [];
+  for (const doc of snapshot.docs) {
+    const parsed = markerSource(doc.data());
+    if (parsed instanceof type.errors) {
+      console.error(`Skipping invalid tree ${doc.id}: ${parsed.summary}`);
+      continue;
+    }
+    docs.push({ ...parsed, id: doc.id });
+  }
 
   // Count trees per address key from the snapshot itself — avoids a separate
-  // treeAddresses read and guarantees treeCount >= 1 for every listed tree.
+  // treeAddresses read. Skipped trees still count, so a valid tree sharing
+  // their address keeps its "Tree #" label.
   const countMap = new Map<string, number>();
-  for (const doc of docs) {
-    countMap.set(doc.addressKey, (countMap.get(doc.addressKey) ?? 0) + 1);
+  for (const doc of snapshot.docs) {
+    const addressKey: unknown = doc.data()["addressKey"];
+    if (typeof addressKey === "string") {
+      countMap.set(addressKey, (countMap.get(addressKey) ?? 0) + 1);
+    }
   }
 
   const markers: MapMarker[] = docs.map((record) => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
+  Circle,
   CircleAlert,
   CircleCheck,
   ClockAlert,
@@ -8,6 +9,7 @@ import {
   EyeOff,
   KeyRound,
 } from "lucide-react";
+import { signUpPasswordRequirements } from "@repo/common";
 import { confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
 import icon from "@frontend/assets/Leaf logo.svg";
 import { auth } from "@frontend/lib/firebase.ts";
@@ -16,11 +18,9 @@ type ResetState =
   | "checking"
   | "form"
   | "expired"
-  | "used"
+  | "invalid"
   | "error"
   | "success";
-
-const PASSWORD_MIN_LENGTH = 12;
 
 /**
  * Props for the password-reset form and its navigation actions.
@@ -39,11 +39,13 @@ export interface ResetPasswordFormProps {
  */
 export function ResetPasswordForm({
   oobCode,
-  email,
+  email: linkEmail,
   onSuccess,
   onSendNewLink,
   onBackToSignIn,
 }: ResetPasswordFormProps) {
+  const [verifiedEmail, setVerifiedEmail] = useState<string>();
+  const email = linkEmail ?? verifiedEmail;
   const [state, setState] = useState<ResetState>("checking");
   const [verificationAttempt, setVerificationAttempt] = useState(0);
   const [password, setPassword] = useState("");
@@ -61,19 +63,21 @@ export function ResetPasswordForm({
     /** Checks whether Firebase still accepts the reset link. */
     async function checkResetCode() {
       if (!oobCode) {
-        setState("expired");
+        setState("invalid");
         return;
       }
 
       try {
-        await verifyPasswordResetCode(auth, oobCode);
-        if (isCurrent) setState("form");
+        const codeEmail = await verifyPasswordResetCode(auth, oobCode);
+        if (!isCurrent) return;
+        setVerifiedEmail(codeEmail);
+        setState("form");
       } catch (error) {
         if (!isCurrent) return;
 
         const code = getFirebaseErrorCode(error);
         if (code === "auth/expired-action-code") setState("expired");
-        else if (code === "auth/invalid-action-code") setState("used");
+        else if (code === "auth/invalid-action-code") setState("invalid");
         else setState("error");
       }
     }
@@ -89,9 +93,9 @@ export function ResetPasswordForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const nextPasswordError = getPasswordError(password, email);
+    const nextPasswordError = getPasswordError(password);
     const nextConfirmationError =
-      confirmation === password ? undefined : "Passwords don't match yet.";
+      confirmation === password ? undefined : "Passwords don’t match yet.";
     setPasswordError(nextPasswordError);
     setConfirmationError(nextConfirmationError);
 
@@ -105,12 +109,12 @@ export function ResetPasswordForm({
     } catch (error) {
       const code = getFirebaseErrorCode(error);
       if (code === "auth/expired-action-code") setState("expired");
-      else if (code === "auth/invalid-action-code") setState("used");
+      else if (code === "auth/invalid-action-code") setState("invalid");
       else
         setPasswordError(
           code === "auth/weak-password"
             ? "Choose a stronger password."
-            : "We couldn't save your password. Please try again.",
+            : "We couldn’t save your password. Please try again.",
         );
     } finally {
       setIsSaving(false);
@@ -124,7 +128,7 @@ export function ResetPasswordForm({
   if (state === "error") {
     return (
       <ResetPageShell>
-        <h1 className="type-h1">We couldn&apos;t check this link</h1>
+        <h1 className="type-h1">We couldn’t check this link</h1>
         <p className="type-body-sm mt-4" role="alert">
           Please try again to continue resetting your password.
         </p>
@@ -185,7 +189,7 @@ export function ResetPasswordForm({
               <p className="type-body-strong text-warning">
                 Reset links work for 1 hour
               </p>
-              <p className="type-body-sm mt-1 text-warning">
+              <p className="type-body-sm mt-1 text-body">
                 Send a new one{email ? " to " : ""}
                 {email ? <strong>{email}</strong> : null} to continue.
               </p>
@@ -201,10 +205,10 @@ export function ResetPasswordForm({
     );
   }
 
-  if (state === "used") {
+  if (state === "invalid") {
     return (
       <ResetPageShell>
-        <h1 className="type-h1">This link was already used</h1>
+        <h1 className="type-h1">This link doesn’t work</h1>
         <div className="mt-4 rounded-md border border-line-info bg-info-tint p-3 text-info">
           <div className="flex items-start gap-3">
             <KeyRound
@@ -216,9 +220,9 @@ export function ResetPasswordForm({
               <p className="type-body-strong text-info">
                 Each reset link works once
               </p>
-              <p className="type-body-sm mt-1 text-info">
-                If you didn&apos;t finish resetting your password, send a new
-                link.
+              <p className="type-body-sm mt-1 text-body">
+                It may have been used already or copied incompletely. Send a new
+                link to continue.
               </p>
             </div>
           </div>
@@ -252,23 +256,6 @@ export function ResetPasswordForm({
           }}
           onToggleVisibility={() => setShowPassword((visible) => !visible)}
         />
-        <div className="rounded-md bg-pressed p-3">
-          <p className="type-body-strong">Your password needs</p>
-          <p className="type-body-sm mt-1">
-            {password.length >= PASSWORD_MIN_LENGTH ? "✓" : "○"} At least{" "}
-            {PASSWORD_MIN_LENGTH} characters
-          </p>
-          <p className="type-body-sm">
-            {!email || !password.toLowerCase().includes(email.toLowerCase())
-              ? "✓"
-              : "○"}{" "}
-            Not your email address
-          </p>
-          <p className="type-body-sm">
-            {password && password === confirmation ? "✓" : "○"} Both password
-            fields match
-          </p>
-        </div>
         <PasswordField
           id="confirm-password"
           label="Confirm new password"
@@ -281,6 +268,39 @@ export function ResetPasswordForm({
           }}
           onToggleVisibility={() => setShowConfirmation((visible) => !visible)}
         />
+        <div className="rounded-md bg-pressed p-3 text-left">
+          <p className="type-body-strong">Your password needs</p>
+          <ul className="mt-2 space-y-1">
+            {[
+              ...signUpPasswordRequirements.map(({ label, test }) => ({
+                label,
+                met: test(password),
+              })),
+              {
+                label: "Both password fields match",
+                met: password !== "" && password === confirmation,
+              },
+            ].map(({ label, met }) => (
+              <li
+                key={label}
+                className={`flex items-center gap-2 ${
+                  met ? "type-body-strong text-success" : "type-body-sm"
+                }`}
+              >
+                {met ? (
+                  <CircleCheck className="size-5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Circle
+                    className="size-5 shrink-0 text-body-muted"
+                    aria-hidden="true"
+                  />
+                )}
+                {label}
+                <span className="sr-only">{met ? " (done)" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <button
           className="type-btn-primary h-control w-full rounded-pill bg-primary px-4 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-disabled-fill"
           type="submit"
@@ -398,19 +418,10 @@ function ResetActions({
 }
 
 /** Returns the password validation message, if the new password is invalid. */
-function getPasswordError(
-  password: string,
-  email?: string,
-): string | undefined {
-  if (password.length < PASSWORD_MIN_LENGTH) {
-    return `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
-  }
-
-  if (email && password.toLowerCase().includes(email.toLowerCase())) {
-    return "Your password cannot contain your email address.";
-  }
-
-  return undefined;
+function getPasswordError(password: string): string | undefined {
+  return signUpPasswordRequirements.every(({ test }) => test(password))
+    ? undefined
+    : "Use at least 8 characters, with a letter and a number.";
 }
 
 /** Safely extracts Firebase's error code from an unknown thrown value. */

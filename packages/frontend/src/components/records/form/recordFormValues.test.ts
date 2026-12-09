@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseFormAddress } from "@frontend/components/records/form/recordFormValues.ts";
+import {
+  contactErrors,
+  emptyRecordFormValues,
+  parseFormAddress,
+} from "@frontend/components/records/form/recordFormValues.ts";
 
 describe("parseFormAddress", () => {
   it("keeps commas inside the street", () => {
@@ -31,5 +35,40 @@ describe("parseFormAddress", () => {
       city: "Ballston Spa",
       state: "NY",
     });
+  });
+});
+
+describe("contactErrors", () => {
+  const typed = (email: string, phone: string) => ({
+    ...emptyRecordFormValues,
+    email,
+    phone,
+  });
+
+  it("accepts blank and well-formed contacts", () => {
+    expect(contactErrors(emptyRecordFormValues, typed("", ""))).toEqual({});
+    expect(
+      contactErrors(
+        emptyRecordFormValues,
+        typed("host@example.org", "(518) 555-0123"),
+      ),
+    ).toEqual({});
+  });
+
+  it("flags a malformed email and phone", () => {
+    expect(
+      contactErrors(emptyRecordFormValues, typed("not-an-email", "abc")),
+    ).toEqual({
+      email: "Enter a full email address, like name@example.org.",
+      phone: "Enter a phone number with area code, like 518-555-0123.",
+    });
+    expect(
+      contactErrors(emptyRecordFormValues, typed("", "555-0123")),
+    ).toHaveProperty("phone");
+  });
+
+  it("leaves unchanged imported values alone", () => {
+    const imported = typed("see notes", "call office");
+    expect(contactErrors(imported, imported)).toEqual({});
   });
 });

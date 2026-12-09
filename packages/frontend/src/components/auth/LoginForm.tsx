@@ -1,16 +1,37 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { CircleAlert, CloudAlert, Eye, EyeOff, Info } from "lucide-react";
+import {
+  CircleAlert,
+  CloudAlert,
+  Eye,
+  EyeOff,
+  Info,
+  WifiOff,
+} from "lucide-react";
 import icon from "@frontend/assets/Leaf logo.svg";
 import {
   authErrorMessage,
   emailFieldError,
+  isWrongCredentials,
   passwordFieldError,
 } from "@frontend/lib/authErrors.ts";
+import type { AuthErrorVariant } from "@frontend/lib/authErrors.ts";
 import { useLogin } from "@frontend/lib/useLogin.ts";
 import { useGoogleLogin } from "@frontend/lib/useGoogleAuth.ts";
 import { useAuth } from "@frontend/lib/useAuth.ts";
 import { GoogleIcon } from "@frontend/components/auth/GoogleIcon.tsx";
+
+const bannerStyles: Record<AuthErrorVariant, string> = {
+  error: "border-line-error bg-error-tint text-error",
+  warning: "border-[#E6CF9E] bg-[#FBF0D9] text-warning",
+  offline: "border-line-strong bg-pressed text-heading",
+};
+
+const bannerText: Record<AuthErrorVariant, string> = {
+  error: "text-error",
+  warning: "text-warning",
+  offline: "text-heading",
+};
 
 /**
  * Props for the sign-in form and its navigation actions.
@@ -41,6 +62,7 @@ export function LoginForm({
     googleLogin.data?.status === "signed-in";
   const { isAuthed } = useAuth();
   const didNavigate = useRef(false);
+  const passwordInput = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -88,7 +110,16 @@ export function LoginForm({
     if (nextEmailError || nextPasswordError) return;
 
     googleLogin.reset();
-    login.mutate({ email: email.trim(), password });
+    login.mutate(
+      { email: email.trim(), password },
+      {
+        onError: (error) => {
+          if (!isWrongCredentials(error)) return;
+          setPassword("");
+          passwordInput.current?.focus();
+        },
+      },
+    );
   }
 
   return (
@@ -121,19 +152,21 @@ export function LoginForm({
           </div>
         ) : null}
 
-        {/* Firebase failures are mapped to the design's warning or error banner. */}
+        {/* Firebase failures are mapped to the design’s warning or error banner. */}
         {signInError ? (
           <div
-            className={`mb-4 rounded-md border p-3 ${
-              signInError.variant === "warning"
-                ? "border-[#E6CF9E] bg-[#FBF0D9] text-warning"
-                : "border-line-error bg-error-tint text-error"
-            }`}
+            className={`mb-4 rounded-md border p-3 ${bannerStyles[signInError.variant]}`}
             role="alert"
           >
             <div className="flex items-start gap-3">
               {signInError.variant === "warning" ? (
                 <CloudAlert
+                  className="mt-0.5 shrink-0"
+                  size={20}
+                  aria-hidden="true"
+                />
+              ) : signInError.variant === "offline" ? (
+                <WifiOff
                   className="mt-0.5 shrink-0"
                   size={20}
                   aria-hidden="true"
@@ -148,21 +181,17 @@ export function LoginForm({
               <div className="text-left">
                 {signInError.title ? (
                   <p
-                    className={`type-body-strong ${
-                      signInError.variant === "warning"
-                        ? "text-warning"
-                        : "text-error"
-                    }`}
+                    className={`type-body-strong ${bannerText[signInError.variant]}`}
                   >
                     {signInError.title}
                   </p>
                 ) : null}
                 <p
-                  className={`type-body-sm ${
-                    signInError.variant === "warning"
-                      ? "text-warning"
-                      : "text-error"
-                  }`}
+                  className={
+                    signInError.title
+                      ? "type-body-sm text-body"
+                      : `type-body-strong ${bannerText[signInError.variant]}`
+                  }
                 >
                   {signInError.message}
                 </p>
@@ -218,6 +247,7 @@ export function LoginForm({
                     ? "border-(length:--border-width-error) border-error"
                     : "border-line-strong"
                 }`}
+                ref={passwordInput}
                 id="login-password"
                 name="password"
                 type={showPassword ? "text" : "password"}
@@ -278,7 +308,7 @@ export function LoginForm({
           </div>
 
           <button
-            className="flex h-12 w-full items-center justify-center gap-(--space-2) rounded-(--radius-pill) border border-solid border-(--color-primary) bg-(--bg-surface) px-4 py-0 text-primary hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="type-btn-secondary flex h-12 w-full items-center justify-center gap-(--space-2) rounded-(--radius-pill) border border-solid border-(--color-primary) bg-(--bg-surface) px-4 py-0 text-primary hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
             type="button"
             onClick={handleGoogleSignIn}
             disabled={isSigningIn}

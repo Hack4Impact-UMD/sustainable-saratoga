@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { AlertCircle, UserMinus } from "lucide-react";
+import { AlertCircle, UserX } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@frontend/components/ui/button.tsx";
 
@@ -46,12 +46,12 @@ export function RemoveAccessDialog({
           render={<div role="alertdialog" />}
           className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-md bg-surface p-4 shadow-2 outline-none"
         >
-          <Dialog.Title className="type-h3 text-heading">
-            Remove {name}&apos;s access?
+          <Dialog.Title className="type-h3 font-display text-heading">
+            Remove {name}’s access?
           </Dialog.Title>
           <Dialog.Description className="type-body mt-2 text-body">
-            They won&apos;t be able to sign in to Tree Tracker. Their tree
-            records, edits and photos stay and remain credited to them.
+            They won’t be able to sign in to Tree Tracker. Their tree records,
+            edits and photos stay and remain credited to them.
           </Dialog.Description>
           {error && (
             <p role="alert" className="mt-3 flex items-start gap-2 text-error">
@@ -74,7 +74,7 @@ export function RemoveAccessDialog({
                 onConfirm();
               }}
             >
-              <UserMinus aria-hidden="true" className="size-4" />
+              <UserX aria-hidden="true" className="size-4" />
               {pending ? "Removing…" : "Remove access"}
             </Button>
             <Button
@@ -97,11 +97,11 @@ export function RemoveAccessDialog({
 }
 
 function removeErrorCopy(error: RemoveDialogError) {
-  if (error === "offline") return "You're offline. Nothing was changed.";
+  if (error === "offline") return "You’re offline. Nothing was changed.";
   if (error === "unknown")
-    return "Couldn't confirm the result. Check the refreshed list.";
+    return "Couldn’t confirm the result. Check the refreshed list.";
   if (error === "queued") {
     return "Saved offline. It will be sent when the device is back online.";
   }
-  return "Couldn't finish removing access. Try again.";
+  return "Couldn’t finish removing access. Try again.";
 }

@@ -221,6 +221,9 @@ describe("PeoplePage", () => {
     fireEvent.change(search, { target: { value: "leo@example.com" } });
 
     expect(screen.getByText("1", { selector: "strong" })).toBeInTheDocument();
+    expect(
+      screen.getByText("1", { selector: "strong" }).parentElement,
+    ).toHaveTextContent(/^Showing 1 result$/);
     expect(screen.getByText("Leo Brandt")).toBeInTheDocument();
     expect(screen.queryByText("New invite")).not.toBeInTheDocument();
   });
@@ -247,7 +250,7 @@ describe("PeoplePage", () => {
     queryState.error = true;
     renderPage();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The people list couldn't load.",
+      "The people list couldn’t load.",
     );
   });
 
@@ -310,7 +313,7 @@ describe("PeoplePage", () => {
     );
 
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveAccessibleName("Remove Leo Brandt's access?");
+    expect(dialog).toHaveAccessibleName("Remove Leo Brandt’s access?");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => {
@@ -354,7 +357,7 @@ describe("PeoplePage", () => {
       await screen.findByRole("button", { name: "Remove access" }),
     );
 
-    await expectToast("success", "Leo Brandt's access was removed.");
+    await expectToast("success", "Leo Brandt’s access was removed.");
     expect(screen.queryByText("Leo Brandt")).not.toBeInTheDocument();
     await waitFor(() => {
       expect(
@@ -375,7 +378,7 @@ describe("PeoplePage", () => {
     );
 
     expect(
-      await screen.findByText("Couldn't finish removing access. Try again."),
+      await screen.findByText("Couldn’t finish removing access. Try again."),
     ).toBeInTheDocument();
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(screen.getByText("Leo Brandt")).toBeInTheDocument();
@@ -393,7 +396,7 @@ describe("PeoplePage", () => {
     );
 
     expect(
-      await screen.findByText("You're offline. Nothing was changed."),
+      await screen.findByText("You’re offline. Nothing was changed."),
     ).toBeInTheDocument();
     expect(queryState.removeCalls).toEqual([]);
     vi.restoreAllMocks();
@@ -430,13 +433,13 @@ describe("PeoplePage", () => {
       await screen.findByRole("button", { name: "Remove access" }),
     );
 
-    await expectToast("success", "Leo Brandt's access was removed.");
+    await expectToast("success", "Leo Brandt’s access was removed.");
     await waitFor(() => {
       expect(queryState.fetches).toBeGreaterThan(1);
     });
     expect(screen.queryByText("Leo Brandt")).not.toBeInTheDocument();
     expect(
-      screen.queryByText("The people list couldn't load."),
+      screen.queryByText("The people list couldn’t load."),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
   });
@@ -455,7 +458,7 @@ describe("PeoplePage", () => {
       await screen.findByRole("button", { name: "Remove access" }),
     );
 
-    await expectToast("success", "Leo Brandt's access was removed.");
+    await expectToast("success", "Leo Brandt’s access was removed.");
     expect(search).toHaveValue("leo");
     expect(screen.getByText("No one matches “leo”")).toBeInTheDocument();
     expect(
@@ -478,7 +481,7 @@ describe("PeoplePage", () => {
     fireEvent.click(
       await screen.findByRole("menuitem", { name: "Cancel invite" }),
     );
-    await expectToast("success", "Invite canceled.");
+    await expectToast("success", "Invite canceled");
     expect(screen.queryByText("New invite")).not.toBeInTheDocument();
     expect(canceled).toEqual(["invite-new"]);
 
@@ -491,7 +494,7 @@ describe("PeoplePage", () => {
     });
     expect(queryState.notify).toHaveBeenLastCalledWith(
       "success",
-      "Invite canceled.",
+      "Invite canceled",
     );
     expect(canceled).toEqual(["invite-new", "invite-old"]);
   });
@@ -545,7 +548,7 @@ describe("PeoplePage", () => {
       await screen.findByRole("menuitem", { name: "Resend invite" }),
     );
 
-    await expectToast("error", "Couldn't resend the invite. Try again.");
+    await expectToast("error", "Couldn’t resend the invite. Try again.");
     expect(screen.getByText("Sent Sep 2 · link expired")).toBeInTheDocument();
   });
 
@@ -563,7 +566,7 @@ describe("PeoplePage", () => {
       await screen.findByRole("menuitem", { name: "Resend invite" }),
     );
 
-    await expectToast("error", "Couldn't resend the invite. Try again.");
+    await expectToast("error", "Couldn’t resend the invite. Try again.");
     expect(screen.getByText("Sent Sep 2 · link expired")).toBeInTheDocument();
     expect(screen.queryByText("Invited just now")).not.toBeInTheDocument();
   });
@@ -676,7 +679,7 @@ describe("PeoplePage", () => {
       await screen.findByRole("menuitem", { name: "Cancel invite" }),
     );
 
-    await expectToast("error", "Couldn't cancel the invite. Try again.");
+    await expectToast("error", "Couldn’t cancel the invite. Try again.");
     expect(screen.getByText("New invite")).toBeInTheDocument();
   });
 
@@ -695,7 +698,7 @@ describe("PeoplePage", () => {
       within(dialog).getByRole("button", { name: "Remove access" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Couldn't confirm the result",
+      "Couldn’t confirm the result",
     );
     await waitFor(() =>
       expect(screen.queryByText("Leo Brandt")).not.toBeInTheDocument(),

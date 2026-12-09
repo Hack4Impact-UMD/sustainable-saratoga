@@ -35,12 +35,10 @@ function InfoItem({
  * Read-only "Record information" section (E1). Same look as RecordSection,
  * plus the lock + "Automatic" label in the title bar.
  */
-export function RecordInformation({ record }: { record: TreeRecord }) {
-  const info = record.recordInformation;
-
+export function RecordInformation({ record }: { record?: TreeRecord }) {
   return (
     <Collapsible
-      defaultOpen
+      defaultOpen={record !== undefined}
       className="border-t border-divider first:border-t-0"
     >
       <h2 className="m-0">
@@ -57,19 +55,26 @@ export function RecordInformation({ record }: { record: TreeRecord }) {
         </CollapsibleTrigger>
       </h2>
       <CollapsiblePanel className="bg-surface px-4 py-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
-          <InfoItem
-            label="Last edited"
-            value={formatDate(info.lastEditedAt)}
-            note={info.lastEditedBy}
-          />
-          <InfoItem
-            label="Created"
-            value={formatDate(info.createdAt)}
-            note={info.createdBy}
-          />
-          <InfoItem label="Record ID" value={record.id} wide />
-        </dl>
+        {record ? (
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+            <InfoItem
+              label="Last edited"
+              value={formatDate(record.recordInformation.lastEditedAt)}
+              note={record.recordInformation.lastEditedBy}
+            />
+            <InfoItem
+              label="Created"
+              value={formatDate(record.recordInformation.createdAt)}
+              note={record.recordInformation.createdBy}
+            />
+            <InfoItem label="Record ID" value={record.id} wide />
+          </dl>
+        ) : (
+          <p className="type-body-sm text-body-muted">
+            The record ID, creator and dates are filled in when you create the
+            record.
+          </p>
+        )}
       </CollapsiblePanel>
     </Collapsible>
   );

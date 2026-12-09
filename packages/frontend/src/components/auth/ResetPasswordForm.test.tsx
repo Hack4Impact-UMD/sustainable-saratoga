@@ -37,9 +37,16 @@ afterEach(() => {
 });
 
 describe("reset-link verification", () => {
+  it("names the account from the reset link", async () => {
+    renderForm();
+    expect(
+      await screen.findByText("For person@example.org"),
+    ).toBeInTheDocument();
+  });
+
   it.each([
     ["auth/expired-action-code", "This link has expired"],
-    ["auth/invalid-action-code", "This link was already used"],
+    ["auth/invalid-action-code", "This link doesn’t work"],
   ])("maps %s to its link status", async (code, heading) => {
     vi.mocked(verifyPasswordResetCode).mockRejectedValueOnce({ code });
     renderForm();
@@ -90,7 +97,7 @@ describe("reset-link verification", () => {
 describe("reset submission", () => {
   it.each([
     ["auth/expired-action-code", "This link has expired"],
-    ["auth/invalid-action-code", "This link was already used"],
+    ["auth/invalid-action-code", "This link doesn’t work"],
   ])("maps %s to its link status", async (code, heading) => {
     vi.mocked(confirmPasswordReset).mockRejectedValueOnce({ code });
     renderForm();
@@ -104,7 +111,7 @@ describe("reset submission", () => {
     ["auth/weak-password", "Choose a stronger password."],
     [
       "auth/network-request-failed",
-      "We couldn't save your password. Please try again.",
+      "We couldn’t save your password. Please try again.",
     ],
   ])("keeps the form and allows resubmission for %s", async (code, message) => {
     vi.mocked(confirmPasswordReset).mockRejectedValueOnce({ code });
@@ -112,7 +119,7 @@ describe("reset submission", () => {
     await fillAndSubmit();
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.getByLabelText("New password")).toHaveValue(
-      "a-long-password",
+      "a-long-password1",
     );
     fireEvent.click(screen.getByRole("button", { name: "Save new password" }));
     expect(
@@ -124,10 +131,10 @@ describe("reset submission", () => {
 
 async function fillAndSubmit() {
   fireEvent.change(await screen.findByLabelText("New password"), {
-    target: { value: "a-long-password" },
+    target: { value: "a-long-password1" },
   });
   fireEvent.change(screen.getByLabelText("Confirm new password"), {
-    target: { value: "a-long-password" },
+    target: { value: "a-long-password1" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Save new password" }));
 }

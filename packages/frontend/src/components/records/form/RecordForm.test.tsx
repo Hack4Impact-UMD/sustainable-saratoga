@@ -172,6 +172,48 @@ describe("RecordForm", () => {
     ).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("opens Contacts when it shows an error, even after it was closed", () => {
+    const { rerender } = render(<TestRecordForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Contacts" }));
+    expect(
+      screen.queryByRole("textbox", { name: /^Email/ }),
+    ).not.toBeInTheDocument();
+
+    rerender(<TestRecordForm errors={{ email: "Enter a full email" }} />);
+
+    expect(screen.getByRole("textbox", { name: /^Email/ })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+
+  it("opens Location when the map slot shows an error", () => {
+    function WithMapSlot({ locationError }: { locationError: boolean }) {
+      const form = useRecordForm(emptyRecordFormValues);
+      return (
+        <RecordForm
+          form={form}
+          mapSlot={<p>Pin map</p>}
+          locationError={locationError}
+        />
+      );
+    }
+    const { rerender } = render(<WithMapSlot locationError={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Location" }));
+    expect(screen.queryByText("Pin map")).not.toBeInTheDocument();
+
+    rerender(<WithMapSlot locationError />);
+
+    expect(screen.getByText("Pin map")).toBeInTheDocument();
+  });
+
+  it("keeps the photo picker mounted while Photos is closed", () => {
+    render(<TestRecordForm />);
+    const input = screen.getByTestId("photo-file-input");
+    fireEvent.click(screen.getByRole("button", { name: "Photos" }));
+    expect(screen.getByTestId("photo-file-input")).toBe(input);
+  });
+
   it("preserves a preset wire conflict when the Other answer receives focus", () => {
     render(
       <TestRecordForm

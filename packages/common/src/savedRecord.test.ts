@@ -1,6 +1,8 @@
 import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 import {
+  MAX_PHOTO_BYTES_PER_RECORD,
+  MAX_RECORD_PHOTOS,
   createTreeRecordInput,
   treeAddress,
   treeDocument,
@@ -79,6 +81,32 @@ describe("saved record schemas", () => {
       createTreeRecordInput({
         ...minimalInput,
         photos: [{ ...photo, caption: "a".repeat(61) }],
+      }),
+    ).toBeInstanceOf(type.errors);
+  });
+
+  it("caps how many photos a record has and their total size", () => {
+    const photo = { src: "data:image/jpeg;base64,AAAA", takenAt: "2026-12-09" };
+    expect(
+      createTreeRecordInput({
+        ...minimalInput,
+        photos: Array.from({ length: MAX_RECORD_PHOTOS }, () => photo),
+      }),
+    ).not.toBeInstanceOf(type.errors);
+    expect(
+      createTreeRecordInput({
+        ...minimalInput,
+        photos: Array.from({ length: MAX_RECORD_PHOTOS + 1 }, () => photo),
+      }),
+    ).toBeInstanceOf(type.errors);
+    const half = { ...photo, src: "x".repeat(MAX_PHOTO_BYTES_PER_RECORD / 2) };
+    expect(
+      createTreeRecordInput({ ...minimalInput, photos: [half, half] }),
+    ).not.toBeInstanceOf(type.errors);
+    expect(
+      createTreeRecordInput({
+        ...minimalInput,
+        photos: [half, { ...half, src: `${half.src}x` }],
       }),
     ).toBeInstanceOf(type.errors);
   });

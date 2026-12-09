@@ -1,7 +1,7 @@
 import { matchesSearch } from "@frontend/lib/search.ts";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronUp, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import type { TreeStatus } from "@repo/common";
 import { cn } from "cn";
 import { Button } from "@frontend/components/ui/button.tsx";
@@ -16,6 +16,7 @@ import { trpc } from "@frontend/lib/trpc.ts";
 import {
   STATUSES,
   allStatusesSelected,
+  matchesMembers,
   toMarkerQueryInput,
 } from "@frontend/lib/filters.ts";
 import type { Filters } from "@frontend/lib/filters.ts";
@@ -77,6 +78,7 @@ function FilterSheetBody({
 }: Omit<FilterSheetProps, "open">) {
   const [draft, setDraft] = useState<Filters>(applied);
   const [statusOpen, setStatusOpen] = useState(true);
+  const [memberSearch, setMemberSearch] = useState("");
 
   // Count for the button = the same server query the map will run.
   const draftQuery = useQuery(
@@ -87,14 +89,29 @@ function FilterSheetBody({
   const availableYears = [
     ...new Set((allQuery.data ?? []).map((m) => m.seasonYear)),
   ].sort((a, b) => b - a);
+  const membersQuery = useQuery(trpc.people.activeMembers.queryOptions());
+  const memberOptions = [
+    { value: "unassigned", label: "Unassigned" },
+    ...(membersQuery.data ?? [])
+      .map(({ uid, name }) => ({ value: uid, label: name }))
+      .toSorted((a, b) => a.label.localeCompare(b.label)),
+  ];
+  const memberTerm = memberSearch.trim().toLowerCase();
+  const shownMembers = memberOptions.filter(({ value, label }) =>
+    memberTerm
+      ? label.toLowerCase().includes(memberTerm)
+      : draft.members.includes(value),
+  );
 
   const allYears = draft.years.length === 0;
   const allStatuses = allStatusesSelected(draft.statuses);
   const noStatuses = draft.statuses.length === 0;
-  const isDefault = allYears && allStatuses;
+  const anyone = draft.members.length === 0;
+  const isDefault = allYears && allStatuses && anyone;
 
-  const matchingRecords = (draftQuery.data ?? []).filter((marker) =>
-    matchesSearch(marker, query),
+  const matchingRecords = (draftQuery.data ?? []).filter(
+    (marker) =>
+      matchesSearch(marker, query) && matchesMembers(marker, draft.members),
   );
 
   // Undefined while the draft query loads, so the button shows "…" not 0.
@@ -119,6 +136,15 @@ function FilterSheetBody({
       statuses: d.statuses.includes(status)
         ? d.statuses.filter((s) => s !== status)
         : [...d.statuses, status],
+    }));
+  }
+
+  function toggleMember(member: string) {
+    setDraft((d) => ({
+      ...d,
+      members: d.members.includes(member)
+        ? d.members.filter((m) => m !== member)
+        : [...d.members, member],
     }));
   }
 
@@ -218,6 +244,48 @@ function FilterSheetBody({
             </div>
           )}
         </section>
+
+        <section>
+          <SectionHeader
+            title="Responsible member"
+            summary={anyone ? "Anyone" : `${draft.members.length} selected`}
+            onClear={
+              anyone
+                ? undefined
+                : () => setDraft((d) => ({ ...d, members: [] }))
+            }
+          />
+          <div className="flex flex-col gap-1 px-margin py-4">
+            <div className="relative">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-icon-primary"
+              />
+              <input
+                type="search"
+                value={memberSearch}
+                onChange={(event) => setMemberSearch(event.target.value)}
+                placeholder="Search members"
+                aria-label="Search members"
+                className="type-body h-control w-full rounded-input border border-line-strong bg-surface pr-3 pl-10 text-body outline-none placeholder:text-body-muted focus:border-(length:--border-width-focus) focus:border-primary"
+              />
+            </div>
+            {memberTerm && shownMembers.length === 0 ? (
+              <p className="type-body-sm px-1 py-2 text-body-muted">
+                No members match “{memberSearch.trim()}”.
+              </p>
+            ) : (
+              shownMembers.map(({ value, label }) => (
+                <StatusRow
+                  key={value}
+                  label={label}
+                  checked={draft.members.includes(value)}
+                  onChange={() => toggleMember(value)}
+                />
+              ))
+            )}
+          </div>
+        </section>
       </div>
 
       {/* Footer: top divider, 12/16 padding plus the phone's bottom safe area. */}
@@ -227,7 +295,12 @@ function FilterSheetBody({
           className="h-control px-6"
           disabled={isDefault}
           onClick={() =>
-            setDraft((d) => ({ ...d, years: [], statuses: [...STATUSES] }))
+            setDraft((d) => ({
+              ...d,
+              years: [],
+              statuses: [...STATUSES],
+              members: [],
+            }))
           }
         >
           Reset

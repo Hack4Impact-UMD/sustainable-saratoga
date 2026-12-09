@@ -68,16 +68,16 @@ function fillForm({
   confirmPassword = "",
   volunteerTypes = [] as string[],
 } = {}) {
-  fireEvent.change(screen.getByLabelText("First Name"), {
+  fireEvent.change(screen.getByLabelText("First name"), {
     target: { value: firstName },
   });
-  fireEvent.change(screen.getByLabelText("Last Name"), {
+  fireEvent.change(screen.getByLabelText("Last name"), {
     target: { value: lastName },
   });
-  fireEvent.change(screen.getByLabelText("Create a Password"), {
+  fireEvent.change(screen.getByLabelText("Create a password"), {
     target: { value: password },
   });
-  fireEvent.change(screen.getByLabelText("Confirm Password"), {
+  fireEvent.change(screen.getByLabelText("Confirm password"), {
     target: { value: confirmPassword },
   });
   for (const type of volunteerTypes) {
@@ -102,7 +102,7 @@ describe("SignUpForm", () => {
   it("shows shared schema errors and focuses the first invalid field", () => {
     renderSignUpForm();
 
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(
       screen
@@ -110,15 +110,31 @@ describe("SignUpForm", () => {
         .closest('[role="alert"]'),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeDisabled();
-    expect(screen.getByLabelText("First Name")).toHaveFocus();
-    expect(screen.getByLabelText("Confirm Password")).toHaveAttribute(
+    expect(screen.getByLabelText("First name")).toHaveFocus();
+    expect(screen.getByLabelText("Confirm password")).toHaveAttribute(
       "aria-invalid",
       "true",
     );
     expect(
       screen.getByRole("group", { name: "Volunteer type" }),
     ).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Enter your first name")).toBeInTheDocument();
+    expect(screen.getByText("Enter your last name")).toBeInTheDocument();
+    expect(screen.getByText("Confirm your password")).toBeInTheDocument();
+    expect(
+      screen.getByText("Choose at least one volunteer type"),
+    ).toBeInTheDocument();
     expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
+  });
+
+  it("reports a password mismatch alongside other errors", () => {
+    renderSignUpForm();
+    fillForm({ password: "password123", confirmPassword: "password321" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(screen.getByText("Enter your first name")).toBeInTheDocument();
+    expect(screen.getByText("Passwords do not match")).toBeInTheDocument();
   });
 
   it("shows the shared password error and focuses the password field", () => {
@@ -131,14 +147,14 @@ describe("SignUpForm", () => {
       volunteerTypes: ["Planter"],
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(
       screen.getByText(
         "Password must be at least 8 characters and include a letter and a number",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Create a Password")).toHaveFocus();
+    expect(screen.getByLabelText("Create a password")).toHaveFocus();
     expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
     const requirements = screen
       .getByText("Your password needs")
@@ -159,7 +175,7 @@ describe("SignUpForm", () => {
 
   it("updates password requirement indicators as the user types", () => {
     renderSignUpForm();
-    const password = screen.getByLabelText("Create a Password");
+    const password = screen.getByLabelText("Create a password");
     const requirements = screen
       .getByText("Your password needs")
       .parentElement?.querySelectorAll("li");
@@ -197,9 +213,9 @@ describe("SignUpForm", () => {
       volunteerTypes: ["Planter"],
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(screen.getByLabelText("Confirm Password")).toHaveFocus();
+    expect(screen.getByLabelText("Confirm password")).toHaveFocus();
     expect(screen.getByText("Passwords do not match")).toBeInTheDocument();
     expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
   });
@@ -215,7 +231,7 @@ describe("SignUpForm", () => {
       volunteerTypes: ["Planter", "Pruner"],
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
     expect(createUserWithEmailAndPassword).toHaveBeenCalledWith(
@@ -262,10 +278,10 @@ describe("SignUpForm", () => {
       volunteerTypes: ["Planter"],
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     const submitButton = screen.getByRole("button", {
-      name: "Creating Account...",
+      name: "Creating account...",
     });
     expect(submitButton).toBeDisabled();
 
@@ -284,11 +300,11 @@ describe("SignUpForm", () => {
       volunteerTypes: ["Pruner"],
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(
       await screen.findByText(
-        "We couldn't create your account. Please try again.",
+        "We couldn’t create your account. Please try again.",
       ),
     ).toBeInTheDocument();
     expect(onSuccess).not.toHaveBeenCalled();
@@ -309,7 +325,7 @@ describe("SignUpForm", () => {
       volunteerTypes: ["Planter"],
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() => expect(onAccountExists).toHaveBeenCalledOnce());
   });
@@ -317,6 +333,7 @@ describe("SignUpForm", () => {
   it.each([
     ["success", "You’re all set", "Open Tree Tracker"],
     ["expired", "This invitation has expired", "Back to sign in"],
+    ["invalid", "This invitation link doesn’t work", "Back to sign in"],
     ["account-exists", "Account already exists", "Sign in"],
     ["no-access", "No access yet", "Use another account"],
   ] as const)("renders the static %s result state", (state, title, action) => {

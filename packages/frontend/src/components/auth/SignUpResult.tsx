@@ -6,6 +6,7 @@ export type SignUpResultState =
   | "expired"
   | "used"
   | "canceled"
+  | "invalid"
   | "account-exists"
   | "no-access";
 
@@ -49,17 +50,25 @@ const resultContent: Record<
     icon: Clock3,
     action: "Back to sign in",
   },
+  invalid: {
+    title: "This invitation link doesn’t work",
+    message:
+      "It may have been replaced by a newer invitation. Use the link in your most recent invitation email, or ask your administrator to send a new one.",
+    tone: "warning",
+    icon: Info,
+    action: "Back to sign in",
+  },
   "account-exists": {
     title: "Account already exists",
     message:
-      "Sign in with your password or Google. If you've forgotten your password, reset it.",
+      "Sign in with your password or Google. If you’ve forgotten your password, reset it.",
     tone: "info",
     icon: Info,
     action: "Sign in",
   },
   "no-access": {
     title: "No access yet",
-    message: "isn't set up for the tree tracker. Contact your administrator.",
+    message: "isn’t set up for the tree tracker. Contact your administrator.",
     tone: "plain",
     icon: Leaf,
     action: "Use another account",
@@ -76,11 +85,15 @@ const noticeStyles = {
 export function SignUpResult({
   state,
   email,
+  name,
   onAction,
+  onForgotPassword,
 }: {
   state: SignUpResultState;
   email?: string;
+  name?: string;
   onAction: () => void;
+  onForgotPassword?: () => void;
 }) {
   const result = resultContent[state];
   const Icon = result.icon;
@@ -89,19 +102,19 @@ export function SignUpResult({
   return (
     <div className="min-h-screen w-full pt-[60px] pb-[34px] px-4 md:px-8 max-w-7xl mx-auto text-heading">
       <div className="grid grid-cols-4 md:grid-cols-12 gap-4 md:gap-6">
-        <div className="col-span-4 md:col-start-4 md:col-span-6 flex flex-col gap-4 rounded-md bg-page p-4">
+        <div className="col-span-4 md:col-start-4 md:col-span-6 flex flex-col gap-4 rounded-md bg-page py-4">
           <header>
             <img
               src={icon}
               alt="Sustainable Saratoga Logo"
-              className="w-20 h-20 mx-auto"
+              className="mx-auto h-auto w-24"
             />
             <h1 className="type-h1 text-center">{result.title}</h1>
           </header>
 
           {isPlain ? (
             <p className="type-supporting text-center">
-              {email ?? "Your account"} isn&apos;t set up for the tree tracker.
+              {email ?? "Your account"} isn’t set up for the tree tracker.
               Contact your administrator.
             </p>
           ) : (
@@ -116,7 +129,7 @@ export function SignUpResult({
                 {state === "expired" && (
                   <>
                     <h2 className="font-bold">Invitations work for 7 days</h2>
-                    <p className="type-caption">
+                    <p className="type-caption text-body">
                       Ask your administrator to send a new invitation to{" "}
                       {email ?? "your email address"}.
                     </p>
@@ -127,18 +140,22 @@ export function SignUpResult({
                     <h2 className="font-bold">
                       An account already exists for {email ?? "your email"}
                     </h2>
-                    <p className="type-caption">{result.message}</p>
+                    <p className="type-caption text-body">{result.message}</p>
                   </>
                 )}
                 {state === "used" && (
-                  <p className="type-caption">{result.message}</p>
+                  <p className="type-caption text-body">{result.message}</p>
                 )}
-                {state === "canceled" && (
-                  <p className="type-caption">{result.message}</p>
+                {(state === "canceled" || state === "invalid") && (
+                  <p className="type-caption text-body">{result.message}</p>
                 )}
                 {state === "success" && (
-                  <p className="type-caption">
-                    {email ? `You’re signed in as ${email}.` : result.message}
+                  <p className="type-caption text-body">
+                    {name && email
+                      ? `You’re signed in as ${name} (${email}).`
+                      : email
+                        ? `You’re signed in as ${email}.`
+                        : result.message}
                   </p>
                 )}
               </div>
@@ -161,6 +178,7 @@ export function SignUpResult({
             <button
               type="button"
               className="type-link type-caption text-center"
+              onClick={onForgotPassword}
             >
               Forgot password?
             </button>

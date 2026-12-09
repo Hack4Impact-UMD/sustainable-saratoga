@@ -28,8 +28,8 @@ export function NoAccessScreen({
         />
         <h1 className="type-h1">No access yet</h1>
         <p className="type-supporting mt-2">
-          <strong>{email ?? "This account"}</strong> isn&apos;t set up for the
-          tree tracker. Contact your administrator.
+          <strong>{email ?? "This account"}</strong> isn’t set up for the tree
+          tracker. Contact your administrator.
         </p>
 
         {/* Navigation is handled by the route so it can return to the login flow. */}

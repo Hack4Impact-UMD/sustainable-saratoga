@@ -344,7 +344,7 @@ it("checks an emailed link by its token hash", async () => {
     { status: "valid", email, role: "volunteer" },
   );
   await expect(anonymous.check({ token: inviteId })).resolves.toEqual({
-    status: "expired",
+    status: "invalid",
   });
 });
 
@@ -354,7 +354,7 @@ it("stops accepting the old link after a resend", async () => {
   const oldToken = lastEmailedToken();
   await invites.resend({ inviteId });
   await expect(anonymous.check({ token: oldToken })).resolves.toEqual({
-    status: "expired",
+    status: "invalid",
   });
   await expect(
     anonymous.check({ token: lastEmailedToken() }),

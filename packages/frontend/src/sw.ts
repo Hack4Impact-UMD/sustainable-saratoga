@@ -38,7 +38,13 @@ cleanupOutdatedCaches();
 // In dev the manifest is empty, so index.html is not precached and this would
 // throw on startup. Vite serves every page itself there anyway.
 if (!import.meta.env.DEV) {
-  registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html")));
+  registerRoute(
+    new NavigationRoute(createHandlerBoundToURL("index.html"), {
+      // Firebase Hosting's reserved URLs, such as the Google sign-in handler
+      // at /__/auth/handler, must reach the server instead of the app shell.
+      denylist: [/^\/__\//],
+    }),
+  );
 }
 
 registerRoute(

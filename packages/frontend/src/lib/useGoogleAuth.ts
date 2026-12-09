@@ -46,6 +46,7 @@ export type GoogleLoginResult =
  */
 export function useGoogleLogin() {
   return useMutation<GoogleLoginResult, Error>({
+    networkMode: "always",
     mutationFn: async () => {
       const credential = await signInWithGoogle();
       const { profile } = await queryClient.fetchQuery({

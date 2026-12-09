@@ -27,6 +27,9 @@ describe("filters", () => {
         statuses: ["approved"],
       }),
     ).toBe(2);
+    expect(
+      countActiveFilters({ ...DEFAULT_FILTERS, members: ["a", "b"] }),
+    ).toBe(1);
   });
 
   it("builds the server query only from active filters", () => {
@@ -44,6 +47,7 @@ describe("filters", () => {
       q: "oak",
       years: [2025, 2026],
       statuses: ["approved" as const, "planted" as const],
+      members: ["dana-ruiz", "unassigned"],
     };
     expect(parseFilters(serializeFilters(f))).toEqual(f);
   });
@@ -53,6 +57,7 @@ describe("filters", () => {
       q: undefined,
       year: undefined,
       status: undefined,
+      member: undefined,
     });
   });
 
@@ -62,6 +67,7 @@ describe("filters", () => {
         q: "",
         years: [2024],
         statuses: ["planted"],
+        members: [],
       },
     );
   });

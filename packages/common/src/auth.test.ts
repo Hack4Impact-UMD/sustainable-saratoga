@@ -37,6 +37,16 @@ describe("signUpInput", () => {
     expect(signUpInput(validSignUp) instanceof type.errors).toBe(false);
   });
 
+  it("keeps spaces in the password confirmation", () => {
+    const password = " password123 ";
+    const result = signUpInput({
+      ...validSignUp,
+      password,
+      confirmPassword: password,
+    });
+    expect(result instanceof type.errors).toBe(false);
+  });
+
   it("rejects passwords that do not match", () => {
     const result = signUpInput({
       ...validSignUp,

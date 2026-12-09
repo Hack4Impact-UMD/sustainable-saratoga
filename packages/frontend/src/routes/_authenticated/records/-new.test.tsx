@@ -186,6 +186,7 @@ describe("New record", () => {
       "success",
       "Record created",
       expect.objectContaining({ label: "View on map" }),
+      "Synced",
     );
 
     const created = vi

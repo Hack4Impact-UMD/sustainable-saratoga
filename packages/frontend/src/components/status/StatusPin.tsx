@@ -53,7 +53,7 @@ export function StatusPin({
   return (
     <svg
       role="img"
-      aria-label={`${status} status${selected ? ", selected" : ""}`}
+      aria-label={`${status} status${selected ? ", selected" : ""}${upcoming ? ", upcoming" : ""}`}
       width={width}
       height={(width * 4) / 3}
       viewBox="0 0 24 32"

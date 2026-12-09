@@ -135,3 +135,65 @@ it("allows an authenticated user to open a reset link", async () => {
   );
   queryClient.clear();
 });
+
+function renderSignedOut(path: string) {
+  const auth: AuthState = { isPending: false, isAuthed: false, user: null };
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [path] }),
+    context: { auth },
+  });
+  const queryClient = new QueryClient();
+  render(
+    <QueryClientProvider client={queryClient}>
+      <AuthContext.Provider value={auth}>
+        <RouterProvider router={router} context={{ auth }} />
+      </AuthContext.Provider>
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+it("tells an offline user to reconnect instead of waiting", async () => {
+  const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  vi.mocked(signInWithEmailAndPassword).mockRejectedValue({
+    code: "auth/network-request-failed",
+  });
+  renderSignedOut("/login");
+  fireEvent.change(await screen.findByLabelText("Email"), {
+    target: { value: "person@example.org" },
+  });
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "a-long-password" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByText("You’re offline")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  onLine.mockRestore();
+});
+
+it("sends a signed-out visit to no access without an email to sign in", async () => {
+  const router = renderSignedOut("/no-access");
+  await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+});
+
+it("clears and focuses the password after a wrong password", async () => {
+  vi.mocked(signInWithEmailAndPassword).mockRejectedValue({
+    code: "auth/invalid-credential",
+  });
+  renderSignedOut("/login");
+  fireEvent.change(await screen.findByLabelText("Email"), {
+    target: { value: "person@example.org" },
+  });
+  const password = screen.getByLabelText("Password");
+  fireEvent.change(password, { target: { value: "wrong-password" } });
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(
+    await screen.findByText(
+      "Email or password is incorrect. Please try again.",
+    ),
+  ).toBeInTheDocument();
+  expect(password).toHaveValue("");
+  expect(password).toHaveFocus();
+  expect(screen.getByLabelText("Email")).toHaveValue("person@example.org");
+});

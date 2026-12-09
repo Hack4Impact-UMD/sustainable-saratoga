@@ -164,7 +164,7 @@ export function MenuDrawer({
           <button
             type="button"
             disabled // Disable the button for now, as the feature is not implemented yet
-            className="type-btn-secondary flex h-11 w-full cursor-not-allowed items-center gap-3 rounded-md px-3 text-left text-body"
+            className="type-btn-secondary flex h-11 w-full cursor-not-allowed items-center gap-3 rounded-md px-3 text-left text-body-muted"
           >
             <Settings aria-hidden="true" className="size-5 shrink-0" />
             Account settings

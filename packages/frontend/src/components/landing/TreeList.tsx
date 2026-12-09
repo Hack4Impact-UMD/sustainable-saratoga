@@ -1,8 +1,7 @@
 import type { MapMarker } from "@repo/common";
-import { List, Plus } from "lucide-react";
+import { List, MapIcon, SearchX } from "lucide-react";
 import { useRef } from "react";
 import type { MouseEvent, PointerEvent } from "react";
-import { Link } from "@tanstack/react-router";
 import { TreeRow } from "@frontend/components/landing/TreeRow.tsx";
 
 export type SheetState = "collapsed" | "partial" | "expanded";
@@ -36,6 +35,8 @@ interface TreeListProps {
   onSheetChange: (sheet: SheetState) => void;
   /** Member names by UID, once loaded. */
   memberNames?: ReadonlyMap<string, string>;
+  /** Shown in the empty state while a search or filter is active. */
+  onClearFilters?: () => void;
 }
 
 export function TreeList({
@@ -46,6 +47,7 @@ export function TreeList({
   sheet,
   onSheetChange,
   memberNames,
+  onClearFilters,
 }: TreeListProps) {
   const records = (markers ?? []).toSorted(byAddress);
 
@@ -124,24 +126,7 @@ export function TreeList({
         >
           {isExpanded ? (
             <>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect
-                  x="1"
-                  y="3"
-                  width="14"
-                  height="10"
-                  rx="2"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <path d="M1 6h14" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
+              <MapIcon aria-hidden="true" className="size-4.5" />
               Show map
             </>
           ) : (
@@ -164,11 +149,23 @@ export function TreeList({
             The records couldn&apos;t load.
           </p>
         ) : records.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
+          <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+            <span className="mb-1 grid size-14 place-items-center rounded-full bg-pressed text-icon-primary">
+              <SearchX aria-hidden="true" className="size-6" />
+            </span>
             <p className="type-body-strong">No records match</p>
             <p className="type-body-sm text-body-muted">
               Nothing matches the search and filters together.
             </p>
+            {onClearFilters && (
+              <button
+                type="button"
+                onClick={onClearFilters}
+                className="type-btn-secondary mt-3 h-control rounded-pill border border-primary bg-surface px-6 text-primary hover:bg-hover"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         ) : (
           <ul className="flex-1 overflow-y-auto border-t border-divider">
@@ -183,19 +180,6 @@ export function TreeList({
             ))}
           </ul>
         ))}
-
-      {/* Add record */}
-      <div
-        className={`px-4 pb-4 pt-2${isCollapsed ? " border-t border-line-subtle" : ""}`}
-      >
-        <Link
-          to="/records/new"
-          className="flex h-control w-full items-center justify-center gap-2 rounded-pill border-2 border-primary bg-surface type-btn-secondary text-primary hover:bg-hover"
-        >
-          <Plus size={20} aria-hidden="true" />
-          Add record
-        </Link>
-      </div>
     </div>
   );
 }

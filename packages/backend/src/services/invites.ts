@@ -278,7 +278,7 @@ function inviteByToken(db: Firestore, token: string): Query {
 
 export type CheckInviteResult =
   | { status: "valid"; email: string; role: Invitation["role"] }
-  | { status: "expired" | "used" | "canceled"; email?: string };
+  | { status: "expired" | "used" | "canceled" | "invalid"; email?: string };
 
 function getInviteStatus(invite: Invitation, now: Date): CheckInviteResult {
   if (invite.status === "canceled") {
@@ -309,7 +309,7 @@ export async function checkInvite(
   const [match] = snapshot.docs;
 
   if (!match) {
-    return { status: "expired" };
+    return { status: "invalid" };
   }
 
   const invite = invitation.assert(match.data());

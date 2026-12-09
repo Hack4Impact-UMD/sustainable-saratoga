@@ -1,5 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
-import { MoreVertical, Send, UserMinus, X } from "lucide-react";
+import { MoreVertical, Send, UserX, X } from "lucide-react";
 import type { Person } from "@repo/common";
 
 export type PersonMenuAction = "remove" | "resend" | "cancel";
@@ -61,7 +61,7 @@ export function PersonActionsMenu({
                 className={dangerItemClass}
                 onClick={() => choose("remove")}
               >
-                <UserMinus aria-hidden="true" className="size-5" />
+                <UserX aria-hidden="true" className="size-5" />
                 Remove access
               </Menu.Item>
             ) : (

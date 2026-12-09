@@ -11,6 +11,8 @@ import { RecordForm } from "@frontend/components/records/form/RecordForm.tsx";
 import { RecordLoadError } from "@frontend/components/records/RecordLoadError.tsx";
 import type { MemberOption } from "@frontend/components/records/form/RecordFormPickers.tsx";
 import {
+  contactErrors,
+  focusFirstError,
   savedRecordToFormValues,
   toUpdateChanges,
 } from "@frontend/components/records/form/recordFormValues.ts";
@@ -93,6 +95,8 @@ function EditRecord({
     [saved, record],
   );
   const form = useRecordForm(initial);
+  const [checkContacts, setCheckContacts] = useState(false);
+  const errors = checkContacts ? contactErrors(initial, form.values) : {};
   const countLabel =
     form.changedCount === 1
       ? "You changed 1 field"
@@ -102,7 +106,7 @@ function EditRecord({
     trpc.records.update.mutationOptions({
       onSuccess: async () => {
         await queryClient.invalidateQueries(trpc.records.pathFilter());
-        notify("success", "Record saved");
+        notify("success", "Changes saved", undefined, "Synced");
         await navigate({
           to: "/records/$recordId",
           params: { recordId: saved.id },
@@ -139,11 +143,20 @@ function EditRecord({
         </div>
         <Button
           type="button"
-          disabled={form.changedCount === 0 || update.isPending}
+          disabled={
+            form.changedCount === 0 ||
+            update.isPending ||
+            form.isProcessingPhotos
+          }
           onClick={() => {
             // A new address clears the pin; the server needs one to save.
             if (!form.values.pin) {
               setPinError(true);
+              return;
+            }
+            if (Object.keys(contactErrors(initial, form.values)).length > 0) {
+              setCheckContacts(true);
+              focusFirstError();
               return;
             }
             update.mutate({
@@ -151,7 +164,7 @@ function EditRecord({
               changes: toUpdateChanges(initial, form.values),
             });
           }}
-          className="h-9 px-4"
+          className={`h-9 rounded-pill px-4 disabled:opacity-100 ${update.isPending ? "" : "disabled:bg-divider disabled:text-body-muted"}`}
         >
           {update.isPending ? "Saving…" : "Save"}
         </Button>
@@ -168,6 +181,8 @@ function EditRecord({
         form={form}
         record={record}
         members={members}
+        errors={errors}
+        locationError={pinError}
         statuses={pipelines[saved.origin]}
         mapSlot={
           <RecordLocation
