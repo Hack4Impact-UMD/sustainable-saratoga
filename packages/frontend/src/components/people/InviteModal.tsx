@@ -186,7 +186,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
   }
 
   function commitEmailText(value: string) {
-    addEmails(value.split(/[,\s]+/).filter(Boolean));
+    addEmails(value.split(/[,;\s]+/).filter(Boolean));
     setEmailDraft("");
   }
 
@@ -276,7 +276,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
         </DialogTrigger>
         <DialogContent
           showCloseButton={false}
-          className="min-w-0 w-[calc(100%-2rem)] max-w-[432px] gap-6 rounded-lg border-0 bg-surface p-7 shadow-2 sm:p-7"
+          className="max-h-[calc(100dvh-2rem)] min-w-0 w-[calc(100%-2rem)] max-w-[432px] gap-6 overflow-y-auto rounded-lg border-0 bg-surface p-7 shadow-2 sm:p-7"
         >
           <DialogHeader className="flex-row items-center justify-between gap-4">
             <DialogTitle className="type-h2">Invite members</DialogTitle>
@@ -305,7 +305,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                 Email addresses
               </Label>
               <div
-                className={`flex w-full min-w-0 max-h-[180px] min-h-16 flex-wrap items-center gap-2 overflow-y-auto overscroll-contain rounded-input border border-line-strong px-3 py-2 focus-within:border-focus focus-within:ring-3 focus-within:ring-ring/50 ${
+                className={`flex w-full min-w-0 min-h-16 flex-wrap items-center gap-2 rounded-input border border-line-strong px-3 py-2 focus-within:border-focus focus-within:ring-3 focus-within:ring-ring/50 ${
                   isSending ? "bg-disabled-fill" : "bg-surface"
                 }`}
               >
@@ -414,6 +414,7 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                     if (
                       event.key === "Enter" ||
                       event.key === "," ||
+                      event.key === ";" ||
                       event.key === " "
                     ) {
                       event.preventDefault();

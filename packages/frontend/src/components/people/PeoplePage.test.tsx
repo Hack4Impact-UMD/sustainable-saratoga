@@ -221,6 +221,9 @@ describe("PeoplePage", () => {
     fireEvent.change(search, { target: { value: "leo@example.com" } });
 
     expect(screen.getByText("1", { selector: "strong" })).toBeInTheDocument();
+    expect(
+      screen.getByText("1", { selector: "strong" }).parentElement,
+    ).toHaveTextContent(/^Showing 1 result$/);
     expect(screen.getByText("Leo Brandt")).toBeInTheDocument();
     expect(screen.queryByText("New invite")).not.toBeInTheDocument();
   });

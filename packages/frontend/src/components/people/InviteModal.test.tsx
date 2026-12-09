@@ -76,13 +76,13 @@ describe("InviteModal email chips", () => {
     fireEvent.paste(input, {
       clipboardData: {
         getData: () =>
-          "first@example.org, second@example.org\nFIRST@example.org",
+          "first@example.org; second@example.org;third@example.org\nFIRST@example.org",
       },
     });
 
     expect(
       screen.getAllByRole("button", { name: /Remove .*@example\.org/ }),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   it("keeps long email chips constrained to the email field width", () => {

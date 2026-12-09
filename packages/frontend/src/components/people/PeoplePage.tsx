@@ -334,7 +334,7 @@ export function PeoplePage() {
               <strong className="font-bold text-heading">
                 {matchingPeopleCount}
               </strong>{" "}
-              results
+              {matchingPeopleCount === 1 ? "result" : "results"}
             </>
           ) : (
             <>
