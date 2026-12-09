@@ -1,5 +1,4 @@
 import { type } from "arktype";
-import { nonEmptyTrimmed } from "@common/fields.ts";
 import { volunteerTypes } from "@common/user.ts";
 
 export const loginInput = type({
@@ -33,21 +32,27 @@ const strongPassword = type("string")
       "Password must be at least 8 characters and include a letter and a number",
   });
 
+function requiredText(message: string) {
+  return type("string.trim").to(type("string > 0").configure({ message }));
+}
+
 // fields shared by the sign-up and create-user schemas. there's no role: the
 // server always creates volunteers, and "+": "delete" drops any role (or other
 // unknown key) a client sends so it can't reach the profile write
 const profileFields = {
   "+": "delete",
-  firstName: nonEmptyTrimmed,
-  lastName: nonEmptyTrimmed,
-  volunteerTypes,
+  firstName: requiredText("Enter your first name"),
+  lastName: requiredText("Enter your last name"),
+  volunteerTypes: volunteerTypes.configure({
+    message: "Choose at least one volunteer type",
+  }),
 } as const;
 
 export const signUpInput = type({
   ...profileFields,
   email: "string.email",
   password: strongPassword,
-  confirmPassword: "string >= 8",
+  confirmPassword: requiredText("Confirm your password"),
 }).narrow(
   (data, ctx) =>
     data.password === data.confirmPassword ||

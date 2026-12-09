@@ -6,6 +6,7 @@ export type SignUpResultState =
   | "expired"
   | "used"
   | "canceled"
+  | "invalid"
   | "account-exists"
   | "no-access";
 
@@ -47,6 +48,14 @@ const resultContent: Record<
       "This invitation is no longer valid. Contact your administrator for a new invitation.",
     tone: "warning",
     icon: Clock3,
+    action: "Back to sign in",
+  },
+  invalid: {
+    title: "This invitation link doesn’t work",
+    message:
+      "It may have been replaced by a newer invitation. Use the link in your most recent invitation email, or ask your administrator to send a new one.",
+    tone: "warning",
+    icon: Info,
     action: "Back to sign in",
   },
   "account-exists": {
@@ -133,7 +142,7 @@ export function SignUpResult({
                 {state === "used" && (
                   <p className="type-caption">{result.message}</p>
                 )}
-                {state === "canceled" && (
+                {(state === "canceled" || state === "invalid") && (
                   <p className="type-caption">{result.message}</p>
                 )}
                 {state === "success" && (

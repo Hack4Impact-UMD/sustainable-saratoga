@@ -11,6 +11,8 @@ import { RecordForm } from "@frontend/components/records/form/RecordForm.tsx";
 import { RecordLoadError } from "@frontend/components/records/RecordLoadError.tsx";
 import type { MemberOption } from "@frontend/components/records/form/RecordFormPickers.tsx";
 import {
+  contactErrors,
+  focusFirstError,
   savedRecordToFormValues,
   toUpdateChanges,
 } from "@frontend/components/records/form/recordFormValues.ts";
@@ -93,6 +95,8 @@ function EditRecord({
     [saved, record],
   );
   const form = useRecordForm(initial);
+  const [checkContacts, setCheckContacts] = useState(false);
+  const errors = checkContacts ? contactErrors(initial, form.values) : {};
   const countLabel =
     form.changedCount === 1
       ? "You changed 1 field"
@@ -146,6 +150,11 @@ function EditRecord({
               setPinError(true);
               return;
             }
+            if (Object.keys(contactErrors(initial, form.values)).length > 0) {
+              setCheckContacts(true);
+              focusFirstError();
+              return;
+            }
             update.mutate({
               id: saved.id,
               changes: toUpdateChanges(initial, form.values),
@@ -168,6 +177,7 @@ function EditRecord({
         form={form}
         record={record}
         members={members}
+        errors={errors}
         statuses={pipelines[saved.origin]}
         mapSlot={
           <RecordLocation

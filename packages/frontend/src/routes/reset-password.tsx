@@ -32,7 +32,7 @@ export const Route = createFileRoute("/reset-password")({
  * Link expired while the user was on this page (2)
  * Password updated successfully (3)
  * Link expired before the user arrived (detected on load) (4)
- * Link already used (5)
+ * Link already used or not valid (5)
  */
 function ResetPasswordPage() {
   const navigate = useNavigate();

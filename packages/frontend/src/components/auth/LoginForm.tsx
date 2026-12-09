@@ -1,16 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { CircleAlert, CloudAlert, Eye, EyeOff, Info } from "lucide-react";
+import {
+  CircleAlert,
+  CloudAlert,
+  Eye,
+  EyeOff,
+  Info,
+  WifiOff,
+} from "lucide-react";
 import icon from "@frontend/assets/Leaf logo.svg";
 import {
   authErrorMessage,
   emailFieldError,
   passwordFieldError,
 } from "@frontend/lib/authErrors.ts";
+import type { AuthErrorVariant } from "@frontend/lib/authErrors.ts";
 import { useLogin } from "@frontend/lib/useLogin.ts";
 import { useGoogleLogin } from "@frontend/lib/useGoogleAuth.ts";
 import { useAuth } from "@frontend/lib/useAuth.ts";
 import { GoogleIcon } from "@frontend/components/auth/GoogleIcon.tsx";
+
+const bannerStyles: Record<AuthErrorVariant, string> = {
+  error: "border-line-error bg-error-tint text-error",
+  warning: "border-[#E6CF9E] bg-[#FBF0D9] text-warning",
+  offline: "border-line-strong bg-pressed text-heading",
+};
+
+const bannerText: Record<AuthErrorVariant, string> = {
+  error: "text-error",
+  warning: "text-warning",
+  offline: "text-heading",
+};
 
 /**
  * Props for the sign-in form and its navigation actions.
@@ -124,16 +144,18 @@ export function LoginForm({
         {/* Firebase failures are mapped to the design's warning or error banner. */}
         {signInError ? (
           <div
-            className={`mb-4 rounded-md border p-3 ${
-              signInError.variant === "warning"
-                ? "border-[#E6CF9E] bg-[#FBF0D9] text-warning"
-                : "border-line-error bg-error-tint text-error"
-            }`}
+            className={`mb-4 rounded-md border p-3 ${bannerStyles[signInError.variant]}`}
             role="alert"
           >
             <div className="flex items-start gap-3">
               {signInError.variant === "warning" ? (
                 <CloudAlert
+                  className="mt-0.5 shrink-0"
+                  size={20}
+                  aria-hidden="true"
+                />
+              ) : signInError.variant === "offline" ? (
+                <WifiOff
                   className="mt-0.5 shrink-0"
                   size={20}
                   aria-hidden="true"
@@ -148,21 +170,13 @@ export function LoginForm({
               <div className="text-left">
                 {signInError.title ? (
                   <p
-                    className={`type-body-strong ${
-                      signInError.variant === "warning"
-                        ? "text-warning"
-                        : "text-error"
-                    }`}
+                    className={`type-body-strong ${bannerText[signInError.variant]}`}
                   >
                     {signInError.title}
                   </p>
                 ) : null}
                 <p
-                  className={`type-body-sm ${
-                    signInError.variant === "warning"
-                      ? "text-warning"
-                      : "text-error"
-                  }`}
+                  className={`type-body-sm ${bannerText[signInError.variant]}`}
                 >
                   {signInError.message}
                 </p>

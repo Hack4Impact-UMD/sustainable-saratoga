@@ -59,6 +59,40 @@ export interface RecordFormValues {
 
 export type RecordFormErrors = Partial<Record<keyof RecordFormValues, string>>;
 
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Checks the contact email and phone someone typed. Values left as they were
+ * imported aren't checked, so an old record can still be saved.
+ */
+export function contactErrors(
+  initial: RecordFormValues,
+  values: RecordFormValues,
+): RecordFormErrors {
+  const errors: RecordFormErrors = {};
+  const email = values.email.trim();
+  if (email && email !== initial.email.trim() && !emailPattern.test(email)) {
+    errors.email = "Enter a full email address, like name@example.org.";
+  }
+  const phone = values.phone.trim();
+  const digits = phone.replace(/\D/g, "").length;
+  if (
+    phone &&
+    phone !== initial.phone.trim() &&
+    (!/^[\d\s()+.-]+$/.test(phone) || digits < 10 || digits > 15)
+  ) {
+    errors.phone = "Enter a phone number with area code, like 518-555-0123.";
+  }
+  return errors;
+}
+
+/** Moves focus to the first field showing an error. */
+export function focusFirstError() {
+  requestAnimationFrame(() =>
+    document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
+  );
+}
+
 /** Starting values for the "new record" form. */
 export const emptyRecordFormValues: RecordFormValues = {
   status: "requested",

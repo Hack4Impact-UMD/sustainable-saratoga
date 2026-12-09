@@ -118,7 +118,23 @@ describe("SignUpForm", () => {
     expect(
       screen.getByRole("group", { name: "Volunteer type" }),
     ).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Enter your first name")).toBeInTheDocument();
+    expect(screen.getByText("Enter your last name")).toBeInTheDocument();
+    expect(screen.getByText("Confirm your password")).toBeInTheDocument();
+    expect(
+      screen.getByText("Choose at least one volunteer type"),
+    ).toBeInTheDocument();
     expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
+  });
+
+  it("reports a password mismatch alongside other errors", () => {
+    renderSignUpForm();
+    fillForm({ password: "password123", confirmPassword: "password321" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+
+    expect(screen.getByText("Enter your first name")).toBeInTheDocument();
+    expect(screen.getByText("Passwords do not match")).toBeInTheDocument();
   });
 
   it("shows the shared password error and focuses the password field", () => {
@@ -317,6 +333,7 @@ describe("SignUpForm", () => {
   it.each([
     ["success", "You’re all set", "Open Tree Tracker"],
     ["expired", "This invitation has expired", "Back to sign in"],
+    ["invalid", "This invitation link doesn’t work", "Back to sign in"],
     ["account-exists", "Account already exists", "Sign in"],
     ["no-access", "No access yet", "Use another account"],
   ] as const)("renders the static %s result state", (state, title, action) => {

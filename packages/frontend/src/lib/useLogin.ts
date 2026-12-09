@@ -15,6 +15,7 @@ export interface LoginInput {
  */
 export function useLogin(): UseMutationResult<void, Error, LoginInput> {
   return useMutation<void, Error, LoginInput>({
+    networkMode: "always",
     mutationFn: async ({ email, password }) => {
       await signInWithEmailAndPassword(auth, email, password);
     },

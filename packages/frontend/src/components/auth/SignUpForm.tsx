@@ -142,7 +142,16 @@ export function SignUpForm({
     });
 
     if (!validation.ok) {
-      showErrors(validation.errors, validation.formError);
+      const confirmPassword = formData.get("confirmPassword");
+      const errors =
+        !validation.errors.confirmPassword &&
+        confirmPassword !== formData.get("password")
+          ? {
+              ...validation.errors,
+              confirmPassword: "Passwords do not match",
+            }
+          : validation.errors;
+      showErrors(errors, validation.formError);
       return;
     }
 
