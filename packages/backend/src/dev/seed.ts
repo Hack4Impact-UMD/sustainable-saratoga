@@ -1,6 +1,11 @@
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
-import { invitation, treeDocument, userProfile } from "@repo/common";
+import {
+  invitation,
+  treeDocument,
+  treeSpecies,
+  userProfile,
+} from "@repo/common";
 import type { Invitation, TreeDocument, UserProfile } from "@repo/common";
 import { hashInviteToken } from "@backend/services/invites.ts";
 import { treeAddressKey } from "@backend/services/records.ts";
@@ -372,16 +377,291 @@ export function seedTreeRecords(now: Date = new Date()): SeedTreeResult {
     },
   });
 
-  const records = [rec1, rec2, rec3, rec4, rec5];
-
-  const groups: SeedTreeGroup[] = [
-    { key: mapleKey, count: 1, nextTreeNumber: 2 },
-    { key: birchKey, count: 1, nextTreeNumber: 2 },
-    { key: lanternKey, count: 1, nextTreeNumber: 2 },
-    { key: orchardKey, count: 2, nextTreeNumber: 3 },
+  const records = [
+    rec1,
+    rec2,
+    rec3,
+    rec4,
+    rec5,
+    ...generatedTreeRecords(now, recordBase),
   ];
 
-  return { records, groups };
+  const groupMap = new Map<string, SeedTreeGroup>();
+  for (const record of records) {
+    const group = groupMap.get(record.addressKey) ?? {
+      key: record.addressKey,
+      count: 0,
+      nextTreeNumber: 1,
+    };
+    group.count += 1;
+    group.nextTreeNumber = Math.max(
+      group.nextTreeNumber,
+      record.treeNumber + 1,
+    );
+    groupMap.set(record.addressKey, group);
+  }
+
+  return { records, groups: [...groupMap.values()] };
+}
+
+/** Number of extra mock records spread across Saratoga Springs. */
+export const GENERATED_TREE_COUNT = 65;
+
+/**
+ * Real Saratoga Springs streets with a rough point on each and the direction
+ * the street runs, so generated pins line up along it. The coordinates are
+ * approximate: good enough for a demo map, not for planting.
+ */
+const SEED_STREETS: {
+  name: string;
+  lat: number;
+  lng: number;
+  dLat: number;
+  dLng: number;
+}[] = [
+  { name: "Broadway", lat: 43.0835, lng: -73.7853, dLat: 0.006, dLng: 0.0004 },
+  {
+    name: "Union Ave",
+    lat: 43.0752,
+    lng: -73.7745,
+    dLat: -0.0012,
+    dLng: 0.006,
+  },
+  {
+    name: "Circular St",
+    lat: 43.0775,
+    lng: -73.7808,
+    dLat: 0.003,
+    dLng: 0.001,
+  },
+  { name: "Lake Ave", lat: 43.0838, lng: -73.7745, dLat: 0.0008, dLng: 0.006 },
+  { name: "Phila St", lat: 43.0811, lng: -73.7815, dLat: 0.0002, dLng: 0.003 },
+  { name: "Spring St", lat: 43.0792, lng: -73.7805, dLat: 0.0002, dLng: 0.003 },
+  {
+    name: "Caroline St",
+    lat: 43.0826,
+    lng: -73.7815,
+    dLat: 0.0002,
+    dLng: 0.002,
+  },
+  {
+    name: "Woodlawn Ave",
+    lat: 43.0855,
+    lng: -73.7885,
+    dLat: 0.004,
+    dLng: 0.0003,
+  },
+  {
+    name: "Clinton St",
+    lat: 43.0905,
+    lng: -73.7875,
+    dLat: 0.005,
+    dLng: 0.0003,
+  },
+  {
+    name: "Greenfield Ave",
+    lat: 43.0905,
+    lng: -73.7955,
+    dLat: 0.002,
+    dLng: -0.006,
+  },
+  {
+    name: "Ballston Ave",
+    lat: 43.0705,
+    lng: -73.7885,
+    dLat: -0.006,
+    dLng: -0.002,
+  },
+  {
+    name: "Lincoln Ave",
+    lat: 43.0725,
+    lng: -73.7795,
+    dLat: 0.0002,
+    dLng: 0.004,
+  },
+  {
+    name: "Nelson Ave",
+    lat: 43.0735,
+    lng: -73.7705,
+    dLat: -0.005,
+    dLng: 0.0008,
+  },
+  { name: "Fifth Ave", lat: 43.0768, lng: -73.7705, dLat: 0.0002, dLng: 0.004 },
+  { name: "East Ave", lat: 43.0785, lng: -73.7705, dLat: 0.005, dLng: 0.0004 },
+  {
+    name: "Washington St",
+    lat: 43.0805,
+    lng: -73.7925,
+    dLat: -0.001,
+    dLng: -0.006,
+  },
+  { name: "Church St", lat: 43.0855, lng: -73.7955, dLat: 0.002, dLng: -0.006 },
+  {
+    name: "Beekman St",
+    lat: 43.0835,
+    lng: -73.7965,
+    dLat: 0.004,
+    dLng: 0.0003,
+  },
+  { name: "West Ave", lat: 43.0775, lng: -73.8015, dLat: 0.008, dLng: 0.0004 },
+  {
+    name: "Excelsior Ave",
+    lat: 43.0905,
+    lng: -73.7725,
+    dLat: 0.004,
+    dLng: 0.003,
+  },
+  { name: "Henry St", lat: 43.0815, lng: -73.7825, dLat: 0.003, dLng: 0.0002 },
+  { name: "Regent St", lat: 43.0785, lng: -73.7775, dLat: 0.004, dLng: 0.0002 },
+];
+
+const SEED_HOSTS = [
+  "Maria Delgado",
+  "James Whitfield",
+  "Priya Nair",
+  "Tom Kowalski",
+  "Grace Liu",
+  "Ben Okafor",
+  "Hannah Morse",
+  "Luis Ortega",
+  "Ellen Brady",
+  "Sam Patel",
+];
+
+const SEED_MEMBERS = [
+  ADMIN_UID,
+  "seed-admin-2",
+  "seed-planter",
+  "seed-pruner",
+  "seed-both",
+  null,
+];
+
+/** Small seeded PRNG, so every seed run makes the same records. */
+function mulberry32(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function generatedTreeRecords(
+  now: Date,
+  recordBase: Omit<
+    TreeDocument,
+    | "id"
+    | "origin"
+    | "status"
+    | "address"
+    | "city"
+    | "state"
+    | "addressKey"
+    | "treeNumber"
+    | "lat"
+    | "lng"
+    | "recordInformation"
+  >,
+): TreeDocument[] {
+  const random = mulberry32(2026);
+  const pick = <T>(items: readonly T[]): T => {
+    const item = items[Math.floor(random() * items.length)];
+    if (item === undefined) throw new Error("Cannot pick from an empty list");
+    return item;
+  };
+  const iso = (offsetDays: number) =>
+    new Date(now.getTime() + offsetDays * DAY_MS).toISOString();
+
+  const records: TreeDocument[] = [];
+  const usedAddresses = new Set<string>();
+  for (let index = 0; records.length < GENERATED_TREE_COUNT; index++) {
+    const street = pick(SEED_STREETS);
+    const along = random() - 0.5;
+    const houseNumber =
+      10 + Math.floor((along + 0.5) * 300) * 2 + (random() < 0.5 ? 1 : 0);
+    const address = `${houseNumber} ${street.name}`;
+    if (usedAddresses.has(address)) continue;
+    usedAddresses.add(address);
+
+    const place = { address, city: "Saratoga Springs", state: "NY" };
+    const { species, scientificName } = pick(treeSpecies);
+    const origin = random() < 0.75 ? "requested" : "possible";
+    const roll = random();
+    const status = roll < 0.4 ? "planted" : roll < 0.65 ? "approved" : origin;
+    const createdDaysAgo = 20 + Math.floor(random() * 1000);
+    const createdAt = iso(-createdDaysAgo);
+    const seasonYear = new Date(createdAt).getFullYear();
+    const plantedDaysAgo = Math.max(
+      1,
+      createdDaysAgo - 30 - Math.floor(random() * 60),
+    );
+    const hasContact = random() < 0.6;
+    const host = pick(SEED_HOSTS);
+    const hex = (0x1000 + index).toString(16).toUpperCase();
+
+    records.push(
+      treeDocument.assert({
+        ...recordBase,
+        id: `5EED-${hex}`,
+        origin,
+        status,
+        ...place,
+        addressKey: treeAddressKey(place),
+        treeNumber: 1,
+        lat: Number(
+          (
+            street.lat +
+            along * street.dLat +
+            (random() - 0.5) * 0.0002
+          ).toFixed(6),
+        ),
+        lng: Number(
+          (
+            street.lng +
+            along * street.dLng +
+            (random() - 0.5) * 0.0002
+          ).toFixed(6),
+        ),
+        species,
+        scientificName,
+        responsibleMemberUid: pick(SEED_MEMBERS),
+        location: {
+          ownership: random() < 0.7 ? "DPW-controlled" : "Private",
+          description: null,
+        },
+        contacts: hasContact
+          ? {
+              treeHost: host,
+              propertyOwner: "Same as host",
+              email: `${host.split(" ")[0]?.toLowerCase() ?? "host"}@example.org`,
+              phone: `(518) 555-${String(100 + index).padStart(4, "0")}`,
+            }
+          : recordBase.contacts,
+        eventPlantingDetails: {
+          ...recordBase.eventPlantingDetails,
+          event: "Tree Toga",
+          year: seasonYear,
+          ...(status === "planted" && {
+            plantingDate: iso(-plantedDaysAgo).slice(0, 10),
+            yearPlanted: new Date(iso(-plantedDaysAgo)).getFullYear(),
+            plantedBy: "Sustainable Saratoga",
+          }),
+        },
+        recordInformation: {
+          createdAt,
+          createdBy: ADMIN_UID,
+          lastEditedAt:
+            status === origin
+              ? createdAt
+              : iso(-Math.floor(createdDaysAgo / 2)),
+          lastEditedBy: ADMIN_UID,
+        },
+      }),
+    );
+  }
+  return records;
 }
 
 function hasCode(error: unknown, code: string): boolean {
