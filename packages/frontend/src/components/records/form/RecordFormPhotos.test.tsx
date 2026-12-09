@@ -73,6 +73,40 @@ describe("RecordFormPhotos", () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
+  it("reports processing and locks removal until compression finishes", async () => {
+    let finish!: (src: string) => void;
+    compress.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const onChange = vi.fn<(photos: FormPhoto[]) => void>();
+    const onProcessingChange = vi.fn<(processing: boolean) => void>();
+    const existing: FormPhoto = {
+      src: "data:image/jpeg;base64,BBBB",
+      caption: "old",
+      takenAt: "2024-01-01",
+    };
+    render(
+      <RecordFormPhotos
+        photos={[existing]}
+        onChange={onChange}
+        onProcessingChange={onProcessingChange}
+      />,
+    );
+
+    pick(jpeg("new.jpg"));
+
+    expect(onProcessingChange).toHaveBeenLastCalledWith(true);
+    expect(
+      screen.getByRole("button", { name: "Remove photo: old" }),
+    ).toBeDisabled();
+
+    finish("data:image/jpeg;base64,AAAA");
+    await waitFor(() =>
+      expect(onProcessingChange).toHaveBeenLastCalledWith(false),
+    );
+    expect(
+      screen.getByRole("button", { name: "Remove photo: old" }),
+    ).toBeEnabled();
+  });
+
   it("shortens long file names to the 60-character caption limit", async () => {
     compress.mockResolvedValue("data:image/jpeg;base64,AAAA");
     const onChange = vi.fn<(photos: FormPhoto[]) => void>();

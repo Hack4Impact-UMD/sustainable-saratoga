@@ -541,4 +541,20 @@ describe("map.markers", () => {
     );
     error.mockRestore();
   });
+
+  it("keeps the address count when a tree at that address is skipped", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const withBadSibling = caller(
+      { uid: "member-1", email: "member@example.com", emailVerified: true },
+      treeDocs.map((doc) =>
+        doc["id"] === "AA11-0002"
+          ? { ...doc, recordInformation: { lastEditedAt: "not a date" } }
+          : doc,
+      ),
+    );
+    const markers = await withBadSibling.map.markers({});
+    expect(markers.map(({ id }) => id)).not.toContain("AA11-0002");
+    expect(markers.find(({ id }) => id === "AA11-0001")?.treeCount).toBe(2);
+    error.mockRestore();
+  });
 });

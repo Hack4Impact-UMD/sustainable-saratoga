@@ -122,7 +122,12 @@ function NewRecord({ members }: { members: MemberOption[] }) {
         </h1>
         <Button
           type="button"
-          disabled={!parsedAddress.address || !pin || create.isPending}
+          disabled={
+            !parsedAddress.address ||
+            !pin ||
+            create.isPending ||
+            form.isProcessingPhotos
+          }
           aria-label={create.isPending ? "Creating…" : undefined}
           onClick={() => {
             if (Object.keys(contactErrors(initial, form.values)).length > 0) {

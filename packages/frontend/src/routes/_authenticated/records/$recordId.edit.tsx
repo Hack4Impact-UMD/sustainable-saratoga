@@ -143,7 +143,11 @@ function EditRecord({
         </div>
         <Button
           type="button"
-          disabled={form.changedCount === 0 || update.isPending}
+          disabled={
+            form.changedCount === 0 ||
+            update.isPending ||
+            form.isProcessingPhotos
+          }
           onClick={() => {
             // A new address clears the pin; the server needs one to save.
             if (!form.values.pin) {

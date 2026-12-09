@@ -14,6 +14,8 @@ import type { RecordFormValues } from "@frontend/components/records/form/recordF
  */
 export function useRecordForm(initialValues: RecordFormValues) {
   const [values, setValues] = useState<RecordFormValues>(initialValues);
+  // Photos still being compressed aren't in `values` yet, so saving now would drop them.
+  const [isProcessingPhotos, setIsProcessingPhotos] = useState(false);
 
   const setField = useCallback(
     <K extends keyof RecordFormValues>(key: K, value: RecordFormValues[K]) => {
@@ -41,6 +43,8 @@ export function useRecordForm(initialValues: RecordFormValues) {
     reset,
     changedFields,
     changedCount: changedFields.length,
+    isProcessingPhotos,
+    setIsProcessingPhotos,
   };
 }
 

@@ -436,6 +436,7 @@ export function RecordForm({
         <RecordFormPhotos
           photos={values.photos}
           onChange={(photos) => setField("photos", photos)}
+          onProcessingChange={form.setIsProcessingPhotos}
         />
       </RecordSection>
 

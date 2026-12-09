@@ -21,10 +21,14 @@ export async function listMapMarkers(
   }
 
   // Count trees per address key from the snapshot itself — avoids a separate
-  // treeAddresses read and guarantees treeCount >= 1 for every listed tree.
+  // treeAddresses read. Skipped trees still count, so a valid tree sharing
+  // their address keeps its "Tree #" label.
   const countMap = new Map<string, number>();
-  for (const doc of docs) {
-    countMap.set(doc.addressKey, (countMap.get(doc.addressKey) ?? 0) + 1);
+  for (const doc of snapshot.docs) {
+    const addressKey: unknown = doc.data()["addressKey"];
+    if (typeof addressKey === "string") {
+      countMap.set(addressKey, (countMap.get(addressKey) ?? 0) + 1);
+    }
   }
 
   const markers: MapMarker[] = docs.map((record) => {
