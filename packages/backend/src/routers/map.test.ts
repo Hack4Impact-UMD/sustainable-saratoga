@@ -5,7 +5,7 @@ import type {
   Firestore,
   QuerySnapshot,
 } from "firebase-admin/firestore";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MapMarker, UserProfile } from "@repo/common";
 import type { Context } from "@backend/trpc/context.ts";
 import { createCaller } from "@backend/routers/index.ts";
@@ -237,14 +237,15 @@ const profiles: Record<string, UserProfile> = {
   },
 };
 
-function makeMockDb(): Firestore {
+function makeMockDb(trees: DocumentData[] = treeDocs): Firestore {
   const db = {
     collection(name: string) {
       if (name === "trees") {
         return {
           get(): Promise<QuerySnapshot> {
             return Promise.resolve({
-              docs: treeDocs.map((data) => ({
+              docs: trees.map((data) => ({
+                id: data["id"],
                 data: () => data,
               })),
             } as unknown as QuerySnapshot);
@@ -287,8 +288,8 @@ function makeMockDb(): Firestore {
   return db;
 }
 
-function caller(session: Context["session"]) {
-  const db = makeMockDb();
+function caller(session: Context["session"], trees?: DocumentData[]) {
+  const db = makeMockDb(trees);
   const auth = undefined as unknown as Auth;
   return createCaller({ session, db, auth });
 }
@@ -526,5 +527,18 @@ describe("map.markers", () => {
     first.species = "Changed species";
     const again = await member.map.markers({});
     expect(again[0]?.species).toBe("Red maple");
+  });
+
+  it("skips a malformed tree instead of failing the whole map", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const withBadDoc = caller(
+      { uid: "member-1", email: "member@example.com", emailVerified: true },
+      [...treeDocs, { id: "BAD0-0001", address: "" }],
+    );
+    await expect(withBadDoc.map.markers({})).resolves.toEqual(expectedMarkers);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("Skipping invalid tree BAD0-0001"),
+    );
+    error.mockRestore();
   });
 });

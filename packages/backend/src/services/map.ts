@@ -1,13 +1,24 @@
+import { type } from "arktype";
 import type { Firestore } from "firebase-admin/firestore";
 import { treeDocument } from "@repo/common";
-import type { MapMarker, MapMarkersInput } from "@repo/common";
+import type { MapMarker, MapMarkersInput, TreeDocument } from "@repo/common";
 
 export async function listMapMarkers(
   db: Firestore,
   filters: MapMarkersInput,
 ): Promise<MapMarker[]> {
   const snapshot = await db.collection("trees").get();
-  const docs = snapshot.docs.map((doc) => treeDocument.assert(doc.data()));
+  // One malformed document (for example, from an import) must not empty the
+  // whole map: skip it and log why, so it can be fixed by hand.
+  const docs: TreeDocument[] = [];
+  for (const doc of snapshot.docs) {
+    const parsed = treeDocument(doc.data());
+    if (parsed instanceof type.errors) {
+      console.error(`Skipping invalid tree ${doc.id}: ${parsed.summary}`);
+      continue;
+    }
+    docs.push(parsed);
+  }
 
   // Count trees per address key from the snapshot itself — avoids a separate
   // treeAddresses read and guarantees treeCount >= 1 for every listed tree.
