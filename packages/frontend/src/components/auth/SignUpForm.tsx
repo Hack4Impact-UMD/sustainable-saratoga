@@ -47,7 +47,7 @@ export function SignUpForm({
 }: {
   email: string;
   token: string;
-  onSuccess: () => void;
+  onSuccess: (name: string) => void;
   onAccountExists: () => void;
 }) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -111,16 +111,16 @@ export function SignUpForm({
     setFieldErrors({});
     try {
       await googleSignUp.mutateAsync({ ...validation.data, email, token });
-      onSuccess();
+      onSuccess(`${validation.data.firstName} ${validation.data.lastName}`);
     } catch (error) {
       if (error instanceof WrongGoogleAccountError) {
         setFormError(
-          `That Google account doesn't match your invite. Choose the Google account for ${email}, or create a password instead.`,
+          `That Google account doesn’t match your invite. Choose the Google account for ${email}, or create a password instead.`,
         );
       } else if (authErrorMessage(error, "google")) {
         // null means they closed the Google popup, which isn't an error
         setFormError(
-          "We couldn't create your account with Google. Please try again.",
+          "We couldn’t create your account with Google. Please try again.",
         );
       }
     }
@@ -158,7 +158,7 @@ export function SignUpForm({
     setFieldErrors({});
     try {
       await signUp.mutateAsync({ ...validation.data, token });
-      onSuccess();
+      onSuccess(`${validation.data.firstName} ${validation.data.lastName}`);
     } catch (error) {
       const code =
         typeof error === "object" && error !== null && "code" in error
@@ -170,7 +170,7 @@ export function SignUpForm({
         setFormError(
           code === "auth/weak-password"
             ? "Your password does not meet the required criteria."
-            : "We couldn't create your account. Please try again.",
+            : "We couldn’t create your account. Please try again.",
         );
       }
     }
@@ -179,12 +179,12 @@ export function SignUpForm({
   return (
     <div className="min-h-screen w-full pt-[60px] pb-[34px] px-4 md:px-8 max-w-7xl mx-auto text-heading">
       <div className="grid grid-cols-4 md:grid-cols-12 gap-4 md:gap-6">
-        <div className="col-span-4 md:col-start-4 md:col-span-6 flex flex-col gap-4 rounded-md bg-page p-4">
+        <div className="col-span-4 md:col-start-4 md:col-span-6 flex flex-col gap-4 rounded-md bg-page py-4">
           <header>
             <img
               src={icon}
               alt="Sustainable Saratoga Logo"
-              className="w-20 h-20 mx-auto"
+              className="mx-auto h-auto w-24"
             />
             <h1 className="type-h1 text-center">Create Account</h1>
           </header>
@@ -238,7 +238,7 @@ export function SignUpForm({
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="firstName">First Name</FieldLabel>
+              <FieldLabel htmlFor="firstName">First name</FieldLabel>
               <Input
                 id="firstName"
                 name="firstName"
@@ -263,7 +263,7 @@ export function SignUpForm({
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="lastName">Last Name</FieldLabel>
+              <FieldLabel htmlFor="lastName">Last name</FieldLabel>
               <Input
                 id="lastName"
                 name="lastName"
@@ -288,7 +288,7 @@ export function SignUpForm({
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="password">Create a Password</FieldLabel>
+              <FieldLabel htmlFor="password">Create a password</FieldLabel>
               <div className="relative w-full">
                 <Input
                   id="password"
@@ -381,7 +381,7 @@ export function SignUpForm({
 
             <Field>
               <FieldLabel htmlFor="confirmPassword">
-                Confirm Password
+                Confirm password
               </FieldLabel>
               <Input
                 id="confirmPassword"
@@ -450,7 +450,7 @@ export function SignUpForm({
                 disabled={isSubmitting}
                 className="type-btn-primary h-control w-full rounded-full bg-primary px-5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
-                {signUp.isPending ? "Creating Account..." : "Create Account"}
+                {signUp.isPending ? "Creating account..." : "Create account"}
               </button>
               <div className="flex items-center gap-6 py-4">
                 <Separator className="w-auto flex-1" />

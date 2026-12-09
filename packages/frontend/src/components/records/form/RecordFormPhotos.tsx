@@ -135,7 +135,7 @@ export function RecordFormPhotos({
       <Button
         type="button"
         variant="outline"
-        className="type-btn-secondary h-12 w-full rounded-pill border-primary bg-surface px-4 text-primary hover:bg-hover"
+        className="type-btn-secondary h-12 w-full rounded-pill border-dashed border-primary bg-surface px-4 text-primary hover:bg-hover"
         disabled={isAdding || remaining <= 0}
         onClick={() => fileInput.current?.click()}
       >

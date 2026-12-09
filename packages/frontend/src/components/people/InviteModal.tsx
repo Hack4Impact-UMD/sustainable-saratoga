@@ -25,10 +25,10 @@ import {
   SelectValue,
 } from "@frontend/components/ui/select.tsx";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@frontend/components/ui/tooltip.tsx";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@frontend/components/ui/popover.tsx";
 
 type EmailIssue =
   | "invalid-format"
@@ -114,7 +114,7 @@ function getEmailIssueCopy(issue: EmailIssue, email: string, detail?: string) {
     case "invalid-format":
       return {
         title: "Not a valid email address",
-        description: `Check "${email}" for typos. It should look like name@example.org.`,
+        description: `Check “${email}” for typos. It should look like name@example.org.`,
       };
     case "already-member":
       return {
@@ -335,8 +335,9 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                       }`}
                     >
                       {issueCopy ? (
-                        <Tooltip>
-                          <TooltipTrigger
+                        <Popover>
+                          <PopoverTrigger
+                            openOnHover
                             delay={0}
                             render={
                               <button
@@ -357,8 +358,8 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                               aria-hidden="true"
                             />
                             <span className="break-all">{address}</span>
-                          </TooltipTrigger>
-                          <TooltipContent
+                          </PopoverTrigger>
+                          <PopoverContent
                             id={`${tooltipId}-popup`}
                             role="tooltip"
                             side="bottom"
@@ -371,11 +372,11 @@ export function InviteModal({ people = [], sendInvites }: InviteModalProps) {
                             <span className="type-body block min-w-0 max-w-full break-words text-on-primary">
                               {issueCopy.description}
                             </span>
-                          </TooltipContent>
+                          </PopoverContent>
                           <span id={tooltipId} className="sr-only">
                             {issueCopy.title}. {issueCopy.description}
                           </span>
-                        </Tooltip>
+                        </Popover>
                       ) : (
                         <span className="break-all">{address}</span>
                       )}

@@ -47,7 +47,7 @@ export function ForgotPasswordForm({
       // Keep this message generic so the UI does not reveal whether an account
       // exists for a particular email address.
       setSubmitError(
-        "We couldn't send a reset link right now. Please try again.",
+        "We couldn’t send a reset link right now. Please try again.",
       );
     } finally {
       setIsSending(false);
@@ -58,7 +58,7 @@ export function ForgotPasswordForm({
     <ForgotPageShell>
       <h1 className="type-h1">Reset your password</h1>
       <p className="type-supporting mt-1">
-        We&apos;ll email you a link to set a new one.
+        We’ll email you a link to set a new one.
       </p>
 
       {/* Keep account-related failures generic to avoid revealing account existence. */}

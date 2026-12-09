@@ -84,11 +84,16 @@ function NewRecord({ members }: { members: MemberOption[] }) {
           queryClient.invalidateQueries(trpc.records.pathFilter()),
           queryClient.invalidateQueries(trpc.map.pathFilter()),
         ]);
-        notify("success", "Record created", {
-          label: "View on map",
-          onClick: () =>
-            void navigate({ to: "/", search: { record: record.id } }),
-        });
+        notify(
+          "success",
+          "Record created",
+          {
+            label: "View on map",
+            onClick: () =>
+              void navigate({ to: "/", search: { record: record.id } }),
+          },
+          "Synced",
+        );
         await navigate({
           to: "/records/$recordId",
           params: { recordId: record.id },

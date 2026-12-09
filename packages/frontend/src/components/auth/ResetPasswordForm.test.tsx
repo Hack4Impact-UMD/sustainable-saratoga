@@ -37,6 +37,13 @@ afterEach(() => {
 });
 
 describe("reset-link verification", () => {
+  it("names the account from the reset link", async () => {
+    renderForm();
+    expect(
+      await screen.findByText("For person@example.org"),
+    ).toBeInTheDocument();
+  });
+
   it.each([
     ["auth/expired-action-code", "This link has expired"],
     ["auth/invalid-action-code", "This link doesn’t work"],
@@ -104,7 +111,7 @@ describe("reset submission", () => {
     ["auth/weak-password", "Choose a stronger password."],
     [
       "auth/network-request-failed",
-      "We couldn't save your password. Please try again.",
+      "We couldn’t save your password. Please try again.",
     ],
   ])("keeps the form and allows resubmission for %s", async (code, message) => {
     vi.mocked(confirmPasswordReset).mockRejectedValueOnce({ code });

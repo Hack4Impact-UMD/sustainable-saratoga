@@ -42,7 +42,7 @@ function PeopleRoute() {
       <main className="mx-auto w-full max-w-md p-4">
         <p role="alert" className="flex items-center gap-2 text-error">
           <AlertCircle aria-hidden="true" className="size-5" />
-          Couldn&apos;t load your account.
+          Couldn’t load your account.
         </p>
         <button
           type="button"

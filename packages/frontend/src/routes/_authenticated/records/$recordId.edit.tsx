@@ -106,7 +106,7 @@ function EditRecord({
     trpc.records.update.mutationOptions({
       onSuccess: async () => {
         await queryClient.invalidateQueries(trpc.records.pathFilter());
-        notify("success", "Record saved");
+        notify("success", "Changes saved", undefined, "Synced");
         await navigate({
           to: "/records/$recordId",
           params: { recordId: saved.id },
@@ -164,7 +164,7 @@ function EditRecord({
               changes: toUpdateChanges(initial, form.values),
             });
           }}
-          className="h-9 px-4"
+          className={`h-9 rounded-pill px-4 disabled:opacity-100 ${update.isPending ? "" : "disabled:bg-divider disabled:text-body-muted"}`}
         >
           {update.isPending ? "Saving…" : "Save"}
         </Button>

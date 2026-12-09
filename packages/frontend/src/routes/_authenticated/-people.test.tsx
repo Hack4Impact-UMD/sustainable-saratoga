@@ -119,7 +119,7 @@ describe("/people route", () => {
     profileState.failOnce = true;
     const router = renderRoute("admin");
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Couldn't load your account",
+      "Couldn’t load your account",
     );
     expect(router.state.location.pathname).toBe("/people");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));

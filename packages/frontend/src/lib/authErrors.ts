@@ -48,7 +48,7 @@ export function passwordFieldError(password: string): string | undefined {
 // Banner messages for each error type
 const OFFLINE: AuthErrorContent = {
   variant: "offline",
-  title: "You're offline",
+  title: "You’re offline",
   message: "Connect to Wi-Fi or mobile data, then try again.",
   canRetry: true,
 };
@@ -154,6 +154,16 @@ export function authErrorMessage(
 
 function isOffline(): boolean {
   return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+/** Firebase rejected the email and password combination. */
+export function isWrongCredentials(error: unknown): boolean {
+  const code = getAuthErrorCode(error);
+  return (
+    code === "auth/invalid-credential" ||
+    code === "auth/user-not-found" ||
+    code === "auth/wrong-password"
+  );
 }
 
 function getAuthErrorCode(error: unknown): string | undefined {

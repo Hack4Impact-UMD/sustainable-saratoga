@@ -1,4 +1,4 @@
-import type { MapMarkersInput, TreeStatus } from "@repo/common";
+import type { MapMarker, MapMarkersInput, TreeStatus } from "@repo/common";
 
 // Order matches the Figma status list.
 export const STATUSES: readonly TreeStatus[] = [
@@ -12,12 +12,14 @@ export type Filters = {
   q: string; // text search, runs on the client
   years: number[]; // [] = all years
   statuses: TreeStatus[]; // all four = no status filter
+  members: string[]; // responsible member UIDs or "unassigned"; [] = anyone, runs on the client
 };
 
 export const DEFAULT_FILTERS: Filters = {
   q: "",
   years: [],
   statuses: [...STATUSES],
+  members: [],
 };
 
 export function allStatusesSelected(statuses: TreeStatus[]): boolean {
@@ -27,8 +29,14 @@ export function allStatusesSelected(statuses: TreeStatus[]): boolean {
 /** Number on the filter button badge. Search text doesn't count. */
 export function countActiveFilters(f: Filters): number {
   return (
-    (f.years.length > 0 ? 1 : 0) + (allStatusesSelected(f.statuses) ? 0 : 1)
+    (f.years.length > 0 ? 1 : 0) +
+    (allStatusesSelected(f.statuses) ? 0 : 1) +
+    (f.members.length > 0 ? 1 : 0)
   );
+}
+
+export function matchesMembers(marker: MapMarker, members: string[]): boolean {
+  return members.length === 0 || members.includes(marker.issuedBy);
 }
 
 /**
@@ -63,7 +71,11 @@ export function parseFilters(search: Record<string, unknown>): Filters {
       ? [...STATUSES]
       : STATUSES.filter((s) => statusParam.split(",").includes(s));
 
-  return { q, years, statuses };
+  const members = (asText(search.member)?.split(",") ?? []).filter(
+    (s) => s.trim() !== "",
+  );
+
+  return { q, years, statuses, members };
 }
 
 export function serializeFilters(f: Filters) {
@@ -74,5 +86,6 @@ export function serializeFilters(f: Filters) {
         ? [...f.years].sort((a, b) => a - b).join(",")
         : undefined,
     status: allStatusesSelected(f.statuses) ? undefined : f.statuses.join(","),
+    member: f.members.length > 0 ? f.members.join(",") : undefined,
   };
 }

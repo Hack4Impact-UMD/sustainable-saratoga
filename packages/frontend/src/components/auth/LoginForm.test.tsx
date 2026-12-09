@@ -167,7 +167,7 @@ it("tells an offline user to reconnect instead of waiting", async () => {
     target: { value: "a-long-password" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-  expect(await screen.findByText("You're offline")).toBeInTheDocument();
+  expect(await screen.findByText("You’re offline")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   onLine.mockRestore();
 });
@@ -175,4 +175,25 @@ it("tells an offline user to reconnect instead of waiting", async () => {
 it("sends a signed-out visit to no access without an email to sign in", async () => {
   const router = renderSignedOut("/no-access");
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+});
+
+it("clears and focuses the password after a wrong password", async () => {
+  vi.mocked(signInWithEmailAndPassword).mockRejectedValue({
+    code: "auth/invalid-credential",
+  });
+  renderSignedOut("/login");
+  fireEvent.change(await screen.findByLabelText("Email"), {
+    target: { value: "person@example.org" },
+  });
+  const password = screen.getByLabelText("Password");
+  fireEvent.change(password, { target: { value: "wrong-password" } });
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(
+    await screen.findByText(
+      "Email or password is incorrect. Please try again.",
+    ),
+  ).toBeInTheDocument();
+  expect(password).toHaveValue("");
+  expect(password).toHaveFocus();
+  expect(screen.getByLabelText("Email")).toHaveValue("person@example.org");
 });

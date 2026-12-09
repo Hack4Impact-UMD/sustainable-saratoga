@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
+  Circle,
   CircleAlert,
   CircleCheck,
   ClockAlert,
@@ -38,11 +39,13 @@ export interface ResetPasswordFormProps {
  */
 export function ResetPasswordForm({
   oobCode,
-  email,
+  email: linkEmail,
   onSuccess,
   onSendNewLink,
   onBackToSignIn,
 }: ResetPasswordFormProps) {
+  const [verifiedEmail, setVerifiedEmail] = useState<string>();
+  const email = linkEmail ?? verifiedEmail;
   const [state, setState] = useState<ResetState>("checking");
   const [verificationAttempt, setVerificationAttempt] = useState(0);
   const [password, setPassword] = useState("");
@@ -65,8 +68,10 @@ export function ResetPasswordForm({
       }
 
       try {
-        await verifyPasswordResetCode(auth, oobCode);
-        if (isCurrent) setState("form");
+        const codeEmail = await verifyPasswordResetCode(auth, oobCode);
+        if (!isCurrent) return;
+        setVerifiedEmail(codeEmail);
+        setState("form");
       } catch (error) {
         if (!isCurrent) return;
 
@@ -90,7 +95,7 @@ export function ResetPasswordForm({
 
     const nextPasswordError = getPasswordError(password);
     const nextConfirmationError =
-      confirmation === password ? undefined : "Passwords don't match yet.";
+      confirmation === password ? undefined : "Passwords don’t match yet.";
     setPasswordError(nextPasswordError);
     setConfirmationError(nextConfirmationError);
 
@@ -109,7 +114,7 @@ export function ResetPasswordForm({
         setPasswordError(
           code === "auth/weak-password"
             ? "Choose a stronger password."
-            : "We couldn't save your password. Please try again.",
+            : "We couldn’t save your password. Please try again.",
         );
     } finally {
       setIsSaving(false);
@@ -123,7 +128,7 @@ export function ResetPasswordForm({
   if (state === "error") {
     return (
       <ResetPageShell>
-        <h1 className="type-h1">We couldn&apos;t check this link</h1>
+        <h1 className="type-h1">We couldn’t check this link</h1>
         <p className="type-body-sm mt-4" role="alert">
           Please try again to continue resetting your password.
         </p>
@@ -184,7 +189,7 @@ export function ResetPasswordForm({
               <p className="type-body-strong text-warning">
                 Reset links work for 1 hour
               </p>
-              <p className="type-body-sm mt-1 text-warning">
+              <p className="type-body-sm mt-1 text-body">
                 Send a new one{email ? " to " : ""}
                 {email ? <strong>{email}</strong> : null} to continue.
               </p>
@@ -215,7 +220,7 @@ export function ResetPasswordForm({
               <p className="type-body-strong text-info">
                 Each reset link works once
               </p>
-              <p className="type-body-sm mt-1 text-info">
+              <p className="type-body-sm mt-1 text-body">
                 It may have been used already or copied incompletely. Send a new
                 link to continue.
               </p>
@@ -251,21 +256,6 @@ export function ResetPasswordForm({
           }}
           onToggleVisibility={() => setShowPassword((visible) => !visible)}
         />
-        <div className="rounded-md bg-pressed p-3">
-          <p className="type-body-strong">Your password needs</p>
-          {signUpPasswordRequirements.map(({ label, test }, index) => (
-            <p
-              key={label}
-              className={`type-body-sm${index === 0 ? " mt-1" : ""}`}
-            >
-              {test(password) ? "✓" : "○"} {label}
-            </p>
-          ))}
-          <p className="type-body-sm">
-            {password && password === confirmation ? "✓" : "○"} Both password
-            fields match
-          </p>
-        </div>
         <PasswordField
           id="confirm-password"
           label="Confirm new password"
@@ -278,6 +268,39 @@ export function ResetPasswordForm({
           }}
           onToggleVisibility={() => setShowConfirmation((visible) => !visible)}
         />
+        <div className="rounded-md bg-pressed p-3 text-left">
+          <p className="type-body-strong">Your password needs</p>
+          <ul className="mt-2 space-y-1">
+            {[
+              ...signUpPasswordRequirements.map(({ label, test }) => ({
+                label,
+                met: test(password),
+              })),
+              {
+                label: "Both password fields match",
+                met: password !== "" && password === confirmation,
+              },
+            ].map(({ label, met }) => (
+              <li
+                key={label}
+                className={`flex items-center gap-2 ${
+                  met ? "type-body-strong text-success" : "type-body-sm"
+                }`}
+              >
+                {met ? (
+                  <CircleCheck className="size-5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Circle
+                    className="size-5 shrink-0 text-body-muted"
+                    aria-hidden="true"
+                  />
+                )}
+                {label}
+                <span className="sr-only">{met ? " (done)" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <button
           className="type-btn-primary h-control w-full rounded-pill bg-primary px-4 hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-disabled-fill"
           type="submit"

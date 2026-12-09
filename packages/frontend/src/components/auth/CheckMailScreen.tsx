@@ -67,7 +67,7 @@ export function CheckMailScreen({
         <h1 className="type-h1">Check your email</h1>
         <p className="type-supporting mt-1">
           If <strong>{email || "your email address"}</strong> has an account,
-          we&apos;ve sent a reset link.
+          we’ve sent a reset link.
         </p>
 
         {/* The banner changes after a successful resend; both states keep the same layout. */}
@@ -81,7 +81,7 @@ export function CheckMailScreen({
               />
               <div className="text-left">
                 <p className="type-body-strong text-success">New link sent</p>
-                <p className="type-body-sm mt-1 text-success">
+                <p className="type-body-sm mt-1 text-body">
                   Use the newest email—earlier links no longer work. This one
                   expires in 1 hour.
                 </p>
@@ -100,7 +100,7 @@ export function CheckMailScreen({
                 <p className="type-body-strong text-info">
                   The link expires in 1 hour
                 </p>
-                <p className="type-body-sm mt-1 text-info">
+                <p className="type-body-sm mt-1 text-body">
                   Not there after a few minutes? Check your spam folder.
                 </p>
               </div>
@@ -110,7 +110,7 @@ export function CheckMailScreen({
 
         {resendError ? (
           <p className="type-error mt-3">
-            We couldn&apos;t send another link. Please try again.
+            We couldn’t send another link. Please try again.
           </p>
         ) : null}
 

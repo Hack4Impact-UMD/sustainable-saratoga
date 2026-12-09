@@ -114,15 +114,15 @@ describe("InviteModal email chips", () => {
     });
     const descriptionId = chipTrigger.getAttribute("aria-describedby");
     expect(document.getElementById(descriptionId ?? "")).toHaveTextContent(
-      'Not a valid email address. Check "casey@example" for typos. It should look like name@example.org.',
+      "Not a valid email address. Check “casey@example” for typos. It should look like name@example.org.",
     );
 
-    fireEvent.focus(chipTrigger);
+    fireEvent.click(chipTrigger);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
       "Not a valid email address",
     );
     expect(screen.getByRole("tooltip")).toHaveTextContent(
-      'Check "casey@example" for typos. It should look like name@example.org.',
+      "Check “casey@example” for typos. It should look like name@example.org.",
     );
   });
 
@@ -132,7 +132,7 @@ describe("InviteModal email chips", () => {
 
     fireEvent.change(input, { target: { value: longAddress } });
     fireEvent.keyDown(input, { key: "Enter" });
-    fireEvent.focus(
+    fireEvent.click(
       screen.getByRole("button", {
         name: `Invalid email address: ${longAddress}`,
       }),

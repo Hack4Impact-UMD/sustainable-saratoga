@@ -157,7 +157,7 @@ export function PeoplePage() {
       focusAfterRemoval(visible, target.uid);
       skipDialogRestore.current = true;
       setRemoveTarget(null);
-      notify("success", `${target.name}'s access was removed.`);
+      notify("success", `${target.name}’s access was removed.`);
     } catch (error) {
       if (generation !== sessionGeneration()) return;
       const failure = classifyRowFailure(error);
@@ -179,7 +179,7 @@ export function PeoplePage() {
     inFlight.current = true;
     if (navigator.onLine === false) {
       inFlight.current = false;
-      notify("error", "You're offline. Nothing was changed.");
+      notify("error", "You’re offline. Nothing was changed.");
       return;
     }
     const generation = sessionGeneration();
@@ -191,13 +191,13 @@ export function PeoplePage() {
         await dropRow(person.id, generation);
         if (generation !== sessionGeneration()) return;
         focusAfterRemoval(people, person.id);
-        notify("success", "Invite canceled.");
+        notify("success", "Invite canceled");
         return;
       }
       const result = await resendInvite.mutateAsync({ inviteId: person.id });
       if (generation !== sessionGeneration()) return;
       if (!result.ok) {
-        notify("error", "Couldn't resend the invite. Try again.");
+        notify("error", "Couldn’t resend the invite. Try again.");
         return;
       }
       await queryClient.cancelQueries({ queryKey: listKey });
@@ -228,14 +228,14 @@ export function PeoplePage() {
       } else if (failure === "unknown") {
         notify(
           "error",
-          "Couldn't confirm the result. Check the refreshed list.",
+          "Couldn’t confirm the result. Check the refreshed list.",
         );
         void queryClient.invalidateQueries({ queryKey: listKey });
       } else if (action === "cancel") {
-        notify("error", "Couldn't cancel the invite. Try again.");
+        notify("error", "Couldn’t cancel the invite. Try again.");
         void queryClient.invalidateQueries({ queryKey: listKey });
       } else {
-        notify("error", "Couldn't resend the invite. Try again.");
+        notify("error", "Couldn’t resend the invite. Try again.");
         void queryClient.invalidateQueries({ queryKey: listKey });
       }
     } finally {
@@ -271,7 +271,7 @@ export function PeoplePage() {
         <div className="flex items-start gap-2 p-4 text-error">
           <AlertCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
           <p role="alert" className="type-body">
-            The people list couldn&apos;t load.
+            The people list couldn’t load.
           </p>
           <button
             type="button"
@@ -349,7 +349,7 @@ export function PeoplePage() {
           <div className="mb-2 flex items-center gap-2 text-error">
             <AlertCircle aria-hidden="true" className="size-5 shrink-0" />
             <p role="alert" className="type-body">
-              The people list couldn&apos;t refresh.
+              The people list couldn’t refresh.
             </p>
             <button
               type="button"
