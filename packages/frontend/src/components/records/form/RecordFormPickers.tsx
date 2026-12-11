@@ -5,6 +5,7 @@
  * `id` goes on the trigger so the field label focuses it.
  */
 import { useId, useState } from "react";
+import { cn } from "cn";
 import { Check, ChevronDown, UserRound } from "lucide-react";
 import { treeSpecies } from "@repo/common";
 import type { TreeSpecies } from "@repo/common";
@@ -195,10 +196,17 @@ export function MemberPicker({
   members,
   invalid,
   describedBy,
+  label = "Responsible member",
+  allowUnassigned = true,
+  triggerClassName,
 }: PickerBase & {
   value: string | null;
   onChange: (memberUid: string | null) => void;
   members: readonly MemberOption[];
+  label?: string;
+  /** Offer "Unassigned" (null) as a choice. */
+  allowUnassigned?: boolean;
+  triggerClassName?: string;
 }) {
   const { user } = useAuth();
   const radioGroupName = useId();
@@ -211,13 +219,17 @@ export function MemberPicker({
         "Former member");
 
   const options = [
-    {
-      key: "unassigned",
-      name: "Unassigned",
-      role: "No responsible member",
-      value: null,
-      isYou: false,
-    },
+    ...(allowUnassigned
+      ? [
+          {
+            key: "unassigned",
+            name: "Unassigned",
+            role: "No responsible member",
+            value: null,
+            isYou: false,
+          },
+        ]
+      : []),
     ...members.map((member) => ({
       key: member.uid,
       name: member.name,
@@ -252,13 +264,16 @@ export function MemberPicker({
           <button
             id={id}
             type="button"
-            aria-label={`Responsible member: ${selectedName}`}
+            aria-label={`${label}: ${selectedName}`}
             aria-haspopup="dialog"
             aria-expanded={open}
             aria-describedby={describedBy}
             aria-controls={`${id}-sheet`}
             data-invalid={invalid || undefined}
-            className="flex h-11 w-full items-center justify-between rounded-input border border-input bg-transparent px-3 type-body text-heading transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:border-focus aria-expanded:ring-2 aria-expanded:ring-ring/50 data-[invalid]:border-destructive data-[invalid]:ring-2 data-[invalid]:ring-destructive/20"
+            className={cn(
+              "flex h-11 w-full items-center justify-between rounded-input border border-input bg-transparent px-3 type-body text-heading transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:border-focus aria-expanded:ring-2 aria-expanded:ring-ring/50 data-[invalid]:border-destructive data-[invalid]:ring-2 data-[invalid]:ring-destructive/20",
+              triggerClassName,
+            )}
           />
         }
       >
@@ -280,7 +295,7 @@ export function MemberPicker({
         className="max-h-[78dvh] gap-0 overflow-hidden p-4"
       >
         <SheetTitle className="pr-14 text-heading font-[Lora]">
-          Responsible member
+          {label}
         </SheetTitle>
         <div className="shrink-0 pt-3 pb-2 text-[#757575]">
           <PeopleSearchInput
@@ -293,7 +308,7 @@ export function MemberPicker({
         </div>
         <div
           role="radiogroup"
-          aria-label="Responsible member options"
+          aria-label={`${label} options`}
           className="min-h-0 overflow-y-auto"
         >
           {filteredOptions.length > 0 ? (
