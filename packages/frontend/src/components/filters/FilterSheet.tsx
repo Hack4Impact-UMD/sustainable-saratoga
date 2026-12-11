@@ -13,6 +13,7 @@ import {
 } from "@frontend/components/ui/sheet.tsx";
 import { StatusMarker } from "@frontend/components/status/StatusMarker.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
+import { useIsDesktop } from "@frontend/lib/useIsDesktop.ts";
 import {
   STATUSES,
   allStatusesSelected,
@@ -45,6 +46,7 @@ export function FilterSheet({
   onApply,
   query,
 }: FilterSheetProps) {
+  const isDesktop = useIsDesktop();
   return (
     <Sheet
       open={open}
@@ -52,11 +54,12 @@ export function FilterSheet({
         if (!isOpen) onClose();
       }}
     >
-      {/* Full screen: replaces the bottom sheet's auto height, gap and rounded top. */}
+      {/* Phone: full screen. Desktop: a panel beside the menu, under the top bar. */}
       <SheetContent
-        side="bottom"
+        side={isDesktop ? "left" : "bottom"}
         showCloseButton={false}
-        className="max-h-dvh gap-0 p-0 data-[side=bottom]:h-dvh data-[side=bottom]:rounded-none"
+        overlayClassName={isDesktop ? "opacity-0" : undefined}
+        className="max-h-dvh gap-0 p-0 data-[side=bottom]:h-dvh data-[side=bottom]:rounded-none data-[side=left]:top-16 data-[side=left]:left-18 data-[side=left]:h-auto data-[side=left]:w-125 data-[side=left]:sm:max-w-none"
       >
         {/* Unmounts when the sheet closes, so the draft resets on every open. */}
         <FilterSheetBody
