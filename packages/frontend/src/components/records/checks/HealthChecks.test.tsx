@@ -18,7 +18,10 @@ const addCheck = vi.hoisted(() =>
   vi.fn<(input: Record<string, unknown>) => Promise<SavedHealthCheck>>(),
 );
 
+const compress = vi.hoisted(() => vi.fn<(file: File) => Promise<string>>());
+
 vi.mock("@frontend/lib/firebase.ts", () => ({ auth: {} }));
+vi.mock("@frontend/lib/compressPhoto.ts", () => ({ compressPhoto: compress }));
 vi.mock("@frontend/lib/notify.tsx", () => ({
   notify: vi.fn<(variant: "success" | "error", message: string) => void>(),
 }));
@@ -78,7 +81,9 @@ function today() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
-function renderChecks() {
+const retryMembers = vi.fn<() => void>();
+
+function renderChecks(memberList: typeof members | null = members) {
   const auth: AuthState = {
     isPending: false,
     isAuthed: true,
@@ -91,14 +96,18 @@ function renderChecks() {
       }
     >
       <AuthContext.Provider value={auth}>
-        <HealthChecks record={record} members={members} />
+        <HealthChecks
+          record={record}
+          members={memberList ?? undefined}
+          onRetryMembers={retryMembers}
+        />
       </AuthContext.Provider>
     </QueryClientProvider>,
   );
 }
 
 async function choosePruning(...options: string[]) {
-  fireEvent.click(screen.getByRole("button", { name: /^Pruning done:/ }));
+  fireEvent.click(screen.getByRole("combobox", { name: /^Pruning done:/ }));
   for (const option of options) {
     fireEvent.click(await screen.findByRole("checkbox", { name: option }));
   }
@@ -175,6 +184,7 @@ describe("Pruning & health checks", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(addCheck.mock.calls[0]?.[0]).toEqual({
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       recordId: record.id,
       date: today(),
       checkedByUid: "me",
@@ -200,6 +210,16 @@ describe("Pruning & health checks", () => {
       await within(dialog).findByText("Choose the pruning done, or None."),
     ).toBeVisible();
     expect(addCheck).not.toHaveBeenCalled();
+    expect(
+      within(dialog).getByRole("combobox", { name: /^Pruning done:/ }),
+    ).toHaveAttribute("aria-invalid", "true");
+    expect(
+      within(dialog).getByRole("combobox", { name: /^Pruning done:/ }),
+    ).toHaveAttribute("aria-required", "true");
+    expect(within(dialog).getByLabelText("Date")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
 
     await choosePruning("Trim tree", "None");
     expect(screen.getByRole("checkbox", { name: "None" })).toBeChecked();
@@ -208,5 +228,50 @@ describe("Pruning & health checks", () => {
     ).not.toBeChecked();
     fireEvent.click(screen.getByRole("checkbox", { name: "Trim tree" }));
     expect(screen.getByRole("checkbox", { name: "None" })).not.toBeChecked();
+  });
+
+  it("waits for a chosen photo before saving", async () => {
+    let finish: (src: string) => void = () => {};
+    compress.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    renderChecks();
+    fireEvent.click(await screen.findByRole("button", { name: "Add check" }));
+    const dialog = await screen.findByRole("dialog", { name: "New check" });
+    await choosePruning("None");
+    fireEvent.change(within(dialog).getByTestId("check-photo-input"), {
+      target: { files: [new File(["x"], "tree.jpg", { type: "image/jpeg" })] },
+    });
+
+    const save = within(dialog).getByRole("button", { name: "Save check" });
+    await waitFor(() => expect(save).toBeDisabled());
+    fireEvent.submit(save.closest("form") as HTMLFormElement);
+    expect(addCheck).not.toHaveBeenCalled();
+
+    finish("data:image/jpeg;base64,AAAA");
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(addCheck.mock.calls[0]?.[0]).toMatchObject({
+        photo: "data:image/jpeg;base64,AAAA",
+      }),
+    );
+  });
+
+  it("asks to retry when the members can't load instead of naming everyone a former member", async () => {
+    store.checks = [check({ id: "old" })];
+    renderChecks(null);
+    const list = await screen.findByRole("list", {
+      name: "Checks, newest first",
+    });
+    expect(list).not.toHaveTextContent("Former member");
+    expect(screen.queryByRole("button", { name: "Add check" })).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn’t load members",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retryMembers).toHaveBeenCalledTimes(1);
   });
 });

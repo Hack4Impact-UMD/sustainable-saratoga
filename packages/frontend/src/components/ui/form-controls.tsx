@@ -328,10 +328,12 @@ export function DateInput({
   describedBy,
   className,
   formatted = false,
+  required,
 }: ControlProps & {
   value: string;
   onChange: (value: string) => void;
   className?: string;
+  required?: boolean;
   /**
    * Shows the day as "Nov 19, 2026" with no calendar button; tapping the
    * field opens the picker. The native format shows while it has focus.
@@ -349,6 +351,7 @@ export function DateInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onClick={formatted ? () => input.current?.showPicker?.() : undefined}
+        aria-required={required || undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         className={cn(

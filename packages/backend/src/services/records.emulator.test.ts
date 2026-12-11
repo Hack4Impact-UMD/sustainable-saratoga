@@ -302,6 +302,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
       ).resolves.toEqual([]);
 
       const first = await records.addHealthCheck({
+        id: crypto.randomUUID(),
         recordId: created.id,
         date: "2026-04-25",
         checkedByUid: volunteerUid,
@@ -318,16 +319,24 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         createdBy: volunteerUid,
       });
 
-      const latest = await recordsAs(adminUid).addHealthCheck({
+      const latestInput = {
+        id: crypto.randomUUID(),
         recordId: created.id,
         date: "2026-09-14",
         checkedByUid: volunteerUid,
         pruning: ["Remove dead branches", "Trim tree"],
         photo: "data:image/jpeg;base64,AAAA",
-      });
+      };
+      const latest = await recordsAs(adminUid).addHealthCheck(latestInput);
       paths.add(`trees/${created.id}/healthChecks/${latest.id}`);
       expect(latest.id).not.toBe(first.id);
       expect(latest.createdBy).toBe(adminUid);
+      await expect(
+        recordsAs(adminUid).addHealthCheck(latestInput),
+      ).resolves.toEqual(latest);
+      await expect(records.addHealthCheck(latestInput)).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
 
       await expect(
         records.healthChecks({ recordId: created.id }),
@@ -338,6 +347,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
     it("refuses checks for a missing record or an inactive member", async () => {
       const created = await create(volunteerUid, address("11 Checkup Ct"));
       const check = {
+        id: crypto.randomUUID(),
         recordId: created.id,
         date: "2026-09-14",
         checkedByUid: volunteerUid,

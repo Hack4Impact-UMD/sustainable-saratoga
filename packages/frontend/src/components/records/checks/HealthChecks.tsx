@@ -14,32 +14,52 @@ import { trpc } from "@frontend/lib/trpc.ts";
 export function HealthChecks({
   record,
   members,
+  onRetryMembers,
 }: {
   record: Pick<TreeRecord, "id" | "address" | "species">;
-  members: readonly MemberOption[];
+  /** Undefined when the member list failed to load. */
+  members: readonly MemberOption[] | undefined;
+  onRetryMembers: () => void;
 }) {
   const [adding, setAdding] = useState(false);
   const checksQuery = useQuery(
     trpc.records.healthChecks.queryOptions({ recordId: record.id }),
   );
   const nameOf = (uid: string) =>
-    members.find((member) => member.uid === uid)?.name ?? "Former member";
+    members
+      ? (members.find((member) => member.uid === uid)?.name ?? "Former member")
+      : null;
 
-  const addButton = (dashed: boolean) => (
-    <Button
-      type="button"
-      variant="outline"
-      onClick={() => setAdding(true)}
-      className={
-        dashed
-          ? "type-btn-secondary h-12 w-full rounded-pill border-dashed border-primary bg-surface px-4 text-primary hover:bg-hover"
-          : "type-btn-secondary h-11 shrink-0 rounded-pill border-primary bg-surface px-4 text-primary hover:bg-hover"
-      }
-    >
-      <Plus aria-hidden="true" className="size-5" />
-      Add check
-    </Button>
-  );
+  const addButton = (dashed: boolean) =>
+    members ? (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setAdding(true)}
+        className={
+          dashed
+            ? "type-btn-secondary h-12 w-full rounded-pill border-dashed border-primary bg-surface px-4 text-primary hover:bg-hover"
+            : "type-btn-secondary h-11 shrink-0 rounded-pill border-primary bg-surface px-4 text-primary hover:bg-hover"
+        }
+      >
+        <Plus aria-hidden="true" className="size-5" />
+        Add check
+      </Button>
+    ) : (
+      <div className="flex flex-col items-start gap-2">
+        <p role="alert" className="type-body-sm text-error">
+          Couldn’t load members, so checks can’t be added yet.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-10 rounded-pill px-4"
+          onClick={onRetryMembers}
+        >
+          Try again
+        </Button>
+      </div>
+    );
 
   let content;
   if (checksQuery.isPending) {
@@ -143,7 +163,7 @@ export function HealthChecks({
       {content}
       <AddCheckDialog
         record={record}
-        members={members}
+        members={members ?? []}
         open={adding}
         onOpenChange={setAdding}
       />

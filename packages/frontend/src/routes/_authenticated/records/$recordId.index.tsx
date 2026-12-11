@@ -46,7 +46,8 @@ function RecordPage() {
         healthChecks={
           <HealthChecks
             record={record}
-            members={activeMembersQuery.data ?? []}
+            members={activeMembersQuery.data}
+            onRetryMembers={() => void activeMembersQuery.refetch()}
           />
         }
       />

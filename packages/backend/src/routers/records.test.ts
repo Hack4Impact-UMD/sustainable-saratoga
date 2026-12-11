@@ -44,6 +44,7 @@ const signedIn = caller({
 });
 
 const check = {
+  id: "0b6d7a0e-7c2f-4f39-9a51-2f0d3c8e5b14",
   recordId: id,
   date: "2026-09-14",
   checkedByUid: "member",
@@ -138,6 +139,7 @@ it("rejects an invalid check before calling persistence", async () => {
     { ...check, pruning: [] },
     { ...check, pruning: ["None", "Trim tree"] },
     { ...check, date: "Sep 14" },
+    { ...check, date: "2026-13-01" },
     { ...check, recordId: "../trees" },
   ]) {
     await expect(signedIn.addHealthCheck(bad)).rejects.toMatchObject({

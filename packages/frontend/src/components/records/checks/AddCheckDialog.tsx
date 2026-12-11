@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, XIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { cn } from "cn";
 import {
@@ -99,7 +99,9 @@ function CheckForm({
   );
   const [pruning, setPruning] = useState<string[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [notes, setNotes] = useState("");
+  const checkId = useMemo(() => crypto.randomUUID(), []);
   const [showErrors, setShowErrors] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -145,11 +147,13 @@ function CheckForm({
       onSubmit={(event) => {
         event.preventDefault();
         setSaveError(null);
+        if (photoBusy) return;
         if (!checkedBy || Object.values(errors).some(Boolean)) {
           setShowErrors(true);
           return;
         }
         add.mutate({
+          id: checkId,
           recordId,
           date,
           checkedByUid: checkedBy,
@@ -170,6 +174,7 @@ function CheckForm({
               onChange={setDate}
               className={prefilled}
               formatted
+              required
             />
           )}
         </FormField>
@@ -203,7 +208,13 @@ function CheckForm({
       </FormField>
       <FormField label="Photo" optional group>
         {({ labelId }) => (
-          <CheckPhoto labelledBy={labelId} value={photo} onChange={setPhoto} />
+          <CheckPhoto
+            labelledBy={labelId}
+            value={photo}
+            onChange={setPhoto}
+            busy={photoBusy}
+            onBusyChange={setPhotoBusy}
+          />
         )}
       </FormField>
       <FormField label="Notes" optional>
@@ -234,7 +245,7 @@ function CheckForm({
         <Button
           type="submit"
           className="type-btn-primary h-12 rounded-pill px-6"
-          disabled={add.isPending}
+          disabled={add.isPending || photoBusy}
         >
           {add.isPending ? "Saving…" : "Save check"}
         </Button>
@@ -282,8 +293,14 @@ function PruningPicker({
             ref={triggerRef}
             id={id}
             type="button"
+            role="combobox"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-controls={`${id}-options`}
             aria-label={`Pruning done: ${summary || "none chosen"}`}
             aria-describedby={describedBy}
+            aria-required="true"
+            aria-invalid={invalid || undefined}
             data-invalid={invalid || undefined}
             className="type-body flex h-12 w-full items-center justify-between gap-2 rounded-input border border-input bg-surface px-4 text-left text-heading outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:border-primary aria-expanded:ring-1 aria-expanded:ring-primary data-[invalid]:border-destructive data-[invalid]:ring-2 data-[invalid]:ring-destructive/20"
           />
@@ -301,6 +318,7 @@ function PruningPicker({
         />
       </PopoverTrigger>
       <PopoverContent
+        id={`${id}-options`}
         sideOffset={4}
         aria-label="Pruning done options"
         className="w-(--anchor-width) max-w-none rounded-md border border-divider bg-surface p-2 text-body shadow-2"
@@ -337,13 +355,17 @@ function CheckPhoto({
   labelledBy,
   value,
   onChange,
+  busy,
+  onBusyChange: setBusy,
 }: {
   labelledBy: string;
   value: string | null;
   onChange: (photo: string | null) => void;
+  /** True while a chosen photo is being shrunk; saving waits for it. */
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function pick(file: File | undefined) {

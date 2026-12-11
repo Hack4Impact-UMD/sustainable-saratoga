@@ -22,11 +22,13 @@ export const MAX_CHECK_PHOTO_BYTES = 800_000;
 export const MAX_CHECK_NOTES_LENGTH = 2000;
 
 /** A calendar day, "2026-09-14". */
-const checkDate = type(/^\d{4}-\d{2}-\d{2}$/).narrow(
-  (value, ctx) =>
-    new Date(`${value}T00:00Z`).toISOString().startsWith(value) ||
-    ctx.mustBe("a real date"),
-);
+const checkDate = type(/^\d{4}-\d{2}-\d{2}$/).narrow((value, ctx) => {
+  const day = new Date(`${value}T00:00Z`);
+  return (
+    (Number.isFinite(day.getTime()) && day.toISOString().startsWith(value)) ||
+    ctx.mustBe("a real date")
+  );
+});
 
 const pruningDone = nonEmptyTrimmed
   .to("string <= 60")
@@ -50,6 +52,8 @@ const checkNotes = type("string.trim")
 
 export const addHealthCheckInput = type({
   "+": "reject",
+  /** Made by the browser, so a replayed offline save can't add the check twice. */
+  id: "string.uuid",
   recordId: treeRecordId,
   date: checkDate,
   checkedByUid: memberUid,

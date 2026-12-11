@@ -31,12 +31,24 @@ export async function listHealthChecks(
 export function addHealthCheck(
   db: Firestore,
   actorUid: string,
-  { recordId, photo, notes, ...input }: AddHealthCheckInput,
+  { recordId, id, photo, notes, ...input }: AddHealthCheckInput,
 ): Promise<SavedHealthCheck> {
   const tree = db.collection("trees").doc(recordId);
+  const ref = tree.collection("healthChecks").doc(id);
   return db.runTransaction(async (transaction) => {
-    const record = await transaction.get(tree);
+    const [record, existing] = await Promise.all([
+      transaction.get(tree),
+      transaction.get(ref),
+    ]);
     if (!record.exists) throw recordNotFound();
+    if (existing.exists) {
+      const saved = healthCheckDocument.assert(existing.data());
+      if (saved.createdBy === actorUid) return saved;
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "This check was already saved.",
+      });
+    }
     await requireActiveAssignee(
       db,
       transaction,
@@ -44,7 +56,6 @@ export function addHealthCheck(
       "Choose an active member for Checked by.",
     );
 
-    const ref = tree.collection("healthChecks").doc();
     const check = healthCheckDocument.assert({
       ...input,
       id: ref.id,
