@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import {
   LogOut,
   Map,
@@ -9,8 +8,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { useAuth } from "@frontend/lib/useAuth.ts";
-import { trpc } from "@frontend/lib/trpc.ts";
+import { useMenuProfile } from "@frontend/lib/useMenuProfile.ts";
 import {
   Sheet,
   SheetClose,
@@ -31,29 +29,10 @@ export function MenuDrawer({
   onSignOut,
   signOutPending,
 }: MenuDrawerProps) {
-  const { user } = useAuth();
   const { pathname } = useLocation();
-  const { data, isError } = useQuery(trpc.users.me.queryOptions());
-  const profile = data?.session.uid === user?.uid ? data?.profile : null;
+  const { profile, fullName, initials, roleLabel } = useMenuProfile();
   const recordsSelected = pathname === "/" || pathname.startsWith("/records/");
   const peopleSelected = pathname === "/people";
-  const fullName = profile
-    ? `${profile.firstName} ${profile.lastName}`
-    : user?.displayName || user?.email?.split("@")[0] || "Account";
-  const initials = fullName
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter((initial): initial is string => initial !== undefined)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-  const roleLabel = isError
-    ? "Profile unavailable"
-    : profile?.role === "admin"
-      ? "Admin"
-      : profile?.role === "volunteer"
-        ? "Volunteer"
-        : null;
 
   return (
     <Sheet

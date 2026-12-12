@@ -7,7 +7,14 @@ import { MapOverlays } from "@frontend/components/map/MapOverlays.tsx";
 import { MapView } from "@frontend/components/map/MapView.tsx";
 import { matchesSearch } from "@frontend/lib/search.ts";
 import { useMapCamera } from "@frontend/components/map/useMapCamera.ts";
-import { SearchBar } from "@frontend/components/search/SearchBar.tsx";
+import {
+  FilterChips,
+  SearchBar,
+} from "@frontend/components/search/SearchBar.tsx";
+import {
+  RecordsPanel,
+  RecordsTable,
+} from "@frontend/components/landing/DesktopRecords.tsx";
 import { TreeList } from "@frontend/components/landing/TreeList.tsx";
 import type { SheetState } from "@frontend/components/landing/TreeList.tsx";
 import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
@@ -21,6 +28,7 @@ import {
 } from "@frontend/lib/filters.ts";
 import type { Filters } from "@frontend/lib/filters.ts";
 import { trpc } from "@frontend/lib/trpc.ts";
+import { useIsDesktop } from "@frontend/lib/useIsDesktop.ts";
 
 /** Keeps only a non-empty record ID from the root route's search params. */
 export function validateSearch(search: Record<string, unknown>): {
@@ -67,8 +75,10 @@ const STATUS_LABEL: Record<TreeStatus, string> = {
 function Home() {
   const navigate = useNavigate();
   const { record, sheet = "partial" } = Route.useSearch();
+  const isDesktop = useIsDesktop();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [recenterCount, setRecenterCount] = useState(0);
   const [appliedFilters, setAppliedFilters] =
     useState<Filters>(DEFAULT_FILTERS);
   const markersQuery = useQuery(
@@ -169,6 +179,91 @@ function Home() {
     });
   }
 
+  const filterSheet = (
+    <FilterSheet
+      open={isFilterOpen}
+      onClose={() => setIsFilterOpen(false)}
+      applied={appliedFilters}
+      onApply={setAppliedFilters}
+      query={query}
+    />
+  );
+
+  if (isDesktop) {
+    const records = {
+      markers,
+      isLoading: markersQuery.isPending,
+      isError: markersQuery.isError,
+      memberNames,
+      onClearFilters: isFiltering ? clearFilters : undefined,
+    };
+    const searchBar = (
+      <SearchBar
+        inlineFilter
+        query={query}
+        activeFilterCount={countActiveFilters(appliedFilters)}
+        activeFilters={activeFilters}
+        onQueryChange={setQuery}
+        onFilterClick={() => setIsFilterOpen(true)}
+        onRemoveFilter={removeFilter}
+      />
+    );
+
+    return (
+      <main className="flex h-dvh pt-16 pl-18">
+        {sheet === "expanded" ? (
+          <RecordsTable
+            {...records}
+            onShowMap={() => handleSheetChange("partial")}
+            search={
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="w-100">{searchBar}</div>
+                <FilterChips filters={activeFilters} onRemove={removeFilter} />
+              </div>
+            }
+          />
+        ) : (
+          <>
+            <div className="relative min-w-0 flex-1">
+              <MapView
+                markers={markers}
+                selectedId={selectedMarker?.id}
+                onMarkerSelect={handleMarkerSelect}
+                renderMarker={renderDesktopMarker}
+              >
+                <RecordCamera
+                  marker={selectedMarker}
+                  recenterCount={recenterCount}
+                />
+                <MapOverlays showNewRecord={false} />
+              </MapView>
+              <div className="absolute top-6 left-6 z-20 w-100 max-w-[calc(100%-3rem)]">
+                {searchBar}
+                <FilterChips
+                  filters={activeFilters}
+                  onRemove={removeFilter}
+                  className="mt-3"
+                />
+              </div>
+            </div>
+            <RecordsPanel
+              {...records}
+              selectedId={selectedMarker?.id}
+              onSelect={(id) =>
+                id === selectedMarker?.id
+                  ? setRecenterCount((count) => count + 1)
+                  : handleMarkerSelect(id)
+              }
+              onShowTable={() => handleSheetChange("expanded")}
+              className="w-[clamp(26rem,50%,43.75rem)] border-l border-divider"
+            />
+          </>
+        )}
+        {filterSheet}
+      </main>
+    );
+  }
+
   return (
     <main
       className={`relative flex h-dvh flex-col ${sheet === "expanded" ? "pt-16" : ""}`}
@@ -211,13 +306,7 @@ function Home() {
         />
       </div>
 
-      <FilterSheet
-        open={isFilterOpen}
-        onClose={() => setIsFilterOpen(false)}
-        applied={appliedFilters}
-        onApply={setAppliedFilters}
-        query={query}
-      />
+      {filterSheet}
     </main>
   );
 }
@@ -230,15 +319,21 @@ export function findSelectedMarker(
   return markers.find((marker) => marker.id === record);
 }
 
-/** Pans the map to the marker selected by the URL. */
-function RecordCamera({ marker }: { marker?: MapMarkerData }) {
+/** Pans the map to the marker selected by the URL, and again on each recenter. */
+function RecordCamera({
+  marker,
+  recenterCount = 0,
+}: {
+  marker?: MapMarkerData;
+  recenterCount?: number;
+}) {
   const { panTo } = useMapCamera();
 
   useEffect(() => {
     if (marker) {
       panTo({ lat: marker.lat, lng: marker.lng });
     }
-  }, [marker, panTo]);
+  }, [marker, panTo, recenterCount]);
 
   return null;
 }
@@ -251,5 +346,19 @@ function renderMarker(marker: MapMarkerData, selected: boolean) {
       width={selected ? 36 : 28}
       selected={selected}
     />
+  );
+}
+
+/** Desktop pins also name the selected record's address above the pin. */
+function renderDesktopMarker(marker: MapMarkerData, selected: boolean) {
+  return (
+    <span className="flex flex-col items-center gap-1.5">
+      {selected && (
+        <span className="type-badge rounded-input bg-surface px-3 py-1.5 whitespace-nowrap text-heading shadow-1">
+          {marker.address}
+        </span>
+      )}
+      {renderMarker(marker, selected)}
+    </span>
   );
 }

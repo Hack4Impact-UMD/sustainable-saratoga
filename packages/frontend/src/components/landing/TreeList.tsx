@@ -3,28 +3,9 @@ import { List, MapIcon, SearchX } from "lucide-react";
 import { useRef } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 import { TreeRow } from "@frontend/components/landing/TreeRow.tsx";
+import { byAddress } from "@frontend/lib/recordSort.ts";
 
 export type SheetState = "collapsed" | "partial" | "expanded";
-
-function compareText(a: string, b: string): number {
-  return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
-}
-
-/** "12 Maple Hollow Ln" sorts by street, then house number, then tree number. */
-function byAddress(a: MapMarker, b: MapMarker): number {
-  const [streetA, houseA] = splitAddress(a.address);
-  const [streetB, houseB] = splitAddress(b.address);
-  return (
-    compareText(streetA, streetB) ||
-    compareText(houseA, houseB) ||
-    a.treeNumber - b.treeNumber
-  );
-}
-
-function splitAddress(address: string): [street: string, house: string] {
-  const match = /^(\d\S*)\s+(.+)$/.exec(address.trim());
-  return match?.[1] && match[2] ? [match[2], match[1]] : [address, ""];
-}
 
 interface TreeListProps {
   markers: MapMarker[] | undefined;
@@ -140,33 +121,12 @@ export function TreeList({
 
       {/* List content — hidden when collapsed */}
       {!isCollapsed &&
-        (isLoading ? (
-          <p className="type-body-sm px-4 py-8 text-center text-body-muted">
-            Loading...
-          </p>
-        ) : isError ? (
-          <p className="type-body-sm px-4 py-8 text-center text-error">
-            The records couldn&apos;t load.
-          </p>
-        ) : records.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-            <span className="mb-1 grid size-14 place-items-center rounded-full bg-pressed text-icon-primary">
-              <SearchX aria-hidden="true" className="size-6" />
-            </span>
-            <p className="type-body-strong">No records match</p>
-            <p className="type-body-sm text-body-muted">
-              Nothing matches the search and filters together.
-            </p>
-            {onClearFilters && (
-              <button
-                type="button"
-                onClick={onClearFilters}
-                className="type-btn-secondary mt-3 h-control rounded-pill border border-primary bg-surface px-6 text-primary hover:bg-hover"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
+        (isLoading || isError || records.length === 0 ? (
+          <ListStatus
+            isLoading={isLoading}
+            isError={isError}
+            onClearFilters={onClearFilters}
+          />
         ) : (
           <ul className="flex-1 overflow-y-auto border-t border-divider">
             {records.map((marker) => (
@@ -180,6 +140,52 @@ export function TreeList({
             ))}
           </ul>
         ))}
+    </div>
+  );
+}
+
+/** Loading, error, or "no records match" message in place of the records. */
+export function ListStatus({
+  isLoading,
+  isError,
+  onClearFilters,
+}: {
+  isLoading: boolean;
+  isError: boolean;
+  onClearFilters?: () => void;
+}) {
+  if (isLoading) {
+    return (
+      <p className="type-body-sm px-4 py-8 text-center text-body-muted">
+        Loading...
+      </p>
+    );
+  }
+  if (isError) {
+    return (
+      <p className="type-body-sm px-4 py-8 text-center text-error">
+        The records couldn&apos;t load.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+      <span className="mb-1 grid size-14 place-items-center rounded-full bg-pressed text-icon-primary">
+        <SearchX aria-hidden="true" className="size-6" />
+      </span>
+      <p className="type-body-strong">No records match</p>
+      <p className="type-body-sm text-body-muted">
+        Nothing matches the search and filters together.
+      </p>
+      {onClearFilters && (
+        <button
+          type="button"
+          onClick={onClearFilters}
+          className="type-btn-secondary mt-3 h-control rounded-pill border border-primary bg-surface px-6 text-primary hover:bg-hover"
+        >
+          Clear filters
+        </button>
+      )}
     </div>
   );
 }
