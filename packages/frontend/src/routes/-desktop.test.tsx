@@ -16,6 +16,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { mockMapMarkers } from "@backend/services/mockMapMarkers.ts";
+import {
+  lastStubPanTo,
+  resetStubCamera,
+} from "@frontend/components/map/stubCamera.ts";
 import { sortRecords } from "@frontend/lib/recordSort.ts";
 import { routeTree } from "@frontend/routeTree.gen.ts";
 import { trpc } from "@frontend/lib/trpc.ts";
@@ -108,6 +112,16 @@ it("shows the map beside the records list and selects a record from either", asy
     }),
   );
   expect(panelRow("31 Willowbrook Rd")).toHaveAttribute("aria-current", "true");
+
+  resetStubCamera();
+  fireEvent.click(panelRow("31 Willowbrook Rd"));
+  const willowbrook = mockMapMarkers.find(({ id }) => id === "willowbrook-rd");
+  await waitFor(() =>
+    expect(lastStubPanTo()?.pos).toEqual({
+      lat: willowbrook?.lat,
+      lng: willowbrook?.lng,
+    }),
+  );
 
   fireEvent.click(
     within(screen.getByTestId("map-stub")).getByRole("button", {

@@ -78,7 +78,13 @@ function RootLayout() {
         />
       )}
 
-      <SyncStatus />
+      <SyncStatus
+        className={
+          showDesktopNav
+            ? "lg:fixed lg:top-20 lg:left-1/2 lg:z-50 lg:mb-0 lg:w-[min(36rem,calc(100%-7rem))] lg:-translate-x-1/2"
+            : ""
+        }
+      />
       <Outlet />
     </>
   );

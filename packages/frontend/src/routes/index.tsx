@@ -78,6 +78,7 @@ function Home() {
   const isDesktop = useIsDesktop();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [recenterCount, setRecenterCount] = useState(0);
   const [appliedFilters, setAppliedFilters] =
     useState<Filters>(DEFAULT_FILTERS);
   const markersQuery = useQuery(
@@ -230,7 +231,10 @@ function Home() {
                 onMarkerSelect={handleMarkerSelect}
                 renderMarker={renderDesktopMarker}
               >
-                <RecordCamera marker={selectedMarker} />
+                <RecordCamera
+                  marker={selectedMarker}
+                  recenterCount={recenterCount}
+                />
                 <MapOverlays showNewRecord={false} />
               </MapView>
               <div className="absolute top-6 left-6 z-20 w-100 max-w-[calc(100%-3rem)]">
@@ -245,7 +249,11 @@ function Home() {
             <RecordsPanel
               {...records}
               selectedId={selectedMarker?.id}
-              onSelect={handleMarkerSelect}
+              onSelect={(id) =>
+                id === selectedMarker?.id
+                  ? setRecenterCount((count) => count + 1)
+                  : handleMarkerSelect(id)
+              }
               onShowTable={() => handleSheetChange("expanded")}
               className="w-[clamp(26rem,50%,43.75rem)] border-l border-divider"
             />
@@ -311,15 +319,21 @@ export function findSelectedMarker(
   return markers.find((marker) => marker.id === record);
 }
 
-/** Pans the map to the marker selected by the URL. */
-function RecordCamera({ marker }: { marker?: MapMarkerData }) {
+/** Pans the map to the marker selected by the URL, and again on each recenter. */
+function RecordCamera({
+  marker,
+  recenterCount = 0,
+}: {
+  marker?: MapMarkerData;
+  recenterCount?: number;
+}) {
   const { panTo } = useMapCamera();
 
   useEffect(() => {
     if (marker) {
       panTo({ lat: marker.lat, lng: marker.lng });
     }
-  }, [marker, panTo]);
+  }, [marker, panTo, recenterCount]);
 
   return null;
 }

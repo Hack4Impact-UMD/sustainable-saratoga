@@ -15,7 +15,7 @@ import { useAuth } from "@frontend/lib/useAuth.ts";
  * wait for them): browsers without Background Sync (Safari, Firefox)
  * otherwise only retry when the service worker starts up.
  */
-export function SyncStatus() {
+export function SyncStatus({ className = "" }: { className?: string }) {
   const queryClient = useQueryClient();
   const uid = useAuth().user?.uid;
   const [pending, setPending] = useState(0);
@@ -63,7 +63,10 @@ export function SyncStatus() {
   if (pending === 0 && rejected.length === 0) return null;
 
   return (
-    <div className="type-body-sm mb-6 space-y-2" aria-live="polite">
+    <div
+      className={`type-body-sm mb-6 space-y-2 ${className}`}
+      aria-live="polite"
+    >
       {pending > 0 && (
         <p
           data-testid="sync-pending"
