@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { TreeRecord } from "@repo/common";
 import { Field, FieldList } from "@frontend/components/records/Field.tsx";
 import { fieldGuidance as g } from "@frontend/components/records/fieldGuidance.ts";
@@ -7,8 +8,17 @@ import { RecordPhotos } from "@frontend/components/records/RecordPhotos.tsx";
 import { RecordSection } from "@frontend/components/records/RecordSection.tsx";
 import { formatDate } from "@frontend/lib/formatDate.ts";
 
-/** Read-only record details: header plus the eight collapsible sections. */
-export function RecordDetails({ record }: { record: TreeRecord }) {
+/**
+ * Read-only record details: header plus the collapsible sections.
+ * `healthChecks` is the "Pruning & health checks" body, which loads its own data.
+ */
+export function RecordDetails({
+  record,
+  healthChecks,
+}: {
+  record: TreeRecord;
+  healthChecks?: ReactNode;
+}) {
   const { location, siteAssessment, plantingPreparation } = record;
   const { contacts, eventPlantingDetails, recordInformation } = record;
 
@@ -198,6 +208,15 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
           />
         </FieldList>
       </RecordSection>
+
+      {healthChecks && (
+        <RecordSection
+          title="Pruning & health checks"
+          rememberAs="healthChecks"
+        >
+          {healthChecks}
+        </RecordSection>
+      )}
 
       <RecordSection title="Record information" rememberAs="recordInformation">
         <FieldList>

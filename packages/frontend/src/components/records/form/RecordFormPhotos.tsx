@@ -102,7 +102,7 @@ export function RecordFormPhotos({
                   aria-label={`Remove photo: ${photo.caption}`}
                   disabled={isAdding}
                   onClick={() => remove(index)}
-                  className="absolute top-1 right-1 flex size-8 items-center justify-center rounded-full bg-black text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+                  className="absolute top-1 right-1 flex size-8 items-center justify-center rounded-full bg-heading text-on-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
                 >
                   <XIcon aria-hidden="true" className="size-4" />
                 </button>

@@ -130,8 +130,8 @@ export const treeAddress = type({
 });
 export type TreeAddress = typeof treeAddress.infer;
 
-const treeRecordId = type(/^[0-9A-F]{4}-[0-9A-F]{4}$/);
-const memberUid = type(/^[^/]{1,128}$/).narrow(
+export const treeRecordId = type(/^[0-9A-F]{4}-[0-9A-F]{4}$/);
+export const memberUid = type(/^[^/]{1,128}$/).narrow(
   (uid, ctx) =>
     (uid !== "." && uid !== ".." && !/^__.*__$/.test(uid)) ||
     ctx.mustBe("a member UID"),

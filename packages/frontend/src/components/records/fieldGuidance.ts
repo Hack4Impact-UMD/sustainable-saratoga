@@ -29,4 +29,7 @@ export const fieldGuidance = {
   treeTogaNumber: "The tree's number within the Tree Toga event.",
   plantingDate: "The day the tree went into the ground.",
   plantedBy: "The person or group who planted the tree.",
+  checkedBy: "The member who visited the tree.",
+  pruningDone: "The pruning work done on this visit, or None.",
+  checkNotes: "Anything else noticed about the tree’s health.",
 } as const;

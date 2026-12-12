@@ -293,5 +293,79 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         recordsAs(adminUid).update({ id: "0000-0000", changes: {} }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
+
+    it("adds pruning and health checks as history, newest first", async () => {
+      const created = await create(volunteerUid, address("9 Pruning Path"));
+      const records = recordsAs(volunteerUid);
+      await expect(
+        records.healthChecks({ recordId: created.id }),
+      ).resolves.toEqual([]);
+
+      const first = await records.addHealthCheck({
+        id: crypto.randomUUID(),
+        recordId: created.id,
+        date: "2026-04-25",
+        checkedByUid: volunteerUid,
+        pruning: ["None"],
+        notes: " First check after planting. ",
+      });
+      paths.add(`trees/${created.id}/healthChecks/${first.id}`);
+      expect(first).toMatchObject({
+        date: "2026-04-25",
+        checkedByUid: volunteerUid,
+        pruning: ["None"],
+        photo: null,
+        notes: "First check after planting.",
+        createdBy: volunteerUid,
+      });
+
+      const latestInput = {
+        id: crypto.randomUUID(),
+        recordId: created.id,
+        date: "2026-09-14",
+        checkedByUid: volunteerUid,
+        pruning: ["Remove dead branches", "Trim tree"],
+        photo: "data:image/jpeg;base64,AAAA",
+      };
+      const latest = await recordsAs(adminUid).addHealthCheck(latestInput);
+      paths.add(`trees/${created.id}/healthChecks/${latest.id}`);
+      expect(latest.id).not.toBe(first.id);
+      expect(latest.createdBy).toBe(adminUid);
+      await expect(
+        recordsAs(adminUid).addHealthCheck(latestInput),
+      ).resolves.toEqual(latest);
+      await expect(records.addHealthCheck(latestInput)).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+
+      await expect(
+        records.healthChecks({ recordId: created.id }),
+      ).resolves.toEqual([latest, first]);
+      await expect(records.get({ id: created.id })).resolves.toEqual(created);
+    });
+
+    it("refuses checks for a missing record or an inactive member", async () => {
+      const created = await create(volunteerUid, address("11 Checkup Ct"));
+      const check = {
+        id: crypto.randomUUID(),
+        recordId: created.id,
+        date: "2026-09-14",
+        checkedByUid: volunteerUid,
+        pruning: ["Trim tree"],
+      };
+      const records = recordsAs(volunteerUid);
+      await expect(
+        records.addHealthCheck({ ...check, checkedByUid: removedUid }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      await expect(
+        records.addHealthCheck({ ...check, recordId: "0000-0000" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        records.healthChecks({ recordId: "0000-0000" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        records.healthChecks({ recordId: created.id }),
+      ).resolves.toEqual([]);
+    });
   },
 );

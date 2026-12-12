@@ -22,6 +22,8 @@ interface FormFieldProps {
   label: string;
   info?: string;
   required?: boolean;
+  /** Adds "(optional)" after the label. */
+  optional?: boolean;
   error?: string;
   group?: boolean;
   inline?: boolean;
@@ -29,11 +31,16 @@ interface FormFieldProps {
   children: (props: FieldRenderProps) => ReactNode;
 }
 
+function OptionalNote() {
+  return <span className="type-body font-normal text-body"> (optional)</span>;
+}
+
 /** Label, info icon, control and error message for one form field. */
 export function FormField({
   label,
   info,
   required,
+  optional,
   error,
   group,
   inline,
@@ -60,10 +67,14 @@ export function FormField({
           {group ? (
             <span id={labelId} className="type-body-strong text-heading">
               {label}
+              {optional && <OptionalNote />}
             </span>
           ) : (
             <Label htmlFor={id} id={labelId} className="type-body-strong">
-              {label}
+              <span>
+                {label}
+                {optional && <OptionalNote />}
+              </span>
             </Label>
           )}
           {required && (
