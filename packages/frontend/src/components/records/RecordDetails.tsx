@@ -1,4 +1,5 @@
 import type { TreeRecord } from "@repo/common";
+import { DeleteRecordControl } from "@frontend/components/records/DeleteRecordControl.tsx";
 import { Field, FieldList } from "@frontend/components/records/Field.tsx";
 import { fieldGuidance as g } from "@frontend/components/records/fieldGuidance.ts";
 import { RecordHeader } from "@frontend/components/records/RecordHeader.tsx";
@@ -8,7 +9,13 @@ import { RecordSection } from "@frontend/components/records/RecordSection.tsx";
 import { formatDate } from "@frontend/lib/formatDate.ts";
 
 /** Read-only record details: header plus the eight collapsible sections. */
-export function RecordDetails({ record }: { record: TreeRecord }) {
+export function RecordDetails({
+  record,
+  canDelete = false,
+}: {
+  record: TreeRecord;
+  canDelete?: boolean;
+}) {
   const { location, siteAssessment, plantingPreparation } = record;
   const { contacts, eventPlantingDetails, recordInformation } = record;
 
@@ -214,6 +221,12 @@ export function RecordDetails({ record }: { record: TreeRecord }) {
           <Field label="Record ID" value={record.id} wide />
         </FieldList>
       </RecordSection>
+
+      {canDelete && (
+        <div className="border-t border-divider px-4 py-4">
+          <DeleteRecordControl recordId={record.id} />
+        </div>
+      )}
     </div>
   );
 }

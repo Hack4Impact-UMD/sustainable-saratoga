@@ -1,0 +1,113 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MenuDrawer } from "@frontend/components/layout/MenuDrawer.tsx";
+import { AuthContext } from "@frontend/lib/useAuth.ts";
+import type { AuthState } from "@frontend/lib/useAuth.ts";
+
+const profileState = vi.hoisted(() => ({
+  role: "admin" as "admin" | "volunteer",
+}));
+
+vi.mock("@frontend/lib/trpc.ts", () => ({
+  trpc: {
+    users: {
+      me: {
+        queryOptions: () => ({
+          queryKey: ["users", "me"],
+          queryFn: () =>
+            Promise.resolve({
+              session: { uid: "current-user" },
+              profile: {
+                firstName: "Dana",
+                lastName: "Ruiz",
+                email: "dana@example.com",
+                role: profileState.role,
+                status: "active",
+              },
+            }),
+        }),
+      },
+    },
+  },
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+async function renderMenu(role: "admin" | "volunteer") {
+  profileState.role = role;
+  const auth: AuthState = {
+    isPending: false,
+    isAuthed: true,
+    user: { uid: "current-user" } as AuthState["user"],
+  };
+  const rootRoute = createRootRoute({
+    component: () => (
+      <>
+        <MenuDrawer
+          open
+          onClose={() => {}}
+          onSignOut={() => {}}
+          signOutPending={false}
+        />
+        <Outlet />
+      </>
+    ),
+  });
+  const indexRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+  });
+  const deletedRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/records/recently-deleted",
+  });
+  const peopleRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/people",
+  });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([indexRoute, deletedRoute, peopleRoute]),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  await act(() => router.load());
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <AuthContext.Provider value={auth}>
+        <RouterProvider router={router} />
+      </AuthContext.Provider>
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("navigation", { name: "Main menu" });
+}
+
+describe("MenuDrawer", () => {
+  it("shows Recently deleted to admins", async () => {
+    await renderMenu("admin");
+    expect(
+      await screen.findByRole("link", { name: "Recently deleted" }),
+    ).toHaveAttribute("href", "/records/recently-deleted");
+  });
+
+  it("hides Recently deleted from volunteers", async () => {
+    await renderMenu("volunteer");
+    expect(
+      screen.queryByRole("link", { name: "Recently deleted" }),
+    ).not.toBeInTheDocument();
+  });
+});

@@ -40,10 +40,14 @@ function requireRecord(id: string) {
   return record;
 }
 
-async function renderRecord(id: string, override?: TreeRecord) {
+async function renderRecord(
+  id: string,
+  override?: TreeRecord,
+  canDelete = false,
+) {
   const record = override ?? requireRecord(id);
   const rootRoute = createRootRoute({
-    component: () => <RecordDetails record={record} />,
+    component: () => <RecordDetails record={record} canDelete={canDelete} />,
   });
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,

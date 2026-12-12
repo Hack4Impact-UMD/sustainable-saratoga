@@ -154,6 +154,14 @@ describe("saved record schemas", () => {
       id,
       status: "requested",
     });
+    expect(
+      treeDocument.assert({
+        ...record,
+        deletedAt: timestamp,
+        deletedBy: "Ada Admin",
+        deletedByUid: "admin",
+      }),
+    ).toMatchObject({ deletedAt: timestamp, deletedBy: "Ada Admin" });
     expect(treeDocument({ ...record, status: "possible" })).toBeInstanceOf(
       type.errors,
     );

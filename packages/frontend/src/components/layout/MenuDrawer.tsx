@@ -5,6 +5,7 @@ import {
   PanelLeftClose,
   Settings,
   Settings2,
+  Trash2,
   UserRound,
   Users,
 } from "lucide-react";
@@ -35,7 +36,10 @@ export function MenuDrawer({
   const { pathname } = useLocation();
   const { data, isError } = useQuery(trpc.users.me.queryOptions());
   const profile = data?.session.uid === user?.uid ? data?.profile : null;
-  const recordsSelected = pathname === "/" || pathname.startsWith("/records/");
+  const recentlyDeletedSelected = pathname === "/records/recently-deleted";
+  const recordsSelected =
+    (pathname === "/" || pathname.startsWith("/records/")) &&
+    !recentlyDeletedSelected;
   const peopleSelected = pathname === "/people";
   const fullName = profile
     ? `${profile.firstName} ${profile.lastName}`
@@ -146,6 +150,22 @@ export function MenuDrawer({
                     className="size-5 shrink-0 text-icon-primary"
                   />
                   People &amp; invitations
+                </Link>
+                <Link
+                  to="/records/recently-deleted"
+                  onClick={onClose}
+                  aria-current={recentlyDeletedSelected ? "page" : undefined}
+                  className={`flex h-12 w-full items-center gap-3 rounded-md p-4 ${
+                    recentlyDeletedSelected
+                      ? "type-btn-primary bg-selected text-body"
+                      : "type-btn-secondary text-body hover:bg-hover"
+                  }`}
+                >
+                  <Trash2
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-icon-primary"
+                  />
+                  Recently deleted
                 </Link>
                 <button
                   type="button"

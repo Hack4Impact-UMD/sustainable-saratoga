@@ -18,6 +18,8 @@ const SKIP_OFFLINE_QUEUE_PATHS = new Set([
   "invites.send",
   "invites.resend",
   "invites.cancel",
+  "records.delete",
+  "records.restore",
 ]);
 
 export function skipsOfflineQueue(path: string) {

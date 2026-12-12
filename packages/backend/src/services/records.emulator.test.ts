@@ -293,5 +293,39 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         recordsAs(adminUid).update({ id: "0000-0000", changes: {} }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
+
+    it("lets an admin delete and restore a record", async () => {
+      const created = await create(volunteerUid, address("8 Deleted Ave"));
+      await expect(
+        recordsAs(volunteerUid).delete({ id: created.id }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(
+        recordsAs(adminUid).delete({ id: created.id }),
+      ).resolves.toEqual({ id: created.id });
+      await expect(
+        recordsAs(volunteerUid).get({ id: created.id }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(recordsAs(adminUid).listDeleted()).resolves.toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: created.id,
+            address: created.address,
+            deletedBy: "Local Tester",
+          }),
+        ]),
+      );
+      await expect(
+        recordsAs(adminUid).restore({ id: created.id }),
+      ).resolves.toMatchObject({
+        id: created.id,
+        address: created.address,
+      });
+      await expect(
+        recordsAs(volunteerUid).get({ id: created.id }),
+      ).resolves.toMatchObject({ id: created.id, address: created.address });
+      await expect(recordsAs(adminUid).listDeleted()).resolves.not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: created.id })]),
+      );
+    });
   },
 );
