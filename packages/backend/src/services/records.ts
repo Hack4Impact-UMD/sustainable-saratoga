@@ -309,14 +309,14 @@ export function restoreTreeRecord(
         message: "Record is not deleted.",
       });
     }
+    const group = await transaction.get(
+      db.collection("treeAddresses").doc(current.addressKey),
+    );
     transaction.update(ref, {
       deletedAt: FieldValue.delete(),
       deletedBy: FieldValue.delete(),
       deletedByUid: FieldValue.delete(),
     });
-    const group = await transaction.get(
-      db.collection("treeAddresses").doc(current.addressKey),
-    );
     return toSavedRecord(current, addressGroup.assert(group.data()).count);
   });
 }
