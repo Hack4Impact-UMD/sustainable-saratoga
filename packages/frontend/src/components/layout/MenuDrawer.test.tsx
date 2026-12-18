@@ -99,9 +99,15 @@ async function renderMenu(role: "admin" | "volunteer") {
 describe("MenuDrawer", () => {
   it("shows Recently deleted to admins", async () => {
     await renderMenu("admin");
-    expect(
-      await screen.findByRole("link", { name: "Recently deleted" }),
-    ).toHaveAttribute("href", "/records/recently-deleted");
+    const deleted = await screen.findByRole("link", {
+      name: "Recently deleted",
+    });
+    const people = screen.getByRole("link", { name: "People & invitations" });
+    expect(deleted).toHaveAttribute("href", "/records/recently-deleted");
+    expect(deleted).toHaveClass("px-3");
+    expect(people).toHaveClass("px-3");
+    expect(deleted.className).toContain("gap-3");
+    expect(people.className).toContain("gap-3");
   });
 
   it("hides Recently deleted from volunteers", async () => {
