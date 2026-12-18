@@ -5,7 +5,13 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { routeTree } from "@frontend/routeTree.gen.ts";
 import { AuthContext } from "@frontend/lib/useAuth.ts";
@@ -177,17 +183,24 @@ async function renderRecord(role: "admin" | "volunteer") {
 }
 
 describe("/records/$recordId route", () => {
-  it("shows Delete for admins", async () => {
+  it("shows Delete in the ⋮ menu for admins", async () => {
     await renderRecord("admin");
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(
-      screen.getByRole("button", { name: "Delete record" }),
+      await screen.findByRole("menuitem", { name: "Delete record" }),
     ).toBeInTheDocument();
-  });
-
-  it("hides Delete for volunteers", async () => {
-    await renderRecord("volunteer");
     expect(
       screen.queryByRole("button", { name: "Delete record" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the ⋮ menu and Delete for volunteers", async () => {
+    await renderRecord("volunteer");
+    expect(
+      screen.queryByRole("button", { name: "More actions" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Delete record" }),
     ).not.toBeInTheDocument();
   });
 });

@@ -1,14 +1,18 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { Menu } from "@base-ui/react/menu";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { AlertCircle, Trash2 } from "lucide-react";
+import { AlertCircle, MoreVertical, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@frontend/components/ui/button.tsx";
 import { notify } from "@frontend/lib/notify.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
 
+const dangerItemClass =
+  "flex h-12 w-full cursor-pointer items-center gap-2 px-3 text-left type-body text-error outline-none data-highlighted:bg-error-tint";
+
 /**
- * Admin-only delete control at the bottom of a record. Confirming soft-deletes
+ * Admin-only ⋮ menu on the record header (SR1.2). Confirming soft-deletes
  * the record, returns to the map, and offers Undo.
  */
 export function DeleteRecordControl({ recordId }: { recordId: string }) {
@@ -42,7 +46,7 @@ export function DeleteRecordControl({ recordId }: { recordId: string }) {
         ]);
         setOpen(false);
         void navigate({ to: "/" });
-        notify("success", "Record deleted", {
+        notify("success", "Record moved to Recently deleted", {
           label: "Undo",
           onClick: () => restore.mutate({ id: recordId }),
         });
@@ -59,16 +63,42 @@ export function DeleteRecordControl({ recordId }: { recordId: string }) {
     setError(null);
   }
 
+  function chooseDelete() {
+    // Let the menu return focus to the trigger before the dialog takes it.
+    window.setTimeout(() => setOpen(true), 0);
+  }
+
   return (
     <>
-      <button
-        type="button"
-        className="type-btn-secondary flex h-11 w-full items-center justify-center gap-2 text-error hover:bg-error-tint"
-        onClick={() => setOpen(true)}
-      >
-        <Trash2 aria-hidden="true" className="size-4" />
-        Delete record
-      </button>
+      <Menu.Root>
+        <Menu.Trigger
+          type="button"
+          aria-label="More actions"
+          className="flex size-11 shrink-0 items-center justify-center rounded-pill text-icon-primary hover:bg-hover aria-expanded:bg-selected focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <MoreVertical aria-hidden="true" className="size-6" />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner
+            side="bottom"
+            align="end"
+            sideOffset={4}
+            collisionAvoidance={{
+              side: "flip",
+              align: "shift",
+              fallbackAxisSide: "end",
+            }}
+            className="z-50"
+          >
+            <Menu.Popup className="min-w-48 rounded-md border border-line bg-surface py-1 shadow-2 outline-none">
+              <Menu.Item className={dangerItemClass} onClick={chooseDelete}>
+                <Trash2 aria-hidden="true" className="size-5" />
+                Delete record
+              </Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
 
       <Dialog.Root
         open={open}
@@ -86,11 +116,11 @@ export function DeleteRecordControl({ recordId }: { recordId: string }) {
             className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-md bg-surface p-4 shadow-2 outline-none"
           >
             <Dialog.Title className="type-h3 text-heading">
-              Are you sure?
+              Delete this record?
             </Dialog.Title>
             <Dialog.Description className="type-body mt-2 text-body">
-              This record will move to Recently deleted. You can restore it from
-              there.
+              Its photos, health checks and history go with it. It will move to
+              Recently deleted, where an admin can restore it.
             </Dialog.Description>
             {error && (
               <p

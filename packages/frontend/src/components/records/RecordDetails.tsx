@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { TreeRecord } from "@repo/common";
-import { DeleteRecordControl } from "@frontend/components/records/DeleteRecordControl.tsx";
 import { Field, FieldList } from "@frontend/components/records/Field.tsx";
 import { fieldGuidance as g } from "@frontend/components/records/fieldGuidance.ts";
 import { RecordHeader } from "@frontend/components/records/RecordHeader.tsx";
@@ -27,7 +26,7 @@ export function RecordDetails({
 
   return (
     <div>
-      <RecordHeader record={record} />
+      <RecordHeader record={record} canDelete={canDelete} />
 
       <RecordSection title="Location" rememberAs="location">
         <div className="flex flex-col gap-4">
@@ -236,12 +235,6 @@ export function RecordDetails({
           <Field label="Record ID" value={record.id} wide />
         </FieldList>
       </RecordSection>
-
-      {canDelete && (
-        <div className="border-t border-divider px-4 py-4">
-          <DeleteRecordControl recordId={record.id} />
-        </div>
-      )}
     </div>
   );
 }

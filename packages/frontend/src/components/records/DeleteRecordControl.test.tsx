@@ -86,8 +86,15 @@ async function renderControl() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  await screen.findByRole("button", { name: "Delete record" });
+  await screen.findByRole("button", { name: "More actions" });
   return router;
+}
+
+async function openDelete() {
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Delete record" }),
+  );
 }
 
 describe("DeleteRecordControl", () => {
@@ -95,9 +102,9 @@ describe("DeleteRecordControl", () => {
     deleteRecord.mockResolvedValue({ id: "AAAA-0001" });
     const router = await renderControl();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete record" }));
+    await openDelete();
     expect(
-      await screen.findByRole("alertdialog", { name: "Are you sure?" }),
+      await screen.findByRole("alertdialog", { name: "Delete this record?" }),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -110,10 +117,14 @@ describe("DeleteRecordControl", () => {
       expect.anything(),
     );
     expect(router.state.location.pathname).toBe("/");
-    expect(notify).toHaveBeenCalledWith("success", "Record deleted", {
-      label: "Undo",
-      onClick: expect.any(Function),
-    });
+    expect(notify).toHaveBeenCalledWith(
+      "success",
+      "Record moved to Recently deleted",
+      {
+        label: "Undo",
+        onClick: expect.any(Function),
+      },
+    );
   });
 
   it("restores immediately when Undo is pressed", async () => {
@@ -121,7 +132,7 @@ describe("DeleteRecordControl", () => {
     restoreRecord.mockResolvedValue({ id: "AAAA-0001" });
     await renderControl();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete record" }));
+    await openDelete();
     fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
     await act(async () => {
       await Promise.resolve();
@@ -140,7 +151,7 @@ describe("DeleteRecordControl", () => {
 
   it("closes the dialog without deleting when Cancel is pressed", async () => {
     await renderControl();
-    fireEvent.click(screen.getByRole("button", { name: "Delete record" }));
+    await openDelete();
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(deleteRecord).not.toHaveBeenCalled();

@@ -23,7 +23,12 @@ export function RecentlyDeletedPage() {
           >
             <ChevronLeft aria-hidden="true" className="size-5" />
           </Link>
-          <h1 className="type-h2 min-w-0 flex-1 truncate">Recently deleted</h1>
+          <h1 className="type-h2 min-w-0 flex-1 truncate">
+            Recently deleted
+            {!listQuery.isPending &&
+              !listQuery.isError &&
+              ` (${deleted.length})`}
+          </h1>
         </div>
       </header>
 
@@ -46,8 +51,9 @@ export function RecentlyDeletedPage() {
         </div>
       ) : deleted.length > 0 ? (
         <>
-          <p className="type-caption px-4 pt-3 pb-2 text-body-muted">
-            {deleted.length} {deleted.length === 1 ? "record" : "records"}
+          <p className="type-caption mx-4 mt-3 rounded-md bg-pressed px-3 py-2 text-body-muted">
+            Restoring puts a record back with its photos, health checks and
+            history.
           </p>
           <ul
             aria-label="Recently deleted records"
@@ -102,7 +108,7 @@ function DeletedRow({ record }: { record: DeletedTreeRecord }) {
           {record.species ?? "Species not recorded"}
           {` · Tree #${record.treeNumber}`}
         </p>
-        <p className="type-caption truncate text-body-muted">
+        <p className="type-caption text-body-muted">
           Deleted{when ? ` ${when}` : ""} by {record.deletedBy}
         </p>
       </div>

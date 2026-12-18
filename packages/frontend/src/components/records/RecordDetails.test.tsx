@@ -82,6 +82,16 @@ describe("RecordDetails", () => {
     },
   );
 
+  it("keeps Delete out of the page body when the ⋮ menu is off", async () => {
+    await renderRecord("maple-ln");
+    expect(
+      screen.queryByRole("button", { name: "More actions" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete record" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("opens every section by default and links the map preview to the full map", async () => {
     await renderRecord("maple-ln");
     for (const heading of screen.getAllByRole("heading", { level: 2 })) {

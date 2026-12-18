@@ -99,7 +99,7 @@ describe("/records/recently-deleted route", () => {
   it("allows admins to render the page", async () => {
     const router = renderRoute("admin");
     expect(
-      await screen.findByRole("heading", { name: "Recently deleted" }),
+      await screen.findByRole("heading", { name: /Recently deleted/ }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/records/recently-deleted");
   });

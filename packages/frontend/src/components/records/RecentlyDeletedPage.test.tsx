@@ -85,12 +85,15 @@ async function renderPage() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  await screen.findByRole("heading", { name: "Recently deleted" });
+  await screen.findByRole("heading", { name: /Recently deleted/ });
 }
 
 describe("RecentlyDeletedPage", () => {
   it("shows an empty state when nothing is deleted", async () => {
     await renderPage();
+    expect(
+      await screen.findByRole("heading", { name: "Recently deleted (0)" }),
+    ).toBeInTheDocument();
     expect(
       await screen.findByText("No recently deleted records"),
     ).toBeInTheDocument();
@@ -112,6 +115,9 @@ describe("RecentlyDeletedPage", () => {
     restoreRecord.mockResolvedValue({ id: "AAAA-0001" });
     await renderPage();
 
+    expect(
+      await screen.findByRole("heading", { name: "Recently deleted (1)" }),
+    ).toBeInTheDocument();
     expect(await screen.findByText("62 Phila St")).toBeInTheDocument();
     expect(screen.getByText(/Ada Admin/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
