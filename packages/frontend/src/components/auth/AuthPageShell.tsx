@@ -13,6 +13,11 @@ export interface AuthPageShellProps {
    * `mt-auto`. Dropped at `lg` where the canvas centers the card.
    */
   stretchPhone?: boolean;
+  /**
+   * No margin under the logo (signup / result headers stacked logo + title
+   * with no gap). Default keeps the pre-shell `gap-4` / `mb-4` logo spacing.
+   */
+  logoFlush?: boolean;
   showLogo?: boolean;
   className?: string;
   contentClassName?: string;
@@ -27,6 +32,7 @@ export function AuthPageShell({
   footer,
   textCenter = false,
   stretchPhone = false,
+  logoFlush = false,
   showLogo = true,
   className,
   contentClassName,
@@ -53,7 +59,9 @@ export function AuthPageShell({
             alt="Sustainable Saratoga"
             className={cn(
               "h-auto w-24",
-              textCenter ? "mx-auto mb-4" : "mb-6 self-center",
+              textCenter && "mx-auto mb-4",
+              !textCenter && logoFlush && "self-center",
+              !textCenter && !logoFlush && "mb-4 self-center",
             )}
           />
         ) : null}

@@ -101,82 +101,84 @@ export function SignUpResult({
 
   return (
     <AuthPageShell
+      logoFlush
       className="pt-[60px] pb-[34px] text-heading lg:py-12"
-      contentClassName="gap-4"
     >
-      <h1 className="type-h1 text-center">{result.title}</h1>
+      <div className="flex flex-col gap-4">
+        <h1 className="type-h1 text-center">{result.title}</h1>
 
-      {isPlain ? (
-        <p className="type-supporting text-center">
-          {email ?? "Your account"} isn’t set up for the tree tracker. Contact
-          your administrator.
-        </p>
-      ) : (
-        <div
-          className={`flex items-start gap-2 rounded-md border px-3 py-3 ${noticeStyles[result.tone]}`}
-        >
-          <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-          <div className="flex flex-col gap-1">
-            {state === "success" && (
-              <h2 className="font-bold">Your account is ready</h2>
-            )}
-            {state === "expired" && (
-              <>
-                <h2 className="font-bold">Invitations work for 7 days</h2>
-                <p className="type-caption text-body">
-                  Ask your administrator to send a new invitation to{" "}
-                  {email ?? "your email address"}.
-                </p>
-              </>
-            )}
-            {state === "account-exists" && (
-              <>
-                <h2 className="font-bold">
-                  An account already exists for {email ?? "your email"}
-                </h2>
+        {isPlain ? (
+          <p className="type-supporting text-center">
+            {email ?? "Your account"} isn’t set up for the tree tracker. Contact
+            your administrator.
+          </p>
+        ) : (
+          <div
+            className={`flex items-start gap-2 rounded-md border px-3 py-3 ${noticeStyles[result.tone]}`}
+          >
+            <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+            <div className="flex flex-col gap-1">
+              {state === "success" && (
+                <h2 className="font-bold">Your account is ready</h2>
+              )}
+              {state === "expired" && (
+                <>
+                  <h2 className="font-bold">Invitations work for 7 days</h2>
+                  <p className="type-caption text-body">
+                    Ask your administrator to send a new invitation to{" "}
+                    {email ?? "your email address"}.
+                  </p>
+                </>
+              )}
+              {state === "account-exists" && (
+                <>
+                  <h2 className="font-bold">
+                    An account already exists for {email ?? "your email"}
+                  </h2>
+                  <p className="type-caption text-body">{result.message}</p>
+                </>
+              )}
+              {state === "used" && (
                 <p className="type-caption text-body">{result.message}</p>
-              </>
-            )}
-            {state === "used" && (
-              <p className="type-caption text-body">{result.message}</p>
-            )}
-            {(state === "canceled" || state === "invalid") && (
-              <p className="type-caption text-body">{result.message}</p>
-            )}
-            {state === "success" && (
-              <p className="type-caption text-body">
-                {name && email
-                  ? `You’re signed in as ${name} (${email}).`
-                  : email
-                    ? `You’re signed in as ${email}.`
-                    : result.message}
-              </p>
-            )}
+              )}
+              {(state === "canceled" || state === "invalid") && (
+                <p className="type-caption text-body">{result.message}</p>
+              )}
+              {state === "success" && (
+                <p className="type-caption text-body">
+                  {name && email
+                    ? `You’re signed in as ${name} (${email}).`
+                    : email
+                      ? `You’re signed in as ${email}.`
+                      : result.message}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <button
-        type="button"
-        onClick={onAction}
-        className={
-          state === "expired"
-            ? "type-btn-secondary h-control w-full rounded-full border border-primary bg-surface px-5"
-            : "type-btn-primary h-control w-full rounded-full bg-primary px-5"
-        }
-      >
-        {result.action}
-      </button>
-
-      {state === "account-exists" && (
         <button
           type="button"
-          className="type-link type-caption text-center"
-          onClick={onForgotPassword}
+          onClick={onAction}
+          className={
+            state === "expired"
+              ? "type-btn-secondary h-control w-full rounded-full border border-primary bg-surface px-5"
+              : "type-btn-primary h-control w-full rounded-full bg-primary px-5"
+          }
         >
-          Forgot password?
+          {result.action}
         </button>
-      )}
+
+        {state === "account-exists" && (
+          <button
+            type="button"
+            className="type-link type-caption text-center"
+            onClick={onForgotPassword}
+          >
+            Forgot password?
+          </button>
+        )}
+      </div>
     </AuthPageShell>
   );
 }
