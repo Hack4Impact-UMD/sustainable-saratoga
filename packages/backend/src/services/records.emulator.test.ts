@@ -305,6 +305,18 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
       await expect(
         recordsAs(volunteerUid).get({ id: created.id }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        recordsAs(volunteerUid).healthChecks({ recordId: created.id }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        recordsAs(volunteerUid).addHealthCheck({
+          id: crypto.randomUUID(),
+          recordId: created.id,
+          date: "2026-09-14",
+          checkedByUid: volunteerUid,
+          pruning: ["None"],
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
       await expect(recordsAs(adminUid).listDeleted()).resolves.toEqual(
         expect.arrayContaining([
           expect.objectContaining({

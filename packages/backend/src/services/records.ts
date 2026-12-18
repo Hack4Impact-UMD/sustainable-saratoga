@@ -39,7 +39,7 @@ function toSavedRecord(
   return { ...record, treeCount };
 }
 
-function requireLiveRecord(record: TreeDocument): TreeDocument {
+export function requireLiveRecord(record: TreeDocument): TreeDocument {
   if (record.deletedAt) {
     throw new TRPCError({
       code: "NOT_FOUND",
