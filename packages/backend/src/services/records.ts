@@ -49,10 +49,11 @@ function requireLiveRecord(record: TreeDocument): TreeDocument {
   return record;
 }
 
-async function requireActiveAssignee(
+export async function requireActiveAssignee(
   db: Firestore,
   transaction: Transaction,
   uid: string | null,
+  message = "Choose an active member or leave the record unassigned.",
 ): Promise<void> {
   if (uid === null) return;
   const snapshot = await transaction.get(db.collection("users").doc(uid));
@@ -60,10 +61,7 @@ async function requireActiveAssignee(
     !snapshot.exists ||
     userProfile.assert(snapshot.data()).status !== "active"
   ) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Choose an active member or leave the record unassigned.",
-    });
+    throw new TRPCError({ code: "BAD_REQUEST", message });
   }
 }
 

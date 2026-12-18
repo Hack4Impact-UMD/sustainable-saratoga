@@ -1,6 +1,8 @@
 import {
+  addHealthCheckInput,
   createTreeRecordInput,
   getTreeRecordInput,
+  listHealthChecksInput,
   treeAddress,
   updateTreeRecordInput,
 } from "@repo/common";
@@ -13,6 +15,10 @@ import {
   restoreTreeRecord,
   updateTreeRecord,
 } from "@backend/services/records.ts";
+import {
+  addHealthCheck,
+  listHealthChecks,
+} from "@backend/services/healthChecks.ts";
 import {
   adminProcedure,
   protectedProcedure,
@@ -32,6 +38,15 @@ export const recordsRouter = router({
     .input(updateTreeRecordInput)
     .mutation(({ ctx, input }) =>
       updateTreeRecord(ctx.db, ctx.session.uid, input),
+    ),
+  // Volunteers and admins can both log a pruning or health visit.
+  healthChecks: protectedProcedure
+    .input(listHealthChecksInput)
+    .query(({ ctx, input }) => listHealthChecks(ctx.db, input.recordId)),
+  addHealthCheck: protectedProcedure
+    .input(addHealthCheckInput)
+    .mutation(({ ctx, input }) =>
+      addHealthCheck(ctx.db, ctx.session.uid, input),
     ),
   countAtAddress: protectedProcedure
     .input(treeAddress)

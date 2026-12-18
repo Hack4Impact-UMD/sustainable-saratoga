@@ -123,6 +123,7 @@ vi.mock("@frontend/lib/trpc.ts", () => {
             queryFn: () => Promise.resolve(saved),
           }),
         },
+        healthChecks: query("checks", []),
         delete: {
           mutationOptions: (options: object) => ({
             ...options,

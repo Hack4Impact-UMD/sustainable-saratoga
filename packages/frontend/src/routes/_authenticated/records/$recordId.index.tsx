@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { RecordDetails } from "@frontend/components/records/RecordDetails.tsx";
+import { HealthChecks } from "@frontend/components/records/checks/HealthChecks.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
 import { toTreeRecord } from "@frontend/lib/recordTransform.ts";
 import { RecordLoadError } from "@frontend/components/records/RecordLoadError.tsx";
@@ -50,7 +51,17 @@ function RecordPage() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
-      <RecordDetails record={record} canDelete={canDelete} />
+      <RecordDetails
+        record={record}
+        canDelete={canDelete}
+        healthChecks={
+          <HealthChecks
+            record={record}
+            members={activeMembersQuery.data}
+            onRetryMembers={() => void activeMembersQuery.refetch()}
+          />
+        }
+      />
     </main>
   );
 }

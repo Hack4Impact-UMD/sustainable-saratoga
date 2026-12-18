@@ -3,11 +3,13 @@ import type { Firestore } from "firebase-admin/firestore";
 import type { UserProfile } from "@repo/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createCaller } from "@backend/routers/index.ts";
+import * as healthChecks from "@backend/services/healthChecks.ts";
 import * as records from "@backend/services/records.ts";
 import { getUserProfile } from "@backend/services/users.ts";
 import type { Context } from "@backend/trpc/context.ts";
 
 vi.mock("@backend/services/records.ts");
+vi.mock("@backend/services/healthChecks.ts");
 vi.mock("@backend/services/users.ts", () => ({
   getUserProfile: vi.fn<typeof getUserProfile>(),
 }));
@@ -42,6 +44,14 @@ const signedIn = caller({
   emailVerified: true,
 });
 
+const check = {
+  id: "0b6d7a0e-7c2f-4f39-9a51-2f0d3c8e5b14",
+  recordId: id,
+  date: "2026-09-14",
+  checkedByUid: "member",
+  pruning: ["Trim tree"],
+};
+
 const calls = [
   ["get", (api: typeof signedIn) => api.get({ id }), records.getTreeRecord],
   [
@@ -54,6 +64,16 @@ const calls = [
     (api: typeof signedIn) =>
       api.update({ id, changes: { species: "Red maple" } }),
     records.updateTreeRecord,
+  ],
+  [
+    "healthChecks",
+    (api: typeof signedIn) => api.healthChecks({ recordId: id }),
+    healthChecks.listHealthChecks,
+  ],
+  [
+    "addHealthCheck",
+    (api: typeof signedIn) => api.addHealthCheck(check),
+    healthChecks.addHealthCheck,
   ],
   [
     "countAtAddress",
@@ -166,4 +186,32 @@ it("lists deleted records for an admin", async () => {
   vi.mocked(records.listDeletedTreeRecords).mockResolvedValue([]);
   await expect(signedIn.listDeleted()).resolves.toEqual([]);
   expect(records.listDeletedTreeRecords).toHaveBeenCalledExactlyOnceWith(db);
+});
+
+it("lets a volunteer add a check and passes the tidied input", async () => {
+  vi.mocked(getUserProfile).mockResolvedValue({
+    ...member,
+    role: "volunteer",
+    volunteerTypes: ["planter"],
+  });
+  await signedIn.addHealthCheck({ ...check, notes: "  Looks good " });
+  expect(healthChecks.addHealthCheck).toHaveBeenCalledWith(db, "member", {
+    ...check,
+    notes: "Looks good",
+  });
+});
+
+it("rejects an invalid check before calling persistence", async () => {
+  for (const bad of [
+    { ...check, pruning: [] },
+    { ...check, pruning: ["None", "Trim tree"] },
+    { ...check, date: "Sep 14" },
+    { ...check, date: "2026-13-01" },
+    { ...check, recordId: "../trees" },
+  ]) {
+    await expect(signedIn.addHealthCheck(bad)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  }
+  expect(healthChecks.addHealthCheck).not.toHaveBeenCalled();
 });

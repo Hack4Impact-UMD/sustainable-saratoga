@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "cn";
+import { formatDate } from "@frontend/lib/formatDate.ts";
 import { Input } from "@frontend/components/ui/input.tsx";
 import {
   Select,
@@ -325,8 +326,22 @@ export function DateInput({
   onChange,
   invalid,
   describedBy,
-}: ControlProps & { value: string; onChange: (value: string) => void }) {
+  className,
+  formatted = false,
+  required,
+}: ControlProps & {
+  value: string;
+  onChange: (value: string) => void;
+  className?: string;
+  required?: boolean;
+  /**
+   * Shows the day as "Nov 19, 2026" with no calendar button; tapping the
+   * field opens the picker. The native format shows while it has focus.
+   */
+  formatted?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
+  const showFormatted = formatted && Boolean(value);
   return (
     <div className="relative">
       <Input
@@ -335,13 +350,26 @@ export function DateInput({
         type="date"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onClick={formatted ? () => input.current?.showPicker?.() : undefined}
+        aria-required={required || undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         className={cn(
-          "h-11 px-3 pr-11 [&::-webkit-calendar-picker-indicator]:hidden",
-          !value && "text-transparent",
+          "peer h-11 px-3 [&::-webkit-calendar-picker-indicator]:hidden",
+          formatted ? "cursor-pointer" : "pr-11",
+          (!value || showFormatted) && "text-transparent",
+          showFormatted && "focus:text-heading",
+          className,
         )}
       />
+      {showFormatted && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-3 flex items-center type-body text-heading peer-focus:hidden"
+        >
+          {formatDate(value)}
+        </span>
+      )}
       {!value && (
         <span
           aria-hidden="true"
@@ -350,14 +378,16 @@ export function DateInput({
           Select a date
         </span>
       )}
-      <button
-        type="button"
-        aria-label="Open calendar"
-        onClick={() => input.current?.showPicker?.()}
-        className="absolute inset-y-0 right-1 flex w-10 items-center justify-center rounded-input text-icon-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <CalendarIcon aria-hidden="true" className="size-5" />
-      </button>
+      {!formatted && (
+        <button
+          type="button"
+          aria-label="Open calendar"
+          onClick={() => input.current?.showPicker?.()}
+          className="absolute inset-y-0 right-1 flex w-10 items-center justify-center rounded-input text-icon-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <CalendarIcon aria-hidden="true" className="size-5" />
+        </button>
+      )}
     </div>
   );
 }
