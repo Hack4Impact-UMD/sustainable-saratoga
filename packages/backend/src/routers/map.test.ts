@@ -457,6 +457,28 @@ describe("map.markers", () => {
     await expect(member.map.markers({})).resolves.toEqual(expectedMarkers);
   });
 
+  it("omits soft-deleted trees from the map", async () => {
+    const trees = [
+      ...treeDocs,
+      {
+        ...treeDoc("ZZ99-0001", "9 Deleted St", {}),
+        deletedAt: "2026-12-11T18:00:00.000Z",
+        deletedBy: "Pat Planter",
+        deletedByUid: "member",
+      },
+    ];
+    const markers = await caller(
+      {
+        uid: "member-1",
+        email: "member@example.com",
+        emailVerified: true,
+      },
+      trees,
+    ).map.markers({});
+    expect(markers.map((marker) => marker.id)).not.toContain("ZZ99-0001");
+    expect(markers).toEqual(expectedMarkers);
+  });
+
   it("narrows by status", async () => {
     const markers = await member.map.markers({ status: ["planted"] });
 

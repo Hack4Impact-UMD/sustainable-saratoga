@@ -9,14 +9,21 @@ import {
 import {
   countTreesAtAddress,
   createTreeRecord,
+  deleteTreeRecord,
   getTreeRecord,
+  listDeletedTreeRecords,
+  restoreTreeRecord,
   updateTreeRecord,
 } from "@backend/services/records.ts";
 import {
   addHealthCheck,
   listHealthChecks,
 } from "@backend/services/healthChecks.ts";
-import { protectedProcedure, router } from "@backend/trpc/init.ts";
+import {
+  adminProcedure,
+  protectedProcedure,
+  router,
+} from "@backend/trpc/init.ts";
 
 export const recordsRouter = router({
   get: protectedProcedure
@@ -44,4 +51,16 @@ export const recordsRouter = router({
   countAtAddress: protectedProcedure
     .input(treeAddress)
     .query(({ ctx, input }) => countTreesAtAddress(ctx.db, input)),
+  delete: adminProcedure.input(getTreeRecordInput).mutation(({ ctx, input }) =>
+    deleteTreeRecord(ctx.db, input.id, {
+      uid: ctx.session.uid,
+      name: `${ctx.profile.firstName} ${ctx.profile.lastName}`,
+    }),
+  ),
+  restore: adminProcedure
+    .input(getTreeRecordInput)
+    .mutation(({ ctx, input }) => restoreTreeRecord(ctx.db, input.id)),
+  listDeleted: adminProcedure.query(({ ctx }) =>
+    listDeletedTreeRecords(ctx.db),
+  ),
 });

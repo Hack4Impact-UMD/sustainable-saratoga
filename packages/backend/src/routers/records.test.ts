@@ -1,5 +1,6 @@
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
+import type { UserProfile } from "@repo/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createCaller } from "@backend/routers/index.ts";
 import * as healthChecks from "@backend/services/healthChecks.ts";
@@ -119,6 +120,72 @@ it("rejects invalid input before calling persistence", async () => {
   expect(records.createTreeRecord).not.toHaveBeenCalled();
   expect(records.updateTreeRecord).not.toHaveBeenCalled();
   expect(records.getTreeRecord).not.toHaveBeenCalled();
+});
+
+const volunteer: UserProfile = {
+  firstName: "Val",
+  lastName: "Unteer",
+  email: "val@example.com",
+  role: "volunteer",
+  status: "active",
+  volunteerTypes: ["planter"],
+};
+
+const adminCalls = [
+  [
+    "delete",
+    (api: typeof signedIn) => api.delete({ id }),
+    records.deleteTreeRecord,
+  ],
+  [
+    "restore",
+    (api: typeof signedIn) => api.restore({ id }),
+    records.restoreTreeRecord,
+  ],
+  [
+    "listDeleted",
+    (api: typeof signedIn) => api.listDeleted(),
+    records.listDeletedTreeRecords,
+  ],
+] as const;
+
+describe.each(adminCalls)("records.%s admin access", (_name, call, service) => {
+  it("rejects a volunteer", async () => {
+    vi.mocked(getUserProfile).mockResolvedValue(volunteer);
+    await expect(call(signedIn)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(service).not.toHaveBeenCalled();
+  });
+
+  it("rejects a signed-out caller", async () => {
+    await expect(call(caller(null))).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(service).not.toHaveBeenCalled();
+  });
+});
+
+it("passes the admin name when deleting a record", async () => {
+  vi.mocked(records.deleteTreeRecord).mockResolvedValue({ id });
+  await expect(signedIn.delete({ id })).resolves.toEqual({ id });
+  expect(records.deleteTreeRecord).toHaveBeenCalledExactlyOnceWith(db, id, {
+    uid: "member",
+    name: "Pat Planter",
+  });
+});
+
+it("restores a deleted record as the calling admin", async () => {
+  const restored = { id } as Awaited<
+    ReturnType<typeof records.restoreTreeRecord>
+  >;
+  vi.mocked(records.restoreTreeRecord).mockResolvedValue(restored);
+  await expect(signedIn.restore({ id })).resolves.toEqual(restored);
+  expect(records.restoreTreeRecord).toHaveBeenCalledExactlyOnceWith(db, id);
+});
+
+it("lists deleted records for an admin", async () => {
+  vi.mocked(records.listDeletedTreeRecords).mockResolvedValue([]);
+  await expect(signedIn.listDeleted()).resolves.toEqual([]);
+  expect(records.listDeletedTreeRecords).toHaveBeenCalledExactlyOnceWith(db);
 });
 
 it("lets a volunteer add a check and passes the tidied input", async () => {

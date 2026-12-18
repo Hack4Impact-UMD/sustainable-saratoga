@@ -1,10 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type } from "arktype";
 import { TRPCError } from "@trpc/server";
+import { FieldValue } from "firebase-admin/firestore";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
 import { recordPipelineState, treeDocument, userProfile } from "@repo/common";
 import type {
   CreateTreeRecordInput,
+  DeletedTreeRecord,
   SavedTreeRecord,
   TreeAddress,
   TreeDocument,
@@ -25,10 +27,26 @@ export function treeAddressKey({ address, city, state }: TreeAddress): string {
 }
 
 function toSavedRecord(
-  { addressKey: _addressKey, ...record }: TreeDocument,
+  {
+    addressKey: _addressKey,
+    deletedAt: _deletedAt,
+    deletedBy: _deletedBy,
+    deletedByUid: _deletedByUid,
+    ...record
+  }: TreeDocument,
   treeCount: number,
 ): SavedTreeRecord {
   return { ...record, treeCount };
+}
+
+export function requireLiveRecord(record: TreeDocument): TreeDocument {
+  if (record.deletedAt) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Record not found.",
+    });
+  }
+  return record;
 }
 
 export async function requireActiveAssignee(
@@ -60,7 +78,7 @@ export function getTreeRecord(
           message: "Record not found.",
         });
       }
-      const record = treeDocument.assert(snapshot.data());
+      const record = requireLiveRecord(treeDocument.assert(snapshot.data()));
       const group = await transaction.get(
         db.collection("treeAddresses").doc(record.addressKey),
       );
@@ -162,7 +180,7 @@ export function updateTreeRecord(
       throw new TRPCError({ code: "NOT_FOUND", message: "Record not found." });
     }
 
-    const current = treeDocument.assert(snapshot.data());
+    const current = requireLiveRecord(treeDocument.assert(snapshot.data()));
     const next = { ...current, ...changes };
     const state = recordPipelineState({
       origin: current.origin,
@@ -248,4 +266,79 @@ export function updateTreeRecord(
     }
     return toSavedRecord(record, moved ? target.count + 1 : source.count);
   });
+}
+
+export function deleteTreeRecord(
+  db: Firestore,
+  id: string,
+  actor: { uid: string; name: string },
+): Promise<{ id: string }> {
+  const ref = db.collection("trees").doc(id);
+  return db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Record not found." });
+    }
+    const current = treeDocument.assert(snapshot.data());
+    if (current.deletedAt) return { id };
+    transaction.update(ref, {
+      deletedAt: new Date().toISOString(),
+      deletedBy: actor.name,
+      deletedByUid: actor.uid,
+    });
+    return { id };
+  });
+}
+
+export function restoreTreeRecord(
+  db: Firestore,
+  id: string,
+): Promise<SavedTreeRecord> {
+  const ref = db.collection("trees").doc(id);
+  return db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Record not found." });
+    }
+    const current = treeDocument.assert(snapshot.data());
+    if (!current.deletedAt) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Record is not deleted.",
+      });
+    }
+    const group = await transaction.get(
+      db.collection("treeAddresses").doc(current.addressKey),
+    );
+    transaction.update(ref, {
+      deletedAt: FieldValue.delete(),
+      deletedBy: FieldValue.delete(),
+      deletedByUid: FieldValue.delete(),
+    });
+    return toSavedRecord(current, addressGroup.assert(group.data()).count);
+  });
+}
+
+export async function listDeletedTreeRecords(
+  db: Firestore,
+): Promise<DeletedTreeRecord[]> {
+  const snapshot = await db.collection("trees").get();
+  const rows: DeletedTreeRecord[] = [];
+  for (const doc of snapshot.docs) {
+    const parsed = treeDocument(doc.data());
+    if (parsed instanceof type.errors || !parsed.deletedAt || !parsed.deletedBy)
+      continue;
+    rows.push({
+      id: parsed.id,
+      address: parsed.address,
+      city: parsed.city,
+      state: parsed.state,
+      species: parsed.species ?? null,
+      treeNumber: parsed.treeNumber,
+      deletedAt: parsed.deletedAt,
+      deletedBy: parsed.deletedBy,
+    });
+  }
+  rows.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
+  return rows;
 }

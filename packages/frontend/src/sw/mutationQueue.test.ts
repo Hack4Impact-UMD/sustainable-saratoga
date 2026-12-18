@@ -167,11 +167,13 @@ describe("handleMutation", () => {
     expect(queue.entries).toHaveLength(0);
   });
 
-  it("opts out only the People page actions", () => {
+  it("opts out People and record delete/restore actions", () => {
     expect(skipsOfflineQueue("people.removeAccess")).toBe(true);
     expect(skipsOfflineQueue("invites.send")).toBe(true);
     expect(skipsOfflineQueue("invites.resend")).toBe(true);
     expect(skipsOfflineQueue("invites.cancel")).toBe(true);
+    expect(skipsOfflineQueue("records.delete")).toBe(true);
+    expect(skipsOfflineQueue("records.restore")).toBe(true);
     expect(skipsOfflineQueue("trees.create")).toBe(false);
   });
 

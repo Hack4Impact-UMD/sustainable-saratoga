@@ -1,8 +1,11 @@
 import { TRPCError } from "@trpc/server";
 import type { Firestore } from "firebase-admin/firestore";
-import { healthCheckDocument } from "@repo/common";
+import { healthCheckDocument, treeDocument } from "@repo/common";
 import type { AddHealthCheckInput, SavedHealthCheck } from "@repo/common";
-import { requireActiveAssignee } from "@backend/services/records.ts";
+import {
+  requireActiveAssignee,
+  requireLiveRecord,
+} from "@backend/services/records.ts";
 
 const recordNotFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "Record not found." });
@@ -22,6 +25,7 @@ export async function listHealthChecks(
     tree.collection("healthChecks").get(),
   ]);
   if (!record.exists) throw recordNotFound();
+  requireLiveRecord(treeDocument.assert(record.data()));
   return checks.docs
     .map((check) => healthCheckDocument.assert(check.data()))
     .sort(newestFirst);
@@ -41,6 +45,7 @@ export function addHealthCheck(
       transaction.get(ref),
     ]);
     if (!record.exists) throw recordNotFound();
+    requireLiveRecord(treeDocument.assert(record.data()));
     if (existing.exists) {
       const saved = healthCheckDocument.assert(existing.data());
       if (saved.createdBy === actorUid) return saved;

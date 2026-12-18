@@ -3,6 +3,7 @@ import type { TreeRecord } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ImageIcon, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { DeleteRecordControl } from "@frontend/components/records/DeleteRecordControl.tsx";
 import { StatusPipeline } from "@frontend/components/status/StatusPipeline.tsx";
 import { formatDate } from "@frontend/lib/formatDate.ts";
 
@@ -42,7 +43,13 @@ function useScrolledPast(ref: React.RefObject<HTMLElement | null>): boolean {
 }
 
 /** Top bar, address, species, city, photo, responsible person and status. */
-export function RecordHeader({ record }: { record: TreeRecord }) {
+export function RecordHeader({
+  record,
+  canDelete = false,
+}: {
+  record: TreeRecord;
+  canDelete?: boolean;
+}) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const scrolled = useScrolledPast(titleRef);
 
@@ -74,14 +81,17 @@ export function RecordHeader({ record }: { record: TreeRecord }) {
         >
           {record.address}
         </p>
-        <Link
-          to="/records/$recordId/edit"
-          params={{ recordId: record.id }}
-          className="type-btn-secondary inline-flex h-9 items-center gap-1.5 rounded-pill border border-primary bg-surface px-4 text-primary hover:bg-hover"
-        >
-          <Pencil aria-hidden="true" className="size-4" />
-          Edit
-        </Link>
+        <div className="flex items-center justify-end gap-1">
+          <Link
+            to="/records/$recordId/edit"
+            params={{ recordId: record.id }}
+            className="type-btn-secondary inline-flex h-9 items-center gap-1.5 rounded-pill border border-primary bg-surface px-4 text-primary hover:bg-hover"
+          >
+            <Pencil aria-hidden="true" className="size-4" />
+            Edit
+          </Link>
+          {canDelete && <DeleteRecordControl recordId={record.id} />}
+        </div>
       </div>
       <header className="flex flex-col gap-4 px-4 py-4">
         <div className="flex items-start justify-between gap-4">

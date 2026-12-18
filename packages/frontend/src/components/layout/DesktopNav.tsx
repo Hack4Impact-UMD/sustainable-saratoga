@@ -6,6 +6,7 @@ import {
   Plus,
   Settings,
   Settings2,
+  Trash2,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -126,6 +127,14 @@ export function DesktopNav({
               >
                 People &amp; invitations
               </NavLink>
+              <NavLink
+                to="/records/recently-deleted"
+                icon={Trash2}
+                expanded={expanded}
+                onClick={collapse}
+              >
+                Recently deleted
+              </NavLink>
               <NavButton icon={Settings2} expanded={expanded} disabled>
                 Fields &amp; sections
               </NavButton>
@@ -178,7 +187,7 @@ function NavLink({
   onClick,
   children,
 }: {
-  to: "/" | "/records/new" | "/people";
+  to: "/" | "/records/new" | "/people" | "/records/recently-deleted";
   icon: LucideIcon;
   expanded: boolean;
   onClick: () => void;
