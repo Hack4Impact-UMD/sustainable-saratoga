@@ -16,13 +16,13 @@ import {
   EyeOff,
   LockKeyhole,
 } from "lucide-react";
-import icon from "@frontend/assets/Leaf logo.svg";
 import { authErrorMessage } from "@frontend/lib/authErrors.ts";
 import {
   useGoogleSignUp,
   WrongGoogleAccountError,
 } from "@frontend/lib/useGoogleAuth.ts";
 import { useSignUp } from "@frontend/lib/useSignUp.ts";
+import { AuthPageShell } from "@frontend/components/auth/AuthPageShell.tsx";
 import { GoogleIcon } from "@frontend/components/auth/GoogleIcon.tsx";
 import { Input } from "@frontend/components/ui/input.tsx";
 import {
@@ -177,303 +177,290 @@ export function SignUpForm({
   }
 
   return (
-    <div className="min-h-screen w-full pt-[60px] pb-[34px] px-4 md:px-8 max-w-7xl mx-auto text-heading">
-      <div className="grid grid-cols-4 md:grid-cols-12 gap-4 md:gap-6">
-        <div className="col-span-4 md:col-start-4 md:col-span-6 flex flex-col gap-4 rounded-md bg-page py-4">
-          <header>
-            <img
-              src={icon}
-              alt="Sustainable Saratoga Logo"
-              className="mx-auto h-auto w-24"
-            />
-            <h1 className="type-h1 text-center">Create Account</h1>
-          </header>
-          <form
-            ref={formRef}
-            className="flex flex-col gap-4"
-            noValidate
-            onSubmit={handleSubmit}
-          >
-            {hasSubmitted && validationErrorCount > 0 && (
-              <div
-                role="alert"
-                className="flex items-center gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 font-bold text-destructive"
-              >
-                <CircleAlert className="size-6 shrink-0" />
-                <span>
-                  Fix {validationErrorCount}{" "}
-                  {validationErrorCount === 1 ? "thing" : "things"} to create
-                  your account
-                </span>
-              </div>
-            )}
-            <Field>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
-              <div className="relative w-full">
-                <Input
-                  id="email"
-                  placeholder="name@example.org"
-                  value={email}
-                  className="h-12 rounded-input border border-line-strong bg-surface px-4 pr-12"
-                  required
-                  disabled
-                  aria-invalid={Boolean(fieldErrors.email)}
-                  aria-describedby={
-                    fieldErrors.email ? "email-error" : undefined
-                  }
-                />
-                <LockKeyhole
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-icon-secondary"
-                />
-              </div>
-              {fieldErrors.email && (
-                <FieldError
-                  id="email-error"
-                  className="flex items-center gap-2"
-                >
-                  <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
-                  {fieldErrors.email}
-                </FieldError>
-              )}
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="firstName">First name</FieldLabel>
-              <Input
-                id="firstName"
-                name="firstName"
-                ref={firstNameInputRef}
-                placeholder="First name"
-                className="bg-surface border border-line-strong px-4 h-12 rounded-input"
-                required
-                autoComplete="given-name"
-                aria-invalid={Boolean(fieldErrors.firstName)}
-                aria-describedby={
-                  fieldErrors.firstName ? "firstName-error" : undefined
-                }
-              />
-              {fieldErrors.firstName && (
-                <FieldError
-                  id="firstName-error"
-                  className="flex items-center gap-2"
-                >
-                  <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
-                  {fieldErrors.firstName}
-                </FieldError>
-              )}
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="lastName">Last name</FieldLabel>
-              <Input
-                id="lastName"
-                name="lastName"
-                ref={lastNameInputRef}
-                placeholder="Last name"
-                className="bg-surface border border-line-strong px-4 h-12 rounded-input"
-                required
-                autoComplete="family-name"
-                aria-invalid={Boolean(fieldErrors.lastName)}
-                aria-describedby={
-                  fieldErrors.lastName ? "lastName-error" : undefined
-                }
-              />
-              {fieldErrors.lastName && (
-                <FieldError
-                  id="lastName-error"
-                  className="flex items-center gap-2"
-                >
-                  <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
-                  {fieldErrors.lastName}
-                </FieldError>
-              )}
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="password">Create a password</FieldLabel>
-              <div className="relative w-full">
-                <Input
-                  id="password"
-                  name="password"
-                  ref={passwordInputRef}
-                  type={isPasswordVisible ? "text" : "password"}
-                  placeholder=""
-                  className="h-12 rounded-input border border-line-strong bg-surface px-4 pr-12"
-                  required
-                  autoComplete="new-password"
-                  onChange={(event) => {
-                    setPasswordValue(event.currentTarget.value);
-                    setPasswordTouched(true);
-                    setFieldErrors(({ password: _password, ...rest }) => rest);
-                    setFormError(null);
-                  }}
-                  aria-invalid={Boolean(fieldErrors.password)}
-                  aria-describedby={
-                    fieldErrors.password
-                      ? "password-error"
-                      : "password-requirements"
-                  }
-                />
-                <button
-                  type="button"
-                  aria-label={
-                    isPasswordVisible ? "Hide password" : "Show password"
-                  }
-                  aria-pressed={isPasswordVisible}
-                  onClick={() => setIsPasswordVisible((visible) => !visible)}
-                  className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-icon-secondary hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                >
-                  {isPasswordVisible ? (
-                    <EyeOff aria-hidden="true" className="size-5" />
-                  ) : (
-                    <Eye aria-hidden="true" className="size-5" />
-                  )}
-                </button>
-              </div>
-              {fieldErrors.password && (
-                <FieldError
-                  id="password-error"
-                  className="flex items-center gap-2"
-                >
-                  <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
-                  {fieldErrors.password}
-                </FieldError>
-              )}
-            </Field>
-
+    <AuthPageShell
+      logoFlush
+      className="pt-[60px] pb-[34px] text-heading lg:py-12"
+    >
+      <div className="flex flex-col gap-4">
+        <h1 className="type-h1 text-center">Create Account</h1>
+        <form
+          ref={formRef}
+          className="flex flex-col gap-4"
+          noValidate
+          onSubmit={handleSubmit}
+        >
+          {hasSubmitted && validationErrorCount > 0 && (
             <div
-              id="password-requirements"
-              className="bg-pressed py-3 px-4 rounded-md"
+              role="alert"
+              className="flex items-center gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 font-bold text-destructive"
             >
-              <h2 className="font-bold">Your password needs</h2>
-              <ul className="mt-2">
-                {signUpPasswordRequirements.map(({ label }, index) => {
-                  const passed =
-                    passwordTouched || hasSubmitted
-                      ? passwordChecks[index]
-                      : undefined;
-
-                  return (
-                    <li
-                      key={label}
-                      className={`flex items-center gap-2 ${
-                        passed === true
-                          ? "text-success"
-                          : passed === false
-                            ? "text-destructive"
-                            : ""
-                      }`}
-                    >
-                      {passed === true ? (
-                        <CircleCheck aria-hidden="true" className="size-5" />
-                      ) : passed === false ? (
-                        <CircleX aria-hidden="true" className="size-5" />
-                      ) : (
-                        <Circle
-                          aria-hidden="true"
-                          className="size-5 text-icon-secondary"
-                        />
-                      )}
-                      {label}
-                    </li>
-                  );
-                })}
-              </ul>
+              <CircleAlert className="size-6 shrink-0" />
+              <span>
+                Fix {validationErrorCount}{" "}
+                {validationErrorCount === 1 ? "thing" : "things"} to create your
+                account
+              </span>
             </div>
-
-            <Field>
-              <FieldLabel htmlFor="confirmPassword">
-                Confirm password
-              </FieldLabel>
+          )}
+          <Field>
+            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <div className="relative w-full">
               <Input
-                id="confirmPassword"
-                name="confirmPassword"
-                ref={confirmPasswordInputRef}
-                type="password"
+                id="email"
+                placeholder="name@example.org"
+                value={email}
+                className="h-12 rounded-input border border-line-strong bg-surface px-4 pr-12"
+                required
+                disabled
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? "email-error" : undefined}
+              />
+              <LockKeyhole
+                aria-hidden="true"
+                className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-icon-secondary"
+              />
+            </div>
+            {fieldErrors.email && (
+              <FieldError id="email-error" className="flex items-center gap-2">
+                <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+                {fieldErrors.email}
+              </FieldError>
+            )}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="firstName">First name</FieldLabel>
+            <Input
+              id="firstName"
+              name="firstName"
+              ref={firstNameInputRef}
+              placeholder="First name"
+              className="bg-surface border border-line-strong px-4 h-12 rounded-input"
+              required
+              autoComplete="given-name"
+              aria-invalid={Boolean(fieldErrors.firstName)}
+              aria-describedby={
+                fieldErrors.firstName ? "firstName-error" : undefined
+              }
+            />
+            {fieldErrors.firstName && (
+              <FieldError
+                id="firstName-error"
+                className="flex items-center gap-2"
+              >
+                <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+                {fieldErrors.firstName}
+              </FieldError>
+            )}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="lastName">Last name</FieldLabel>
+            <Input
+              id="lastName"
+              name="lastName"
+              ref={lastNameInputRef}
+              placeholder="Last name"
+              className="bg-surface border border-line-strong px-4 h-12 rounded-input"
+              required
+              autoComplete="family-name"
+              aria-invalid={Boolean(fieldErrors.lastName)}
+              aria-describedby={
+                fieldErrors.lastName ? "lastName-error" : undefined
+              }
+            />
+            {fieldErrors.lastName && (
+              <FieldError
+                id="lastName-error"
+                className="flex items-center gap-2"
+              >
+                <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+                {fieldErrors.lastName}
+              </FieldError>
+            )}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="password">Create a password</FieldLabel>
+            <div className="relative w-full">
+              <Input
+                id="password"
+                name="password"
+                ref={passwordInputRef}
+                type={isPasswordVisible ? "text" : "password"}
                 placeholder=""
-                className="h-12 rounded-input border border-line-strong bg-surface px-4"
+                className="h-12 rounded-input border border-line-strong bg-surface px-4 pr-12"
                 required
                 autoComplete="new-password"
-                aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                onChange={(event) => {
+                  setPasswordValue(event.currentTarget.value);
+                  setPasswordTouched(true);
+                  setFieldErrors(({ password: _password, ...rest }) => rest);
+                  setFormError(null);
+                }}
+                aria-invalid={Boolean(fieldErrors.password)}
                 aria-describedby={
-                  fieldErrors.confirmPassword
-                    ? "confirmPassword-error"
-                    : undefined
+                  fieldErrors.password
+                    ? "password-error"
+                    : "password-requirements"
                 }
               />
-              {fieldErrors.confirmPassword && (
-                <FieldError
-                  id="confirmPassword-error"
-                  className="flex items-center gap-2"
-                >
-                  <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
-                  {fieldErrors.confirmPassword}
-                </FieldError>
-              )}
-            </Field>
-
-            <FieldSet
-              aria-invalid={Boolean(fieldErrors.volunteerTypes)}
-              aria-describedby={
-                fieldErrors.volunteerTypes ? "volunteerTypes-error" : undefined
-              }
-            >
-              <FieldLegend>Volunteer type</FieldLegend>
-              <div className="flex flex-col gap-2">
-                {volunteerTypeOptions.map(({ value, label }, index) => (
-                  <label key={value} className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      name="volunteerTypes"
-                      value={value}
-                      ref={index === 0 ? volunteerTypesInputRef : undefined}
-                      className="size-5 accent-primary"
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
-              {fieldErrors.volunteerTypes && (
-                <FieldError
-                  id="volunteerTypes-error"
-                  className="flex items-center gap-2"
-                >
-                  <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
-                  {fieldErrors.volunteerTypes}
-                </FieldError>
-              )}
-            </FieldSet>
-
-            {formError && <FieldError>{formError}</FieldError>}
-
-            <div>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="type-btn-primary h-control w-full rounded-full bg-primary px-5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-              >
-                {signUp.isPending ? "Creating account..." : "Create account"}
-              </button>
-              <div className="flex items-center gap-6 py-4">
-                <Separator className="w-auto flex-1" />
-                <span className="type-body text-body-muted">or</span>
-                <Separator className="w-auto flex-1" />
-              </div>
               <button
                 type="button"
-                onClick={() => void handleGoogleSignUp()}
-                disabled={isSubmitting}
-                className="type-btn-secondary flex h-control w-full items-center justify-center gap-3 rounded-full border border-primary bg-surface px-5 hover:bg-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label={
+                  isPasswordVisible ? "Hide password" : "Show password"
+                }
+                aria-pressed={isPasswordVisible}
+                onClick={() => setIsPasswordVisible((visible) => !visible)}
+                className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-icon-secondary hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
-                <GoogleIcon />
-                <span>
-                  {googleSignUp.isPending
-                    ? "Creating Account..."
-                    : "Continue with Google"}
-                </span>
+                {isPasswordVisible ? (
+                  <EyeOff aria-hidden="true" className="size-5" />
+                ) : (
+                  <Eye aria-hidden="true" className="size-5" />
+                )}
               </button>
             </div>
-          </form>
-        </div>
+            {fieldErrors.password && (
+              <FieldError
+                id="password-error"
+                className="flex items-center gap-2"
+              >
+                <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+                {fieldErrors.password}
+              </FieldError>
+            )}
+          </Field>
+
+          <div
+            id="password-requirements"
+            className="bg-pressed py-3 px-4 rounded-md"
+          >
+            <h2 className="font-bold">Your password needs</h2>
+            <ul className="mt-2">
+              {signUpPasswordRequirements.map(({ label }, index) => {
+                const passed =
+                  passwordTouched || hasSubmitted
+                    ? passwordChecks[index]
+                    : undefined;
+
+                return (
+                  <li
+                    key={label}
+                    className={`flex items-center gap-2 ${
+                      passed === true
+                        ? "text-success"
+                        : passed === false
+                          ? "text-destructive"
+                          : ""
+                    }`}
+                  >
+                    {passed === true ? (
+                      <CircleCheck aria-hidden="true" className="size-5" />
+                    ) : passed === false ? (
+                      <CircleX aria-hidden="true" className="size-5" />
+                    ) : (
+                      <Circle
+                        aria-hidden="true"
+                        className="size-5 text-icon-secondary"
+                      />
+                    )}
+                    {label}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <Field>
+            <FieldLabel htmlFor="confirmPassword">Confirm password</FieldLabel>
+            <Input
+              id="confirmPassword"
+              name="confirmPassword"
+              ref={confirmPasswordInputRef}
+              type="password"
+              placeholder=""
+              className="h-12 rounded-input border border-line-strong bg-surface px-4"
+              required
+              autoComplete="new-password"
+              aria-invalid={Boolean(fieldErrors.confirmPassword)}
+              aria-describedby={
+                fieldErrors.confirmPassword
+                  ? "confirmPassword-error"
+                  : undefined
+              }
+            />
+            {fieldErrors.confirmPassword && (
+              <FieldError
+                id="confirmPassword-error"
+                className="flex items-center gap-2"
+              >
+                <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+                {fieldErrors.confirmPassword}
+              </FieldError>
+            )}
+          </Field>
+
+          <FieldSet
+            aria-invalid={Boolean(fieldErrors.volunteerTypes)}
+            aria-describedby={
+              fieldErrors.volunteerTypes ? "volunteerTypes-error" : undefined
+            }
+          >
+            <FieldLegend>Volunteer type</FieldLegend>
+            <div className="flex flex-col gap-2">
+              {volunteerTypeOptions.map(({ value, label }, index) => (
+                <label key={value} className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    name="volunteerTypes"
+                    value={value}
+                    ref={index === 0 ? volunteerTypesInputRef : undefined}
+                    className="size-5 accent-primary"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {fieldErrors.volunteerTypes && (
+              <FieldError
+                id="volunteerTypes-error"
+                className="flex items-center gap-2"
+              >
+                <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+                {fieldErrors.volunteerTypes}
+              </FieldError>
+            )}
+          </FieldSet>
+
+          {formError && <FieldError>{formError}</FieldError>}
+
+          <div>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="type-btn-primary h-control w-full rounded-full bg-primary px-5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            >
+              {signUp.isPending ? "Creating account..." : "Create account"}
+            </button>
+            <div className="flex items-center gap-6 py-4">
+              <Separator className="w-auto flex-1" />
+              <span className="type-body text-body-muted">or</span>
+              <Separator className="w-auto flex-1" />
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleGoogleSignUp()}
+              disabled={isSubmitting}
+              className="type-btn-secondary flex h-control w-full items-center justify-center gap-3 rounded-full border border-primary bg-surface px-5 hover:bg-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <GoogleIcon />
+              <span>
+                {googleSignUp.isPending
+                  ? "Creating Account..."
+                  : "Continue with Google"}
+              </span>
+            </button>
+          </div>
+        </form>
       </div>
-    </div>
+    </AuthPageShell>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent } from "react";
 import {
   Circle,
   CircleAlert,
@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { signUpPasswordRequirements } from "@repo/common";
 import { confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
-import icon from "@frontend/assets/Leaf logo.svg";
+import { AuthPageShell } from "@frontend/components/auth/AuthPageShell.tsx";
 import { auth } from "@frontend/lib/firebase.ts";
 
 type ResetState =
@@ -127,7 +127,7 @@ export function ResetPasswordForm({
 
   if (state === "error") {
     return (
-      <ResetPageShell>
+      <AuthPageShell textCenter>
         <h1 className="type-h1">We couldn’t check this link</h1>
         <p className="type-body-sm mt-4" role="alert">
           Please try again to continue resetting your password.
@@ -140,14 +140,14 @@ export function ResetPasswordForm({
           }}
           onSecondary={onBackToSignIn}
         />
-      </ResetPageShell>
+      </AuthPageShell>
     );
   }
 
   // Each result state is rendered separately so its actions stay easy to adjust.
   if (state === "success") {
     return (
-      <ResetPageShell>
+      <AuthPageShell textCenter>
         <h1 className="type-h1">Password updated</h1>
         <div className="mt-4 rounded-md border border-line-success bg-selected p-3 text-success">
           <div className="flex items-start gap-3">
@@ -170,13 +170,13 @@ export function ResetPasswordForm({
         >
           Sign in
         </button>
-      </ResetPageShell>
+      </AuthPageShell>
     );
   }
 
   if (state === "expired") {
     return (
-      <ResetPageShell>
+      <AuthPageShell textCenter>
         <h1 className="type-h1">This link has expired</h1>
         <div className="mt-4 rounded-md border border-line-warning bg-attention p-3 text-warning">
           <div className="flex items-start gap-3">
@@ -201,13 +201,13 @@ export function ResetPasswordForm({
           onPrimary={onSendNewLink}
           onSecondary={onBackToSignIn}
         />
-      </ResetPageShell>
+      </AuthPageShell>
     );
   }
 
   if (state === "invalid") {
     return (
-      <ResetPageShell>
+      <AuthPageShell textCenter>
         <h1 className="type-h1">This link doesn’t work</h1>
         <div className="mt-4 rounded-md border border-line-info bg-info-tint p-3 text-info">
           <div className="flex items-start gap-3">
@@ -232,12 +232,12 @@ export function ResetPasswordForm({
           onPrimary={onSendNewLink}
           onSecondary={onBackToSignIn}
         />
-      </ResetPageShell>
+      </AuthPageShell>
     );
   }
 
   return (
-    <ResetPageShell>
+    <AuthPageShell textCenter>
       <h1 className="type-h1">Choose a new password</h1>
       {email ? <p className="type-supporting mt-1">For {email}</p> : null}
 
@@ -309,23 +309,7 @@ export function ResetPasswordForm({
           {isSaving ? "Saving..." : "Save new password"}
         </button>
       </form>
-    </ResetPageShell>
-  );
-}
-
-/** Provides the shared shell used by each reset-link result screen. */
-function ResetPageShell({ children }: { children: ReactNode }) {
-  return (
-    <main className="flex min-h-screen justify-center bg-page px-4 pt-24 pb-12">
-      <section className="w-full max-w-md text-center">
-        <img
-          src={icon}
-          alt="Sustainable Saratoga"
-          className="mx-auto mb-4 h-auto w-24"
-        />
-        {children}
-      </section>
-    </main>
+    </AuthPageShell>
   );
 }
 
