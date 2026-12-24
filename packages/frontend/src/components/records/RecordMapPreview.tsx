@@ -10,7 +10,7 @@ import {
 /** Small, non-interactive map inside Location; the icon opens the full map. */
 export function RecordMapPreview({ record }: { record: TreeRecord }) {
   return (
-    <div className="relative h-40 overflow-hidden rounded-md border border-divider">
+    <div className="relative h-40 overflow-hidden rounded-md border border-divider lg:h-65">
       <MapView
         markers={[recordToMarker(record)]}
         selectedId={record.id}

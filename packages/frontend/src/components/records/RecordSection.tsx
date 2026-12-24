@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { useIsDesktop } from "@frontend/lib/useIsDesktop.ts";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -42,6 +43,8 @@ interface RecordSectionProps {
   forceOpen?: boolean;
   /** Keeps the contents mounted while closed, so their state survives. */
   keepMounted?: boolean;
+  /** On desktop, a plain always-open card (the record form). */
+  staticOnDesktop?: boolean;
 }
 
 /** One collapsible section: full-width gray title bar, white content. */
@@ -52,10 +55,23 @@ export function RecordSection({
   defaultOpen = true,
   forceOpen = false,
   keepMounted = false,
+  staticOnDesktop = false,
 }: RecordSectionProps) {
   const [open, setOpen] = useState(() =>
     rememberAs ? !readClosedSections().includes(rememberAs) : defaultOpen,
   );
+  const isDesktop = useIsDesktop();
+
+  if (staticOnDesktop && isDesktop) {
+    return (
+      <section className="mb-6 border border-divider">
+        <h2 className="type-h2 flex h-[85px] items-center border-b border-divider bg-pressed px-6 text-heading">
+          {title}
+        </h2>
+        <div className="bg-surface px-6 pt-6 pb-7">{children}</div>
+      </section>
+    );
+  }
 
   return (
     <Collapsible
@@ -64,10 +80,10 @@ export function RecordSection({
         setOpen(next);
         if (rememberAs) rememberSection(rememberAs, next);
       }}
-      className="border-t border-divider first:border-t-0"
+      className="border-t border-divider first:border-t-0 lg:mb-6 lg:border lg:first:border-t"
     >
       <h2 className="m-0">
-        <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 bg-pressed h-[57px] px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset">
+        <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 bg-pressed h-[57px] px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset lg:h-[61px] lg:px-6">
           <span className="type-h2 text-heading">{title}</span>
           <ChevronDown
             aria-hidden="true"
@@ -77,7 +93,7 @@ export function RecordSection({
       </h2>
       <CollapsiblePanel
         keepMounted={keepMounted}
-        className="bg-surface px-4 py-4"
+        className="bg-surface px-4 py-4 lg:border-t lg:border-divider lg:px-6 lg:py-6"
       >
         {children}
       </CollapsiblePanel>

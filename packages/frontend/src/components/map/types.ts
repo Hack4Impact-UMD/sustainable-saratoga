@@ -11,6 +11,8 @@ export interface MapViewProps {
   defaultZoom?: number;
   /** Called as the map center changes, including while the user drags. */
   onCenterChange?: (center: { lat: number; lng: number }) => void;
+  /** Shows satellite imagery with street labels instead of the street map. */
+  satellite?: boolean;
   /** When false the map can't be dragged or zoomed (e.g. a preview). */
   interactive?: boolean;
   pinComparison?: {

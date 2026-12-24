@@ -23,7 +23,7 @@ export function Field({ label, value, note, href, wide, info }: FieldProps) {
   const isEmpty = value === null || value === undefined || value === "";
 
   return (
-    <div className={wide ? "col-span-2" : undefined}>
+    <div className={wide ? "col-span-2 lg:col-span-3" : undefined}>
       <dt className="type-caption flex items-center gap-1 text-body-muted">
         {label}
         {info && (
@@ -60,5 +60,9 @@ export function Field({ label, value, note, href, wide, info }: FieldProps) {
 
 /** Two-column description list holding `Field`s. */
 export function FieldList({ children }: { children: React.ReactNode }) {
-  return <dl className="grid grid-cols-2 gap-x-4 gap-y-4">{children}</dl>;
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-4 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-6">
+      {children}
+    </dl>
+  );
 }
