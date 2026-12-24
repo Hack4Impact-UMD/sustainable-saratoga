@@ -27,7 +27,7 @@ export function RecordFullMap({
   ];
 
   return (
-    <div className="flex h-dvh flex-col bg-surface">
+    <div className="flex h-dvh flex-col bg-surface lg:h-[calc(100dvh-4rem)]">
       <header className="relative flex h-14 shrink-0 items-center justify-center border-b border-divider px-4">
         <Link
           to="/records/$recordId"

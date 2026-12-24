@@ -40,7 +40,7 @@ function RecordMapPage() {
   const record = toTreeRecord(savedRecord, activeMembersQuery.data);
 
   return (
-    <main className="mx-auto w-full max-w-md">
+    <main className="mx-auto w-full max-w-md lg:max-w-none lg:pt-16 lg:pl-18">
       <RecordFullMap
         record={record}
         others={othersQuery.data ?? []}

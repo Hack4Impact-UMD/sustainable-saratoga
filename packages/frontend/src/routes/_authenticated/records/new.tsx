@@ -21,6 +21,7 @@ import {
 } from "@frontend/components/records/form/recordFormValues.ts";
 import { useRecordForm } from "@frontend/components/records/form/useRecordForm.ts";
 import { markerAddressSuggestions } from "@frontend/components/records/location/types.ts";
+import { RecordScreen } from "@frontend/components/records/RecordScreen.tsx";
 import { RecordLocation } from "@frontend/components/records/location/RecordLocation.tsx";
 import { Button } from "@frontend/components/ui/button.tsx";
 import {
@@ -30,7 +31,13 @@ import {
   DialogTitle,
 } from "@frontend/components/ui/dialog.tsx";
 import { Spinner } from "@frontend/components/ui/spinner.tsx";
+import { cn } from "cn";
+import {
+  outlinePill,
+  primaryPill,
+} from "@frontend/components/records/desktopButtons.ts";
 import { notify } from "@frontend/lib/notify.tsx";
+import { useIsDesktop } from "@frontend/lib/useIsDesktop.ts";
 import { trpc } from "@frontend/lib/trpc.ts";
 import { useAuth } from "@frontend/lib/useAuth.ts";
 
@@ -42,13 +49,13 @@ function NewRecordPage() {
   const membersQuery = useQuery(trpc.people.activeMembers.queryOptions());
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
+    <RecordScreen>
       {membersQuery.isLoading ? (
         <p className="type-body p-4 text-body-muted">Loading...</p>
       ) : (
         <NewRecord members={membersQuery.data ?? []} />
       )}
-    </main>
+    </RecordScreen>
   );
 }
 
@@ -56,6 +63,7 @@ function NewRecord({ members }: { members: MemberOption[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const isDesktop = useIsDesktop();
   const markersQuery = useQuery(trpc.map.markers.queryOptions({}));
   const markers = markersQuery.data ?? [];
   const suggestions = markerAddressSuggestions(markers);
@@ -111,42 +119,82 @@ function NewRecord({ members }: { members: MemberOption[] }) {
     withResolver: true,
   });
 
+  const requiredLeft = (parsedAddress.address ? 0 : 1) + (pin ? 0 : 1);
+  const createDisabled =
+    requiredLeft > 0 || create.isPending || form.isProcessingPhotos;
+  const submit = () => {
+    if (Object.keys(contactErrors(initial, form.values)).length > 0) {
+      setCheckContacts(true);
+      focusFirstError();
+      return;
+    }
+    if (pin) create.mutate(toCreateInput(form.values, pin));
+  };
+
   return (
     <>
-      <div className="sticky top-0 z-20 grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-divider bg-surface px-4">
-        <button
-          type="button"
-          disabled={create.isPending}
-          onClick={() => void navigate({ to: "/" })}
-          className="type-body-strong justify-self-start text-heading disabled:text-body-muted"
-        >
-          Cancel
-        </button>
-        <h1 className="type-body-strong font-display text-heading">
-          New record
-        </h1>
-        <Button
-          type="button"
-          disabled={
-            !parsedAddress.address ||
-            !pin ||
-            create.isPending ||
-            form.isProcessingPhotos
-          }
-          aria-label={create.isPending ? "Creating…" : undefined}
-          onClick={() => {
-            if (Object.keys(contactErrors(initial, form.values)).length > 0) {
-              setCheckContacts(true);
-              focusFirstError();
-              return;
-            }
-            if (pin) create.mutate(toCreateInput(form.values, pin));
-          }}
-          className={`h-10 min-w-20 justify-self-end rounded-pill px-4 disabled:opacity-100 ${create.isPending ? "" : "disabled:bg-divider disabled:text-body-muted"}`}
-        >
-          {create.isPending ? <Spinner className="size-5" /> : "Create"}
-        </Button>
-      </div>
+      {isDesktop ? (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="type-h1 text-heading">New record</h1>
+          <div className="flex items-center gap-3">
+            <p aria-live="polite" className="type-body-sm text-body-muted">
+              {requiredLeft > 0 &&
+                `${requiredLeft} required ${requiredLeft === 1 ? "field" : "fields"} left`}
+            </p>
+            <button
+              type="button"
+              disabled={create.isPending}
+              onClick={() => void navigate({ to: "/" })}
+              className={outlinePill}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={createDisabled}
+              onClick={submit}
+              className={cn(
+                primaryPill,
+                create.isPending
+                  ? "bg-primary-pressed"
+                  : "disabled:bg-divider disabled:text-body-muted",
+              )}
+            >
+              {create.isPending ? (
+                <>
+                  <Spinner className="size-5" />
+                  Creating…
+                </>
+              ) : (
+                "Create record"
+              )}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="sticky top-0 z-20 grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-divider bg-surface px-4">
+          <button
+            type="button"
+            disabled={create.isPending}
+            onClick={() => void navigate({ to: "/" })}
+            className="type-body-strong justify-self-start text-heading disabled:text-body-muted"
+          >
+            Cancel
+          </button>
+          <h1 className="type-body-strong font-display text-heading">
+            New record
+          </h1>
+          <Button
+            type="button"
+            disabled={createDisabled}
+            aria-label={create.isPending ? "Creating…" : undefined}
+            onClick={submit}
+            className={`h-10 min-w-20 justify-self-end rounded-pill px-4 disabled:opacity-100 ${create.isPending ? "" : "disabled:bg-divider disabled:text-body-muted"}`}
+          >
+            {create.isPending ? <Spinner className="size-5" /> : "Create"}
+          </Button>
+        </div>
+      )}
 
       <fieldset disabled={create.isPending} className="min-w-0">
         <RecordForm

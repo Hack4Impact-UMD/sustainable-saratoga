@@ -357,8 +357,7 @@ export function DateInput({
         className={cn(
           "peer h-11 px-3 [&::-webkit-calendar-picker-indicator]:hidden",
           formatted ? "cursor-pointer" : "pr-11",
-          (!value || showFormatted) && "text-transparent",
-          showFormatted && "focus:text-heading",
+          (!value || showFormatted) && "text-transparent focus:text-heading",
           className,
         )}
       />
@@ -373,7 +372,7 @@ export function DateInput({
       {!value && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-3 flex items-center type-body text-body-muted"
+          className="pointer-events-none absolute inset-y-0 left-3 flex items-center type-body text-body-muted peer-focus:hidden"
         >
           Select a date
         </span>
