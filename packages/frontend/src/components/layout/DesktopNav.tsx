@@ -5,7 +5,7 @@ import {
   Menu,
   Plus,
   Settings,
-  Settings2,
+  SlidersHorizontal,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -126,9 +126,14 @@ export function DesktopNav({
               >
                 People &amp; invitations
               </NavLink>
-              <NavButton icon={Settings2} expanded={expanded} disabled>
-                Fields &amp; sections
-              </NavButton>
+              <NavLink
+                to="/record-form"
+                icon={SlidersHorizontal}
+                expanded={expanded}
+                onClick={collapse}
+              >
+                Customize record form
+              </NavLink>
             </section>
           )}
         </div>
@@ -178,7 +183,7 @@ function NavLink({
   onClick,
   children,
 }: {
-  to: "/" | "/records/new" | "/people";
+  to: "/" | "/records/new" | "/people" | "/record-form";
   icon: LucideIcon;
   expanded: boolean;
   onClick: () => void;
