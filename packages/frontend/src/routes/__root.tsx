@@ -31,7 +31,10 @@ function RootLayout() {
   const { pathname } = useLocation();
   // People and record pages have their own back button where the menu button would sit.
   const showMenu =
-    isAuthed && pathname !== "/people" && !pathname.startsWith("/records/");
+    isAuthed &&
+    pathname !== "/people" &&
+    pathname !== "/record-form" &&
+    !pathname.startsWith("/records/");
   const showDesktopNav = isAuthed && pathname === "/";
 
   const signOut = useMutation({

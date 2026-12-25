@@ -3,7 +3,7 @@ import {
   Map,
   PanelLeftClose,
   Settings,
-  Settings2,
+  SlidersHorizontal,
   UserRound,
   Users,
 } from "lucide-react";
@@ -33,6 +33,7 @@ export function MenuDrawer({
   const { profile, fullName, initials, roleLabel } = useMenuProfile();
   const recordsSelected = pathname === "/" || pathname.startsWith("/records/");
   const peopleSelected = pathname === "/people";
+  const recordFormSelected = pathname === "/record-form";
 
   return (
     <Sheet
@@ -126,14 +127,22 @@ export function MenuDrawer({
                   />
                   People &amp; invitations
                 </Link>
-                <button
-                  type="button"
-                  disabled // Disable the button for now, as the feature is not implemented yet
-                  className="type-btn-secondary flex h-12 w-full cursor-not-allowed items-center gap-3 rounded-md px-3 text-left text-body-muted"
+                <Link
+                  to="/record-form"
+                  onClick={onClose}
+                  aria-current={recordFormSelected ? "page" : undefined}
+                  className={`flex h-12 w-full items-center gap-3 rounded-md p-4 ${
+                    recordFormSelected
+                      ? "type-btn-primary bg-selected text-body"
+                      : "type-btn-secondary text-body hover:bg-hover"
+                  }`}
                 >
-                  <Settings2 aria-hidden="true" className="size-5 shrink-0" />
-                  Manage fields
-                </button>
+                  <SlidersHorizontal
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-icon-primary"
+                  />
+                  Customize record form
+                </Link>
               </div>
             </section>
           )}
