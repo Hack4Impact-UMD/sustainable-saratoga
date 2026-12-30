@@ -47,6 +47,7 @@ vi.mock("@frontend/lib/trpc.ts", () => ({
       pathFilter: () => ({ queryKey: ["records"] }),
     },
     map: { pathFilter: () => ({ queryKey: ["map"] }) },
+    savedList: { pathFilter: () => ({ queryKey: ["savedList"] }) },
   },
 }));
 

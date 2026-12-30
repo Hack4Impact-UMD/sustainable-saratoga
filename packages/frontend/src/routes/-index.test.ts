@@ -62,3 +62,16 @@ describe("validateSearch sheet param", () => {
     expect(validateSearch({ sheet: "open" })).not.toHaveProperty("sheet");
   });
 });
+
+describe("validateSearch view param", () => {
+  it("accepts saved", () => {
+    expect(validateSearch({ view: "saved" })).toMatchObject({ view: "saved" });
+  });
+
+  it.each([{}, { view: "all" }, { view: "SAVED" }, { view: 1 }])(
+    "drops an invalid view: %j",
+    (search) => {
+      expect(validateSearch(search)).not.toHaveProperty("view");
+    },
+  );
+});

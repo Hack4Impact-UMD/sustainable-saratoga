@@ -3,9 +3,10 @@ import type { TreeRecord } from "@repo/common";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ImageIcon, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { DeleteRecordControl } from "@frontend/components/records/DeleteRecordControl.tsx";
+import type { ReactNode } from "react";
 import { StatusPipeline } from "@frontend/components/status/StatusPipeline.tsx";
 import { formatDate } from "@frontend/lib/formatDate.ts";
+import { landingReturnSearch } from "@frontend/lib/landingView.ts";
 
 /** "Species not recorded · Tree #2" style line under the address. */
 function speciesLine(record: TreeRecord): string {
@@ -45,10 +46,10 @@ function useScrolledPast(ref: React.RefObject<HTMLElement | null>): boolean {
 /** Top bar, address, species, city, photo, responsible person and status. */
 export function RecordHeader({
   record,
-  canDelete = false,
+  actions,
 }: {
   record: TreeRecord;
-  canDelete?: boolean;
+  actions?: ReactNode;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const scrolled = useScrolledPast(titleRef);
@@ -69,6 +70,7 @@ export function RecordHeader({
       <div className="sticky top-0 z-20 grid h-14 grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-divider bg-surface px-4">
         <Link
           to="/"
+          search={landingReturnSearch()}
           className="type-body-strong inline-flex items-center gap-1 text-heading"
         >
           <ChevronLeft aria-hidden="true" className="size-5" />
@@ -90,7 +92,7 @@ export function RecordHeader({
             <Pencil aria-hidden="true" className="size-4" />
             Edit
           </Link>
-          {canDelete && <DeleteRecordControl recordId={record.id} />}
+          {actions}
         </div>
       </div>
       <header className="flex flex-col gap-4 px-4 py-4">

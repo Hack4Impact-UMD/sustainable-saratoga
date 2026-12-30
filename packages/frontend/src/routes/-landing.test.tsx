@@ -38,6 +38,7 @@ it("scrolls the list to a record when its pin is clicked", async () => {
     mockMapMarkers,
   );
   client.setQueryData(trpc.people.activeMembers.queryOptions().queryKey, []);
+  client.setQueryData(trpc.savedList.list.queryOptions().queryKey, []);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ["/"] }),
@@ -78,6 +79,7 @@ it("lists every record type and keeps the pins while toggling the sheet", async 
   client.setQueryData(trpc.people.activeMembers.queryOptions().queryKey, [
     { uid: "dana-ruiz", name: "Dana Ruiz", role: "volunteer" },
   ]);
+  client.setQueryData(trpc.savedList.list.queryOptions().queryKey, []);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: ["/"] }),

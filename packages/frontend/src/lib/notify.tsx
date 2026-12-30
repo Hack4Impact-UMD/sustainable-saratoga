@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { Bookmark, CircleAlert, CircleCheck } from "lucide-react";
 import { toast } from "sonner";
 
 /** Shows a short dark toast at the bottom of the screen (the `Toaster` in main.tsx). */
@@ -7,6 +7,7 @@ export function notify(
   message: string,
   action?: { label: string; onClick: () => void },
   description?: string,
+  icon?: "bookmark",
 ) {
   // One toast at a time, so an earlier step's toast doesn't stack behind this one.
   toast.dismiss();
@@ -29,10 +30,20 @@ export function notify(
     action,
   };
 
+  const successIcon =
+    icon === "bookmark" ? (
+      <Bookmark
+        aria-hidden="true"
+        className="size-6 shrink-0 fill-current text-line-success"
+      />
+    ) : (
+      <CircleCheck className="size-6 shrink-0 text-line-success" />
+    );
+
   if (variant === "success") {
     toast.success(message, {
       ...options,
-      icon: <CircleCheck className="size-6 shrink-0 text-line-success" />,
+      icon: successIcon,
     });
   } else {
     toast.error(message, {

@@ -47,7 +47,14 @@ async function renderRecord(
 ) {
   const record = override ?? requireRecord(id);
   const rootRoute = createRootRoute({
-    component: () => <RecordDetails record={record} canDelete={canDelete} />,
+    component: () => (
+      <RecordDetails
+        record={record}
+        actions={
+          canDelete ? <button type="button">More actions</button> : undefined
+        }
+      />
+    ),
   });
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,

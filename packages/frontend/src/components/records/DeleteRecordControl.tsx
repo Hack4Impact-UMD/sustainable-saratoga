@@ -2,25 +2,37 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { AlertCircle, MoreVertical, Trash2 } from "lucide-react";
+import { AlertCircle, Bookmark, MoreVertical, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@frontend/components/ui/button.tsx";
+import { landingReturnSearch } from "@frontend/lib/landingView.ts";
 import { notify } from "@frontend/lib/notify.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
+import { useSavedList } from "@frontend/lib/useSavedList.ts";
 
+const itemClass =
+  "flex h-12 w-full cursor-pointer items-center gap-2 px-3 text-left type-body text-body outline-none data-highlighted:bg-hover";
 const dangerItemClass =
   "flex h-12 w-full cursor-pointer items-center gap-2 px-3 text-left type-body text-error outline-none data-highlighted:bg-error-tint";
 
 /**
- * Admin-only ⋮ menu on the record header (SR1.2). Confirming soft-deletes
- * the record, returns to the map, and offers Undo.
+ * Record ⋮ menu. Everyone can save a record. Admins can also soft-delete it,
+ * which returns to the map and offers Undo.
  */
-export function DeleteRecordControl({ recordId }: { recordId: string }) {
+export function DeleteRecordControl({
+  recordId,
+  canDelete = false,
+}: {
+  recordId: string;
+  canDelete?: boolean;
+}) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const savedList = useSavedList();
   const confirmRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const saved = savedList.isSaved(recordId);
 
   const restore = useMutation(
     trpc.records.restore.mutationOptions({
@@ -29,6 +41,7 @@ export function DeleteRecordControl({ recordId }: { recordId: string }) {
         await Promise.all([
           queryClient.invalidateQueries(trpc.records.pathFilter()),
           queryClient.invalidateQueries(trpc.map.pathFilter()),
+          queryClient.invalidateQueries(trpc.savedList.pathFilter()),
         ]);
         notify("success", "Record restored.");
       },
@@ -43,9 +56,10 @@ export function DeleteRecordControl({ recordId }: { recordId: string }) {
         await Promise.all([
           queryClient.invalidateQueries(trpc.records.pathFilter()),
           queryClient.invalidateQueries(trpc.map.pathFilter()),
+          queryClient.invalidateQueries(trpc.savedList.pathFilter()),
         ]);
         setOpen(false);
-        void navigate({ to: "/" });
+        void navigate({ to: "/", search: landingReturnSearch() });
         notify("success", "Record moved to Recently deleted", {
           label: "Undo",
           onClick: () => restore.mutate({ id: recordId }),
@@ -64,7 +78,6 @@ export function DeleteRecordControl({ recordId }: { recordId: string }) {
   }
 
   function chooseDelete() {
-    // Let the menu return focus to the trigger before the dialog takes it.
     window.setTimeout(() => setOpen(true), 0);
   }
 
@@ -90,11 +103,27 @@ export function DeleteRecordControl({ recordId }: { recordId: string }) {
             }}
             className="z-50"
           >
-            <Menu.Popup className="min-w-48 rounded-md border border-line bg-surface py-1 shadow-2 outline-none">
-              <Menu.Item className={dangerItemClass} onClick={chooseDelete}>
-                <Trash2 aria-hidden="true" className="size-5" />
-                Delete record
+            <Menu.Popup className="w-57 rounded-md border border-line bg-surface py-1 shadow-2 outline-none">
+              <Menu.Item
+                className={itemClass}
+                disabled={!savedList.isReady || savedList.pending}
+                onClick={() => savedList.toggle(recordId)}
+              >
+                <Bookmark
+                  aria-hidden="true"
+                  className={`size-5 ${saved ? "fill-current text-primary" : ""}`}
+                />
+                {saved ? "Remove from saved" : "Save"}
               </Menu.Item>
+              {canDelete && (
+                <>
+                  <Menu.Separator className="my-1 h-px bg-divider" />
+                  <Menu.Item className={dangerItemClass} onClick={chooseDelete}>
+                    <Trash2 aria-hidden="true" className="size-5" />
+                    Delete record
+                  </Menu.Item>
+                </>
+              )}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

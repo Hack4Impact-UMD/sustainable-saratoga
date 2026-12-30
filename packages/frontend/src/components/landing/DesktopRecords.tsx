@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
-  List,
   MapIcon,
   Plus,
   X,
@@ -17,6 +16,12 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { cn } from "cn";
+import {
+  RecordsViewMenu,
+  SavedBookmark,
+  SavedEmpty,
+} from "@frontend/components/landing/SavedView.tsx";
+import type { RecordsView } from "@frontend/components/landing/SavedView.tsx";
 import { ListStatus } from "@frontend/components/landing/TreeList.tsx";
 import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
 import {
@@ -38,6 +43,16 @@ interface RecordsProps {
   /** Member names by UID, once loaded. */
   memberNames?: ReadonlyMap<string, string>;
   onClearFilters?: () => void;
+  view?: RecordsView;
+  allCount?: number | null;
+  savedCount?: number | null;
+  savedIds?: ReadonlySet<string>;
+  savedPending?: boolean;
+  savedError?: boolean;
+  emptySavedCopy?: string;
+  onViewChange?: (view: RecordsView) => void;
+  searchOnly?: string;
+  onClearSearch?: () => void;
 }
 
 function recordLabel(marker: MapMarker): string {
@@ -48,10 +63,12 @@ function recordLabel(marker: MapMarker): string {
 
 function RecordsHeading({
   count,
+  title = "Records",
   className,
   children,
 }: {
   count: number | null;
+  title?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -64,7 +81,8 @@ function RecordsHeading({
       )}
     >
       <h1 className="type-h1 whitespace-nowrap text-heading">
-        Records{count !== null && ` (${count})`}
+        {title}
+        {count !== null && ` (${count})`}
       </h1>
       <div className="flex items-center gap-2">
         <button
@@ -99,6 +117,16 @@ export function RecordsPanel({
   isError,
   memberNames,
   onClearFilters,
+  view = "all",
+  allCount = null,
+  savedCount = null,
+  savedIds,
+  savedPending = false,
+  savedError = false,
+  emptySavedCopy,
+  onViewChange,
+  searchOnly,
+  onClearSearch,
   selectedId,
   onSelect,
   onShowTable,
@@ -110,7 +138,8 @@ export function RecordsPanel({
   className?: string;
 }) {
   const records = markers.toSorted(byAddress);
-  const ready = !isLoading && !isError;
+  const ready = !isLoading && !isError && !savedPending && !savedError;
+  const emptySaved = view === "saved" && ready && savedCount === 0;
 
   return (
     <section
@@ -118,24 +147,36 @@ export function RecordsPanel({
       className={cn("flex min-h-0 flex-col bg-surface", className)}
     >
       <RecordsHeading
+        title={view === "saved" ? "Saved" : "Records"}
         count={ready ? records.length : null}
         className="border-b border-divider py-6 pr-7 pl-7"
       >
-        <button
-          type="button"
-          onClick={onShowTable}
-          className={headerButtonClass}
-        >
-          <List aria-hidden="true" className="size-5" />
-          All records
-        </button>
+        {onViewChange && (
+          <RecordsViewMenu
+            view={view}
+            allCount={allCount}
+            savedCount={savedCount}
+            onViewChange={onViewChange}
+            onShowTable={onShowTable}
+          />
+        )}
       </RecordsHeading>
 
-      {!ready || records.length === 0 ? (
+      {emptySaved ? (
+        <SavedEmpty
+          copy={
+            emptySavedCopy ??
+            "Save trees you want to revisit: open a record, choose ⋮ and Save. Only you see what you've saved."
+          }
+          onShowAll={() => onViewChange?.("all")}
+        />
+      ) : !ready || records.length === 0 ? (
         <ListStatus
-          isLoading={isLoading}
-          isError={isError}
+          isLoading={isLoading || savedPending}
+          isError={isError || savedError}
           onClearFilters={onClearFilters}
+          searchOnly={searchOnly}
+          onClearSearch={onClearSearch}
         />
       ) : (
         <ul className="min-h-0 flex-1 overflow-y-auto">
@@ -145,6 +186,7 @@ export function RecordsPanel({
                 marker={marker}
                 selected={marker.id === selectedId}
                 responsible={responsibleName(memberNames, marker.issuedBy)}
+                saved={savedIds?.has(marker.id) ?? false}
                 onSelect={onSelect}
               />
             </li>
@@ -159,11 +201,13 @@ function PanelRow({
   marker,
   selected,
   responsible,
+  saved,
   onSelect,
 }: {
   marker: MapMarker;
   selected: boolean;
   responsible: string | null;
+  saved: boolean;
   onSelect: (id: string) => void;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
@@ -196,8 +240,9 @@ function PanelRow({
       >
         <StatusPin status={marker.status} width={24} selected={selected} />
         <span className="flex min-w-0 flex-col">
-          <span className="type-h3 truncate text-heading">
-            {recordLabel(marker)}
+          <span className="type-h3 flex min-w-0 items-center gap-1.5 text-heading">
+            <span className="truncate">{recordLabel(marker)}</span>
+            {saved && <SavedBookmark />}
           </span>
           <span className="type-body-sm truncate text-body-muted">
             {STATUS_LABEL[marker.status]}
@@ -266,6 +311,16 @@ export function RecordsTable({
   isError,
   memberNames,
   onClearFilters,
+  view = "all",
+  allCount = null,
+  savedCount = null,
+  savedIds,
+  savedPending = false,
+  savedError = false,
+  emptySavedCopy,
+  onViewChange,
+  searchOnly,
+  onClearSearch,
   onShowMap,
   search,
 }: RecordsProps & {
@@ -275,7 +330,8 @@ export function RecordsTable({
 }) {
   const [sort, setSort] = useState<Sort | null>(null);
   const records = sortRecords(markers, sort, memberNames);
-  const ready = !isLoading && !isError;
+  const ready = !isLoading && !isError && !savedPending && !savedError;
+  const emptySaved = view === "saved" && ready && savedCount === 0;
 
   return (
     <section
@@ -283,7 +339,18 @@ export function RecordsTable({
       className="flex min-h-0 flex-1 flex-col bg-surface"
     >
       <div className="px-7 pt-6 pb-5">
-        <RecordsHeading count={ready ? records.length : null}>
+        <RecordsHeading
+          title={view === "saved" ? "Saved" : "Records"}
+          count={ready ? records.length : null}
+        >
+          {onViewChange && (
+            <RecordsViewMenu
+              view={view}
+              allCount={allCount}
+              savedCount={savedCount}
+              onViewChange={onViewChange}
+            />
+          )}
           <button
             type="button"
             onClick={onShowMap}
@@ -296,12 +363,22 @@ export function RecordsTable({
         <div className="mt-4">{search}</div>
       </div>
 
-      {!ready || records.length === 0 ? (
+      {emptySaved ? (
+        <SavedEmpty
+          copy={
+            emptySavedCopy ??
+            "Save trees you want to revisit: open a record, choose ⋮ and Save. Only you see what you've saved."
+          }
+          onShowAll={() => onViewChange?.("all")}
+        />
+      ) : !ready || records.length === 0 ? (
         <div className="border-t border-divider">
           <ListStatus
-            isLoading={isLoading}
-            isError={isError}
+            isLoading={isLoading || savedPending}
+            isError={isError || savedError}
             onClearFilters={onClearFilters}
+            searchOnly={searchOnly}
+            onClearSearch={onClearSearch}
           />
         </div>
       ) : (
@@ -338,9 +415,13 @@ export function RecordsTable({
                     <Link
                       to="/records/$recordId"
                       params={{ recordId: marker.id }}
+                      aria-label={recordLabel(marker)}
                       className="type-h3 text-heading outline-none after:absolute after:inset-0"
                     >
-                      {recordLabel(marker)}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate">{recordLabel(marker)}</span>
+                        {savedIds?.has(marker.id) && <SavedBookmark />}
+                      </span>
                     </Link>
                   </td>
                   <td className="type-body truncate pr-4 text-body">

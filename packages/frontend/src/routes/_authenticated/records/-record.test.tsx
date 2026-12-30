@@ -122,6 +122,22 @@ vi.mock("@frontend/lib/trpc.ts", () => {
         markers: query("markers", []),
         pathFilter: () => ({ queryKey: ["markers"] }),
       },
+      savedList: {
+        list: query("savedList", []),
+        save: {
+          mutationOptions: (options: object) => ({
+            ...options,
+            mutationFn: () => Promise.resolve({ id: saved.id, saved: true }),
+          }),
+        },
+        unsave: {
+          mutationOptions: (options: object) => ({
+            ...options,
+            mutationFn: () => Promise.resolve({ id: saved.id, saved: false }),
+          }),
+        },
+        pathFilter: () => ({ queryKey: ["savedList"] }),
+      },
       records: {
         get: {
           queryOptions: () => ({
@@ -194,11 +210,12 @@ describe("/records/$recordId route", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("hides the ⋮ menu and Delete for volunteers", async () => {
+  it("shows Save and hides Delete for volunteers", async () => {
     await renderRecord("volunteer");
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(
-      screen.queryByRole("button", { name: "More actions" }),
-    ).not.toBeInTheDocument();
+      await screen.findByRole("menuitem", { name: "Save" }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("menuitem", { name: "Delete record" }),
     ).not.toBeInTheDocument();

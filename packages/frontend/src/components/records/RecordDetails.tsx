@@ -15,18 +15,18 @@ import { formatDate } from "@frontend/lib/formatDate.ts";
 export function RecordDetails({
   record,
   healthChecks,
-  canDelete = false,
+  actions,
 }: {
   record: TreeRecord;
   healthChecks?: ReactNode;
-  canDelete?: boolean;
+  actions?: ReactNode;
 }) {
   const { location, siteAssessment, plantingPreparation } = record;
   const { contacts, eventPlantingDetails, recordInformation } = record;
 
   return (
     <div>
-      <RecordHeader record={record} canDelete={canDelete} />
+      <RecordHeader record={record} actions={actions} />
 
       <RecordSection title="Location" rememberAs="location">
         <div className="flex flex-col gap-4">

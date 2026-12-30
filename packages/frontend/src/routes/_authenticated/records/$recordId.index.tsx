@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { DeleteRecordControl } from "@frontend/components/records/DeleteRecordControl.tsx";
 import { RecordDetails } from "@frontend/components/records/RecordDetails.tsx";
 import { HealthChecks } from "@frontend/components/records/checks/HealthChecks.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
@@ -53,7 +54,9 @@ function RecordPage() {
     <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
       <RecordDetails
         record={record}
-        canDelete={canDelete}
+        actions={
+          <DeleteRecordControl recordId={record.id} canDelete={canDelete} />
+        }
         healthChecks={
           <HealthChecks
             record={record}
