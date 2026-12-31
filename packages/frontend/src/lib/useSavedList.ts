@@ -108,7 +108,7 @@ export function useSavedList() {
             "Removed from saved.",
             undefined,
             undefined,
-            "bookmark",
+            "bookmark-outline",
           );
           return;
         }
@@ -127,7 +127,7 @@ export function useSavedList() {
             },
           },
           undefined,
-          "bookmark",
+          "bookmark-outline",
         );
       },
       onError: (_error, { id }, meta) => {

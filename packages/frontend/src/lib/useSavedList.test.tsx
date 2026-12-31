@@ -17,6 +17,8 @@ const notify = vi.hoisted(() =>
       variant: "success" | "error",
       message: string,
       action?: { label: string; onClick: () => void },
+      description?: string,
+      icon?: "bookmark" | "bookmark-outline",
     ) => void
   >(),
 );
@@ -103,12 +105,72 @@ describe("useSavedList", () => {
       { id: "AAAA-0001" },
       expect.anything(),
     );
+    expect(notify).toHaveBeenCalledWith(
+      "success",
+      "Record saved.",
+      expect.objectContaining({ label: "Undo" }),
+      undefined,
+      "bookmark",
+    );
     const undo = notify.mock.calls[0]?.[2] as { onClick: () => void };
     act(() => {
       undo.onClick();
     });
     await waitFor(() => expect(unsaveRecord).toHaveBeenCalled());
     expect(await screen.findByText("0")).toBeInTheDocument();
+    expect(notify).toHaveBeenLastCalledWith(
+      "success",
+      "Removed from saved.",
+      undefined,
+      undefined,
+      "bookmark-outline",
+    );
+  });
+
+  it("removes a saved record and undoes that removal", async () => {
+    listState.ids = ["AAAA-0001"];
+    unsaveRecord.mockImplementation(() => {
+      listState.ids = [];
+      return Promise.resolve({ id: "AAAA-0001", saved: false as const });
+    });
+    saveRecord.mockImplementation(({ id }) => {
+      listState.ids = [id];
+      return Promise.resolve({ id, saved: true as const });
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+    await screen.findByText("1");
+
+    act(() => {
+      screen.getByRole("button", { name: "Remove" }).click();
+    });
+    expect(await screen.findByText("0")).toBeInTheDocument();
+    expect(notify).toHaveBeenCalledWith(
+      "success",
+      "Removed from saved.",
+      expect.objectContaining({ label: "Undo" }),
+      undefined,
+      "bookmark-outline",
+    );
+    const undo = notify.mock.calls[0]?.[2] as { onClick: () => void };
+    act(() => {
+      undo.onClick();
+    });
+    await waitFor(() => expect(saveRecord).toHaveBeenCalled());
+    expect(await screen.findByText("1")).toBeInTheDocument();
+    expect(notify).toHaveBeenLastCalledWith(
+      "success",
+      "Record saved.",
+      undefined,
+      undefined,
+      "bookmark",
+    );
   });
 
   it("rolls back a failed save", async () => {
