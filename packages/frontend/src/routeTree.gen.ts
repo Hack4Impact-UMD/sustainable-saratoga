@@ -15,6 +15,7 @@ import { Route as GuestRouteRouteImport } from './routes/_guest/route'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedPeopleRouteImport } from './routes/_authenticated/people'
+import { Route as AuthenticatedRecordFormRouteImport } from './routes/_authenticated/record-form'
 import { Route as GuestLoginRouteImport } from './routes/_guest/login'
 import { Route as AuthenticatedRecordsNewRouteImport } from './routes/_authenticated/records/new'
 import { Route as GuestInviteTokenRouteImport } from './routes/_guest/invite/$token'
@@ -50,6 +51,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AuthenticatedPeopleRoute = AuthenticatedPeopleRouteImport.update({
   id: '/people',
   path: '/people',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRecordFormRoute = AuthenticatedRecordFormRouteImport.update({
+  id: '/record-form',
+  path: '/record-form',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const GuestLoginRoute = GuestLoginRouteImport.update({
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/people': typeof AuthenticatedPeopleRoute
+  '/record-form': typeof AuthenticatedRecordFormRoute
   '/login': typeof GuestLoginRouteWithChildren
   '/records/new': typeof AuthenticatedRecordsNewRoute
   '/invite/$token': typeof GuestInviteTokenRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/people': typeof AuthenticatedPeopleRoute
+  '/record-form': typeof AuthenticatedRecordFormRoute
   '/login': typeof GuestLoginRouteWithChildren
   '/records/new': typeof AuthenticatedRecordsNewRoute
   '/invite/$token': typeof GuestInviteTokenRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/people': typeof AuthenticatedPeopleRoute
+  '/_authenticated/record-form': typeof AuthenticatedRecordFormRoute
   '/_guest/login': typeof GuestLoginRouteWithChildren
   '/_authenticated/records/new': typeof AuthenticatedRecordsNewRoute
   '/_guest/invite/$token': typeof GuestInviteTokenRoute
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/reset-password'
     | '/people'
+    | '/record-form'
     | '/login'
     | '/records/new'
     | '/invite/$token'
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/reset-password'
     | '/people'
+    | '/record-form'
     | '/login'
     | '/records/new'
     | '/invite/$token'
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/reset-password'
     | '/_authenticated/people'
+    | '/_authenticated/record-form'
     | '/_guest/login'
     | '/_authenticated/records/new'
     | '/_guest/invite/$token'
@@ -239,6 +251,13 @@ declare module '@tanstack/react-router' {
       path: '/people'
       fullPath: '/people'
       preLoaderRoute: typeof AuthenticatedPeopleRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/record-form': {
+      id: '/_authenticated/record-form'
+      path: '/record-form'
+      fullPath: '/record-form'
+      preLoaderRoute: typeof AuthenticatedRecordFormRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_guest/login': {
@@ -302,6 +321,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedPeopleRoute: typeof AuthenticatedPeopleRoute
+  AuthenticatedRecordFormRoute: typeof AuthenticatedRecordFormRoute
   AuthenticatedRecordsNewRoute: typeof AuthenticatedRecordsNewRoute
   AuthenticatedRecordsRecordIdEditRoute: typeof AuthenticatedRecordsRecordIdEditRoute
   AuthenticatedRecordsRecordIdMapRoute: typeof AuthenticatedRecordsRecordIdMapRoute
@@ -310,6 +330,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPeopleRoute: AuthenticatedPeopleRoute,
+  AuthenticatedRecordFormRoute: AuthenticatedRecordFormRoute,
   AuthenticatedRecordsNewRoute: AuthenticatedRecordsNewRoute,
   AuthenticatedRecordsRecordIdEditRoute: AuthenticatedRecordsRecordIdEditRoute,
   AuthenticatedRecordsRecordIdMapRoute: AuthenticatedRecordsRecordIdMapRoute,
