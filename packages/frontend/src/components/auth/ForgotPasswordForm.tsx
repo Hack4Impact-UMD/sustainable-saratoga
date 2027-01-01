@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent } from "react";
 import { CircleAlert } from "lucide-react";
 import { sendPasswordResetEmail } from "firebase/auth";
-import icon from "@frontend/assets/Leaf logo.svg";
+import { AuthPageShell } from "@frontend/components/auth/AuthPageShell.tsx";
 import { auth } from "@frontend/lib/firebase.ts";
 import { emailFieldError } from "@frontend/lib/authErrors.ts";
 
@@ -55,7 +55,7 @@ export function ForgotPasswordForm({
   }
 
   return (
-    <ForgotPageShell>
+    <AuthPageShell textCenter>
       <h1 className="type-h1">Reset your password</h1>
       <p className="type-supporting mt-1">
         We’ll email you a link to set a new one.
@@ -140,22 +140,6 @@ export function ForgotPasswordForm({
           ← Back to sign in
         </button>
       </form>
-    </ForgotPageShell>
-  );
-}
-
-/** Provides the shared logo, page background, and centered auth layout. */
-function ForgotPageShell({ children }: { children: ReactNode }) {
-  return (
-    <main className="flex min-h-screen justify-center bg-page px-4 pt-24 pb-12">
-      <section className="w-full max-w-md text-center">
-        <img
-          src={icon}
-          alt="Sustainable Saratoga"
-          className="mx-auto mb-4 h-auto w-24"
-        />
-        {children}
-      </section>
-    </main>
+    </AuthPageShell>
   );
 }

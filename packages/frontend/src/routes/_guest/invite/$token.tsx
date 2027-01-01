@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AuthPageShell } from "@frontend/components/auth/AuthPageShell.tsx";
 import { SignUpForm } from "@frontend/components/auth/SignUpForm.tsx";
 import { SignUpResult } from "@frontend/components/auth/SignUpResult.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
@@ -26,27 +27,33 @@ function InvitePage() {
   }
 
   if (inviteQuery.isPending) {
-    return <p>Checking your invitation...</p>;
+    return (
+      <AuthPageShell
+        textCenter
+        className="pt-[60px] pb-[34px] text-heading lg:py-12"
+      >
+        <p>Checking your invitation...</p>
+      </AuthPageShell>
+    );
   }
 
   if (inviteQuery.isError) {
     return (
-      <div className="min-h-screen w-full pt-[60px] pb-[34px] px-4 md:px-8 max-w-7xl mx-auto text-heading">
-        <div className="grid grid-cols-4 md:grid-cols-12 gap-4 md:gap-6">
-          <div className="col-span-4 md:col-start-4 md:col-span-6 flex flex-col gap-4 rounded-md bg-page py-4">
-            <h1 className="type-h1 text-center">
-              Couldn&apos;t check your invitation
-            </h1>
-            <button
-              type="button"
-              onClick={() => void inviteQuery.refetch()}
-              className="type-btn-primary h-control w-full rounded-full bg-primary px-5"
-            >
-              Try again
-            </button>
-          </div>
-        </div>
-      </div>
+      <AuthPageShell
+        className="pt-[60px] pb-[34px] text-heading lg:py-12"
+        contentClassName="gap-4"
+      >
+        <h1 className="type-h1 text-center">
+          Couldn&apos;t check your invitation
+        </h1>
+        <button
+          type="button"
+          onClick={() => void inviteQuery.refetch()}
+          className="type-btn-primary h-control w-full rounded-full bg-primary px-5"
+        >
+          Try again
+        </button>
+      </AuthPageShell>
     );
   }
 
