@@ -4,6 +4,7 @@ import { RecordDetails } from "@frontend/components/records/RecordDetails.tsx";
 import { HealthChecks } from "@frontend/components/records/checks/HealthChecks.tsx";
 import { trpc } from "@frontend/lib/trpc.ts";
 import { toTreeRecord } from "@frontend/lib/recordTransform.ts";
+import { RecordScreen } from "@frontend/components/records/RecordScreen.tsx";
 import { RecordLoadError } from "@frontend/components/records/RecordLoadError.tsx";
 
 export const Route = createFileRoute("/_authenticated/records/$recordId/")({
@@ -17,22 +18,22 @@ function RecordPage() {
 
   if (recordQuery.isPending || activeMembersQuery.isPending) {
     return (
-      <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
+      <RecordScreen>
         <div className="flex items-center justify-center p-8">
           <p className="type-body text-body-muted">Loading...</p>
         </div>
-      </main>
+      </RecordScreen>
     );
   }
 
   if (recordQuery.isError) {
     return (
-      <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
+      <RecordScreen>
         <RecordLoadError
           error={recordQuery.error}
           onRetry={() => void recordQuery.refetch()}
         />
-      </main>
+      </RecordScreen>
     );
   }
 
@@ -40,7 +41,7 @@ function RecordPage() {
   const record = toTreeRecord(savedRecord, activeMembersQuery.data);
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
+    <RecordScreen>
       <RecordDetails
         record={record}
         healthChecks={
@@ -51,6 +52,6 @@ function RecordPage() {
           />
         }
       />
-    </main>
+    </RecordScreen>
   );
 }

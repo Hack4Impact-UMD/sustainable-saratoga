@@ -175,4 +175,34 @@ describe("RecordFormPhotos", () => {
 
     expect(onChange).toHaveBeenCalledWith([photos[1]]);
   });
+
+  it("on desktop, adds photos dropped on the Add photos dialog", async () => {
+    vi.stubGlobal("matchMedia", (media: string) => ({
+      matches: true,
+      media,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    compress.mockResolvedValue("data:image/jpeg;base64,AAAA");
+    const onChange = vi.fn<(photos: FormPhoto[]) => void>();
+    render(<RecordFormPhotos photos={[]} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add photos" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add photos" });
+    expect(
+      screen.getByRole("button", { name: "browse your files" }),
+    ).toBeInTheDocument();
+    const file = jpeg("street view.jpg");
+    fireEvent.drop(screen.getByTestId("photo-drop-zone"), {
+      dataTransfer: { files: [file], types: ["Files"] },
+    });
+
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    expect(compress).toHaveBeenCalledWith(file);
+    expect(onChange.mock.calls[0]?.[0]?.[0]).toMatchObject({
+      caption: "street view",
+    });
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    vi.unstubAllGlobals();
+  });
 });

@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
-import type { TreeStatus } from "@repo/common";
-import { Check, ChevronLeft, LocateFixed, LoaderCircle } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { MapMarker, TreeStatus } from "@repo/common";
+import {
+  Check,
+  ChevronLeft,
+  LocateFixed,
+  LoaderCircle,
+  MapPin,
+} from "lucide-react";
+import { cn } from "cn";
 import { MapView } from "@frontend/components/map/MapView.tsx";
+import {
+  outlinePill,
+  primaryPill,
+} from "@frontend/components/records/desktopButtons.ts";
 import { StatusPin } from "@frontend/components/status/StatusPin.tsx";
 import { useMapCamera } from "@frontend/components/map/useMapCamera.ts";
 import type { LatLng } from "@frontend/components/map/useMapCamera.ts";
@@ -10,10 +21,13 @@ import { useCurrentPosition } from "@frontend/lib/useCurrentPosition.ts";
 const SARATOGA_CENTER = { lat: 43.0831, lng: -73.7846 };
 const ZOOM_ON_PIN = 18;
 const METERS_TO_FEET = 3.28084;
+const EARTH_RADIUS_METERS = 6_371_000;
 
 export interface PinPlacementResult extends LatLng {
   accuracyMeters: number | null;
   nearbyAddress?: string;
+  /** Nearest address to where the pin started, when it was looked up. */
+  startingNearbyAddress?: string;
 }
 
 type SaveState =
@@ -31,6 +45,13 @@ interface PinPlacementProps {
   initialCenter?: LatLng;
   originalPosition?: LatLng;
   initialAccuracyMeters?: number | null;
+  /**
+   * screen: phone, full screen. inline: desktop, a map inside the form.
+   * floating: desktop Move pin, a card over a full map.
+   */
+  variant?: "screen" | "inline" | "floating";
+  /** Other trees shown faded on the floating map. */
+  markers?: MapMarker[];
   onBack: () => void;
   onUseSpot: (spot: PinPlacementResult) => void;
 }
@@ -50,6 +71,8 @@ export function PinPlacement({
   initialCenter,
   originalPosition,
   initialAccuracyMeters = null,
+  variant = "screen",
+  markers = [],
   onBack,
   onUseSpot,
 }: PinPlacementProps) {
@@ -58,6 +81,12 @@ export function PinPlacement({
   const [geocodeError, setGeocodeError] = useState("");
   const [nearbyAddress, setNearbyAddress] = useState(address ?? "");
   const [nearbyAddressError, setNearbyAddressError] = useState("");
+  const startingNearbyAddress = useRef<string | null>(null);
+  const resolveNearbyAddress = useCallback((resolved: string) => {
+    startingNearbyAddress.current ??= resolved;
+    setNearbyAddress(resolved);
+  }, []);
+  const [satellite, setSatellite] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>({ status: "idle" });
   const {
     locate,
@@ -102,6 +131,40 @@ export function PinPlacement({
       : (address ?? "Selected spot");
   const cityLine = [city, state].filter(Boolean).join(", ");
 
+  const lookups = (
+    <>
+      <RecenterOnPosition status={locationStatus} position={position} />
+      <MapAddressLookup
+        address={initialCenter || mode !== "place" ? undefined : address}
+        onResolved={updateCenter}
+        onError={setGeocodeError}
+      />
+      <NearbyAddressLookup
+        enabled={mode !== "place"}
+        center={center}
+        candidates={nearbyAddresses}
+        fallbackAddress={address}
+        onResolved={resolveNearbyAddress}
+        onError={setNearbyAddressError}
+      />
+    </>
+  );
+  const spot = (): PinPlacementResult => ({
+    ...center,
+    accuracyMeters,
+    ...(mode !== "place" && nearbyAddress ? { nearbyAddress } : {}),
+    ...(startingNearbyAddress.current
+      ? { startingNearbyAddress: startingNearbyAddress.current }
+      : {}),
+  });
+  const errors = [locationError, geocodeError, nearbyAddressError]
+    .filter(Boolean)
+    .map((message) => (
+      <p key={message} role="alert" className="type-body-sm text-error">
+        {message}
+      </p>
+    ));
+
   useEffect(() => {
     if (saveState.status === "idle") return;
 
@@ -115,6 +178,193 @@ export function PinPlacement({
 
     return () => window.clearTimeout(timer);
   }, [onUseSpot, saveState]);
+
+  if (variant === "inline") {
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="relative h-[200px] overflow-hidden rounded-md border border-line">
+          <MapView
+            markers={[]}
+            onMarkerSelect={() => {}}
+            renderMarker={() => null}
+            defaultCenter={mapInitialCenter}
+            defaultZoom={ZOOM_ON_PIN}
+            onCenterChange={updateCenter}
+          >
+            {lookups}
+            <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-full">
+              <StatusPin status={status} width={36} selected />
+            </div>
+          </MapView>
+        </div>
+        {errors}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="type-body-sm text-body-muted">
+            {saveState.status === "idle"
+              ? "Drag the map until the pin sits on the planting spot."
+              : "Pin placed at the planting spot."}
+          </p>
+          <div className="flex gap-3">
+            {saveState.status !== "saved" && (
+              <button
+                type="button"
+                disabled={saveState.status !== "idle"}
+                onClick={onBack}
+                className={outlinePill}
+              >
+                Cancel
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={saveState.status !== "idle"}
+              onClick={() => setSaveState({ status: "saving", spot: spot() })}
+              className={cn(
+                primaryPill,
+                saveState.status !== "idle" && "bg-primary-pressed",
+              )}
+            >
+              {saveState.status === "idle" ? (
+                "Use this spot"
+              ) : saveState.status === "saving" ? (
+                <>
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="size-5 animate-spin"
+                  />
+                  Saving…
+                </>
+              ) : (
+                <>
+                  <Check aria-hidden="true" className="size-5" />
+                  Saved
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "floating") {
+    const movedFeet = originalPosition
+      ? Math.round(
+          distanceBetween(originalPosition, center) *
+            EARTH_RADIUS_METERS *
+            METERS_TO_FEET,
+        )
+      : null;
+    return (
+      <div className="relative h-full min-h-0 flex-1">
+        <MapView
+          markers={markers}
+          onMarkerSelect={() => {}}
+          renderMarker={(marker) => (
+            <div className="pointer-events-none opacity-60">
+              <StatusPin status={marker.status} width={26} />
+            </div>
+          )}
+          defaultCenter={mapInitialCenter}
+          defaultZoom={ZOOM_ON_PIN}
+          onCenterChange={updateCenter}
+          satellite={satellite}
+          pinComparison={
+            originalPosition
+              ? { from: originalPosition, to: center }
+              : undefined
+          }
+        >
+          {lookups}
+          <div className="pointer-events-none absolute inset-0">
+            <div className="absolute top-6 right-0 left-106 flex justify-center px-6">
+              <p className="type-body-strong rounded-pill bg-heading px-5 py-2.5 text-on-primary shadow-2">
+                Drag the map — the pin stays in the middle
+              </p>
+            </div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-full">
+              <StatusPin status={status} width={44} selected />
+            </div>
+            <section
+              aria-labelledby="move-pin-title"
+              className="pointer-events-auto absolute top-6 left-6 flex w-100 flex-col gap-4 rounded-lg bg-surface p-5 shadow-2"
+            >
+              <div>
+                <h2 id="move-pin-title" className="type-h1 text-heading">
+                  Move pin
+                </h2>
+                <p className="type-body-sm mt-2 text-body">
+                  Drag the map until the pin sits on the tree.
+                </p>
+              </div>
+              <div className="flex gap-3 rounded-md bg-pressed p-4">
+                <MapPin
+                  aria-hidden="true"
+                  className="mt-1 size-6 shrink-0 text-primary"
+                />
+                <div className="min-w-0">
+                  <p className="type-body-sm text-body">New spot</p>
+                  <p className="type-body-strong text-heading">
+                    {nearbyAddress
+                      ? `Near ${nearbyAddress}`
+                      : "Finding nearby address..."}
+                  </p>
+                  {movedFeet !== null && (
+                    <p className="type-body-sm text-body">
+                      {movedFeet < 1
+                        ? "Same spot as before"
+                        : `Moved about ${movedFeet} ft from before`}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {errors}
+              <div className="flex items-center gap-3">
+                {originalPosition && (
+                  <ResetPin
+                    to={originalPosition}
+                    disabled={movedFeet !== null && movedFeet < 1}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className={cn(outlinePill, "ml-auto")}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUseSpot(spot())}
+                  className={primaryPill}
+                >
+                  Save location
+                </button>
+              </div>
+            </section>
+            <button
+              type="button"
+              aria-pressed={satellite}
+              onClick={() => setSatellite((on) => !on)}
+              className="type-btn-secondary pointer-events-auto absolute bottom-6 left-6 h-11 rounded-pill bg-surface px-5 text-primary shadow-1 hover:bg-hover"
+            >
+              Satellite view
+            </button>
+            <button
+              type="button"
+              aria-label="Center map on my location"
+              aria-busy={isLocating}
+              disabled={isLocating}
+              onClick={locate}
+              className="pointer-events-auto absolute right-6 bottom-6 grid size-14 place-items-center rounded-pill bg-surface text-primary shadow-1 hover:bg-hover disabled:opacity-60"
+            >
+              <LocateFixed aria-hidden="true" className="size-6" />
+            </button>
+          </div>
+        </MapView>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface pt-[env(safe-area-inset-top)]">
@@ -146,20 +396,7 @@ export function PinPlacement({
               : undefined
           }
         >
-          <RecenterOnPosition status={locationStatus} position={position} />
-          <MapAddressLookup
-            address={initialCenter || mode !== "place" ? undefined : address}
-            onResolved={updateCenter}
-            onError={setGeocodeError}
-          />
-          <NearbyAddressLookup
-            enabled={mode !== "place"}
-            center={center}
-            candidates={nearbyAddresses}
-            fallbackAddress={address}
-            onResolved={setNearbyAddress}
-            onError={setNearbyAddressError}
-          />
+          {lookups}
           <div className="pointer-events-none absolute inset-0 flex flex-col">
             <p className="type-body-sm mx-auto mt-4 max-w-[calc(100%-32px)] rounded-pill bg-heading px-4 py-2 text-on-primary shadow-2">
               {mode === "place"
@@ -282,6 +519,20 @@ export function PinPlacement({
         </MapView>
       </main>
     </div>
+  );
+}
+
+function ResetPin({ to, disabled }: { to: LatLng; disabled: boolean }) {
+  const { panTo } = useMapCamera();
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => panTo(to, ZOOM_ON_PIN)}
+      className="type-btn-secondary h-12 px-1 text-primary underline-offset-2 hover:underline disabled:text-disabled disabled:no-underline"
+    >
+      Reset
+    </button>
   );
 }
 

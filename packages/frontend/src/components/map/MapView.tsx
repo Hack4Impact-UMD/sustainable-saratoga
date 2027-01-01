@@ -62,6 +62,7 @@ function GoogleMap({
   onCenterChange,
   pinComparison,
   interactive = true,
+  satellite = false,
   children,
 }: MapViewProps & { mapId: string }) {
   const status = useApiLoadingStatus();
@@ -84,6 +85,7 @@ function GoogleMap({
         defaultCenter={defaultCenter}
         defaultZoom={defaultZoom}
         disableDefaultUI
+        mapTypeId={satellite ? "hybrid" : "roadmap"}
         gestureHandling={interactive ? "greedy" : "none"}
         keyboardShortcuts={interactive}
         clickableIcons={false}

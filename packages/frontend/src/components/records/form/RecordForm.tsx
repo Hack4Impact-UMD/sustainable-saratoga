@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { TreeRecord } from "@repo/common";
+import { useIsDesktop } from "@frontend/lib/useIsDesktop.ts";
 import { fieldGuidance as g } from "@frontend/components/records/fieldGuidance.ts";
 import {
   DateInput,
@@ -37,7 +38,10 @@ import type { MemberOption } from "@frontend/components/records/form/RecordFormP
 import { RecordSection } from "@frontend/components/records/RecordSection.tsx";
 import type { RecordFormApi } from "@frontend/components/records/form/useRecordForm.ts";
 
-const stack = "flex flex-col gap-4";
+const stack =
+  "flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:gap-x-8 lg:gap-y-5";
+const wide = "lg:col-span-3";
+const newStatuses = ["requested", "possible"] as const;
 
 const statusInfo =
   "Where the tree is in the pipeline: Requested, Possible, Approved or Planted.";
@@ -82,41 +86,48 @@ export function RecordForm({
   isNew = false,
 }: RecordFormProps) {
   const { values, setField, setFields } = form;
+  const isDesktop = useIsDesktop();
   const years = eventYearOptions();
   const photoTitle =
     values.photos.length > 0 ? `Photos (${values.photos.length})` : "Photos";
 
-  const statusField = isNew ? (
-    <FormField
-      label="Starting status"
-      info={statusInfo}
-      required
-      group
-      error={errors.status}
-    >
-      {({ labelId }) => (
-        <StartingStatusChoice
-          labelledBy={labelId}
-          value={values.status}
-          onChange={(status) => setField("status", status)}
-        />
-      )}
-    </FormField>
-  ) : (
-    <FormField label="Status" info={statusInfo} required error={errors.status}>
-      {({ id, required, invalid, describedBy }) => (
-        <StatusPicker
-          id={id}
-          required={required}
-          invalid={invalid}
-          describedBy={describedBy}
-          value={values.status}
-          statuses={statuses}
-          onChange={(status) => setField("status", status)}
-        />
-      )}
-    </FormField>
-  );
+  const statusField =
+    isNew && !isDesktop ? (
+      <FormField
+        label="Starting status"
+        info={statusInfo}
+        required
+        group
+        error={errors.status}
+      >
+        {({ labelId }) => (
+          <StartingStatusChoice
+            labelledBy={labelId}
+            value={values.status}
+            onChange={(status) => setField("status", status)}
+          />
+        )}
+      </FormField>
+    ) : (
+      <FormField
+        label="Status"
+        info={statusInfo}
+        required
+        error={errors.status}
+      >
+        {({ id, required, invalid, describedBy }) => (
+          <StatusPicker
+            id={id}
+            required={required}
+            invalid={invalid}
+            describedBy={describedBy}
+            value={values.status}
+            statuses={isNew ? newStatuses : statuses}
+            onChange={(status) => setField("status", status)}
+          />
+        )}
+      </FormField>
+    );
   const memberField = (
     <FormField label="Responsible member" error={errors.responsible}>
       {({ id, invalid, describedBy }) => (
@@ -134,7 +145,7 @@ export function RecordForm({
 
   return (
     <div>
-      {isNew ? (
+      {isNew && !isDesktop ? (
         <div className="flex flex-col gap-4 px-4 py-4">
           <p className="type-body-sm text-body-muted">
             Fields marked <span className="text-destructive">*</span> are
@@ -144,7 +155,7 @@ export function RecordForm({
           {memberField}
         </div>
       ) : (
-        <RecordSection title="Status & assignment">
+        <RecordSection title="Status & assignment" staticOnDesktop>
           <div className={stack}>
             {statusField}
             {memberField}
@@ -152,10 +163,15 @@ export function RecordForm({
         </RecordSection>
       )}
 
-      <RecordSection title="Location" forceOpen={locationError}>
+      <RecordSection title="Location" forceOpen={locationError} staticOnDesktop>
         <div className={stack}>
           {mapSlot ?? (
-            <FormField label="Address" info={g.address} error={errors.address}>
+            <FormField
+              label="Address"
+              info={g.address}
+              error={errors.address}
+              className="lg:order-1 lg:col-span-2"
+            >
               {({ id, invalid, describedBy }) => (
                 <TextInput
                   id={id}
@@ -172,6 +188,7 @@ export function RecordForm({
             label="Location description & landmarks"
             info={g.locationDescription}
             error={errors.locationDescription}
+            className={`${wide} ${isNew ? "lg:order-5" : "lg:order-3"}`}
           >
             {({ id, invalid, describedBy }) => (
               <TextArea
@@ -185,21 +202,34 @@ export function RecordForm({
             )}
           </FormField>
           <FormField
-            group
+            group={!isDesktop}
             label="DPW or private"
             info={g.ownership}
             error={errors.ownership}
+            className="lg:order-1"
           >
-            {({ labelId, invalid, describedBy }) => (
-              <SegmentedChoice
-                labelledBy={labelId}
-                options={ownershipOptions}
-                value={values.ownership}
-                onChange={(v) => setField("ownership", v)}
-                invalid={invalid}
-                describedBy={describedBy}
-              />
-            )}
+            {({ id, labelId, invalid, describedBy }) =>
+              isDesktop ? (
+                <SelectInput
+                  id={id}
+                  invalid={invalid}
+                  describedBy={describedBy}
+                  placeholder="Choose one"
+                  value={values.ownership}
+                  options={ownershipOptions}
+                  onChange={(v) => setField("ownership", v)}
+                />
+              ) : (
+                <SegmentedChoice
+                  labelledBy={labelId}
+                  options={ownershipOptions}
+                  value={values.ownership}
+                  onChange={(v) => setField("ownership", v)}
+                  invalid={invalid}
+                  describedBy={describedBy}
+                />
+              )
+            }
           </FormField>
         </div>
       </RecordSection>
@@ -208,12 +238,14 @@ export function RecordForm({
         title="Contacts"
         defaultOpen={!isNew}
         forceOpen={Boolean(errors.email || errors.phone)}
+        staticOnDesktop
       >
         <div className={stack}>
           <FormField
             label="Tree host name"
             info={g.treeHost}
             error={errors.treeHost}
+            className="lg:order-1"
           >
             {({ id, invalid, describedBy }) => (
               <TextInput
@@ -226,7 +258,12 @@ export function RecordForm({
               />
             )}
           </FormField>
-          <FormField label="Email" info={g.email} error={errors.email}>
+          <FormField
+            label="Email"
+            info={g.email}
+            error={errors.email}
+            className="lg:order-3"
+          >
             {({ id, invalid, describedBy }) => (
               <TextInput
                 id={id}
@@ -239,7 +276,12 @@ export function RecordForm({
               />
             )}
           </FormField>
-          <FormField label="Phone" info={g.phone} error={errors.phone}>
+          <FormField
+            label="Phone"
+            info={g.phone}
+            error={errors.phone}
+            className="lg:order-4"
+          >
             {({ id, invalid, describedBy }) => (
               <TextInput
                 id={id}
@@ -253,26 +295,43 @@ export function RecordForm({
             )}
           </FormField>
           <FormField
-            group
+            group={!isDesktop}
             label="Property owner"
             info={g.propertyOwner}
             error={errors.propertyOwner}
+            className="lg:order-2"
           >
-            {({ labelId, invalid, describedBy }) => (
-              <SegmentedChoice
-                labelledBy={labelId}
-                options={propertyOwnerOptions}
-                value={values.propertyOwner}
-                onChange={(v) => setField("propertyOwner", v)}
-                invalid={invalid}
-                describedBy={describedBy}
-              />
-            )}
+            {({ id, labelId, invalid, describedBy }) =>
+              isDesktop ? (
+                <SelectInput
+                  id={id}
+                  invalid={invalid}
+                  describedBy={describedBy}
+                  placeholder="Choose one"
+                  value={values.propertyOwner}
+                  options={propertyOwnerOptions}
+                  onChange={(v) => setField("propertyOwner", v)}
+                />
+              ) : (
+                <SegmentedChoice
+                  labelledBy={labelId}
+                  options={propertyOwnerOptions}
+                  value={values.propertyOwner}
+                  onChange={(v) => setField("propertyOwner", v)}
+                  invalid={invalid}
+                  describedBy={describedBy}
+                />
+              )
+            }
           </FormField>
         </div>
       </RecordSection>
 
-      <RecordSection title="Site assessment" defaultOpen={!isNew}>
+      <RecordSection
+        title="Site assessment"
+        defaultOpen={!isNew}
+        staticOnDesktop
+      >
         <div className={stack}>
           <FormField
             label="Tree lawn / right-of-way space"
@@ -290,21 +349,33 @@ export function RecordForm({
             )}
           </FormField>
           <FormField
-            group
+            group={!isDesktop}
             label="Placement if not in ROW"
             info={g.ifNotInRow}
             error={errors.ifNotInRow}
           >
-            {({ labelId, invalid, describedBy }) => (
-              <RadioList
-                labelledBy={labelId}
-                options={ifNotInRowOptions}
-                value={values.ifNotInRow}
-                onChange={(v) => setField("ifNotInRow", v)}
-                invalid={invalid}
-                describedBy={describedBy}
-              />
-            )}
+            {({ id, labelId, invalid, describedBy }) =>
+              isDesktop ? (
+                <SelectInput
+                  id={id}
+                  invalid={invalid}
+                  describedBy={describedBy}
+                  placeholder="Choose one"
+                  value={values.ifNotInRow}
+                  options={ifNotInRowOptions}
+                  onChange={(v) => setField("ifNotInRow", v)}
+                />
+              ) : (
+                <RadioList
+                  labelledBy={labelId}
+                  options={ifNotInRowOptions}
+                  value={values.ifNotInRow}
+                  onChange={(v) => setField("ifNotInRow", v)}
+                  invalid={invalid}
+                  describedBy={describedBy}
+                />
+              )
+            }
           </FormField>
           <FormField
             label="Exposure (energy-savings direction)"
@@ -344,6 +415,7 @@ export function RecordForm({
             label="Preparation required"
             info={g.preparationRequired}
             error={errors.preparationRequired}
+            className={wide}
           >
             {({ id, invalid, describedBy }) => (
               <TextInput
@@ -359,6 +431,7 @@ export function RecordForm({
             label="Next steps / general notes"
             info={g.notes}
             error={errors.notes}
+            className={wide}
           >
             {({ id, invalid, describedBy }) => (
               <TextArea
@@ -373,13 +446,17 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Planting preparation" defaultOpen={!isNew}>
+      <RecordSection
+        title="Planting preparation"
+        defaultOpen={!isNew}
+        staticOnDesktop
+      >
         <div className={stack}>
           {plantingChecks.map(([key, label, info]) => (
             <FormField
               key={key}
               group
-              inline
+              inline={!isDesktop}
               label={label}
               info={info}
               error={errors[key]}
@@ -400,7 +477,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title="Tree details" defaultOpen={!isNew}>
+      <RecordSection title="Tree details" defaultOpen={!isNew} staticOnDesktop>
         <div className={stack}>
           <FormField label="Species" info={g.species} error={errors.species}>
             {({ id, invalid, describedBy }) => (
@@ -440,7 +517,12 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      <RecordSection title={photoTitle} keepMounted defaultOpen={!isNew}>
+      <RecordSection
+        title={photoTitle}
+        keepMounted
+        defaultOpen={!isNew}
+        staticOnDesktop
+      >
         <RecordFormPhotos
           photos={values.photos}
           onChange={(photos) => setField("photos", photos)}
@@ -448,9 +530,13 @@ export function RecordForm({
         />
       </RecordSection>
 
-      <RecordSection title="Event & planting details" defaultOpen={!isNew}>
+      <RecordSection
+        title="Event & planting details"
+        defaultOpen={!isNew}
+        staticOnDesktop
+      >
         <div className={stack}>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 lg:contents">
             <FormField label="Event" info={g.event} error={errors.event}>
               {({ id, invalid, describedBy }) => (
                 <SelectInput
@@ -532,7 +618,7 @@ export function RecordForm({
         </div>
       </RecordSection>
 
-      {(record || isNew) && <RecordInformation record={record} />}
+      {(record || isNew) && !isDesktop && <RecordInformation record={record} />}
     </div>
   );
 }

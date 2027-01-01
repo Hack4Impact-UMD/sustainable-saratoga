@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import {
   LogOut,
   Map,
@@ -30,6 +30,9 @@ export function DesktopNav({
 }: DesktopNavProps) {
   const { profile, fullName, initials, roleLabel } = useMenuProfile();
   const collapse = () => onExpandedChange(false);
+  const { pathname } = useLocation();
+  const onRecord =
+    pathname.startsWith("/records/") && pathname !== "/records/new";
 
   useEffect(() => {
     if (!expanded) return;
@@ -96,7 +99,13 @@ export function DesktopNav({
           >
             New record
           </NavLink>
-          <NavLink to="/" icon={Map} expanded={expanded} onClick={collapse}>
+          <NavLink
+            to="/"
+            icon={Map}
+            expanded={expanded}
+            onClick={collapse}
+            active={onRecord}
+          >
             Records
           </NavLink>
 
@@ -176,12 +185,15 @@ function NavLink({
   icon,
   expanded,
   onClick,
+  active = false,
   children,
 }: {
   to: "/" | "/records/new" | "/people";
   icon: LucideIcon;
   expanded: boolean;
   onClick: () => void;
+  /** Also shows as the current page on these other paths. */
+  active?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -189,9 +201,11 @@ function NavLink({
       to={to}
       onClick={onClick}
       activeOptions={{ exact: true, includeSearch: false }}
+      aria-current={active ? "page" : undefined}
       className={cn(
         itemClass,
         "hover:bg-hover data-[status=active]:bg-selected data-[status=active]:font-bold data-[status=active]:text-primary",
+        active && "bg-selected font-bold text-primary",
       )}
     >
       <ItemContent icon={icon} expanded={expanded}>
