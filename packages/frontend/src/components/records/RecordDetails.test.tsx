@@ -40,10 +40,14 @@ function requireRecord(id: string) {
   return record;
 }
 
-async function renderRecord(id: string, override?: TreeRecord) {
+async function renderRecord(
+  id: string,
+  override?: TreeRecord,
+  canDelete = false,
+) {
   const record = override ?? requireRecord(id);
   const rootRoute = createRootRoute({
-    component: () => <RecordDetails record={record} />,
+    component: () => <RecordDetails record={record} canDelete={canDelete} />,
   });
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -77,6 +81,16 @@ describe("RecordDetails", () => {
       );
     },
   );
+
+  it("keeps Delete out of the page body when the ⋮ menu is off", async () => {
+    await renderRecord("maple-ln");
+    expect(
+      screen.queryByRole("button", { name: "More actions" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete record" }),
+    ).not.toBeInTheDocument();
+  });
 
   it("opens every section by default and links the map preview to the full map", async () => {
     await renderRecord("maple-ln");

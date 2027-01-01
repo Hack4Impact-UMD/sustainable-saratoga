@@ -5,6 +5,7 @@ import { HealthChecks } from "@frontend/components/records/checks/HealthChecks.t
 import { trpc } from "@frontend/lib/trpc.ts";
 import { toTreeRecord } from "@frontend/lib/recordTransform.ts";
 import { RecordLoadError } from "@frontend/components/records/RecordLoadError.tsx";
+import { useAuth } from "@frontend/lib/useAuth.ts";
 
 export const Route = createFileRoute("/_authenticated/records/$recordId/")({
   component: RecordPage,
@@ -12,10 +13,19 @@ export const Route = createFileRoute("/_authenticated/records/$recordId/")({
 
 function RecordPage() {
   const { recordId } = Route.useParams();
+  const { user } = useAuth();
   const recordQuery = useQuery(trpc.records.get.queryOptions({ id: recordId }));
   const activeMembersQuery = useQuery(trpc.people.activeMembers.queryOptions());
+  const profileQuery = useQuery(trpc.users.me.queryOptions());
+  const canDelete =
+    profileQuery.data?.session.uid === user?.uid &&
+    profileQuery.data?.profile?.role === "admin";
 
-  if (recordQuery.isPending || activeMembersQuery.isPending) {
+  if (
+    recordQuery.isPending ||
+    activeMembersQuery.isPending ||
+    profileQuery.isPending
+  ) {
     return (
       <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
         <div className="flex items-center justify-center p-8">
@@ -43,6 +53,7 @@ function RecordPage() {
     <main className="mx-auto min-h-dvh w-full max-w-md bg-surface">
       <RecordDetails
         record={record}
+        canDelete={canDelete}
         healthChecks={
           <HealthChecks
             record={record}

@@ -17,6 +17,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedPeopleRouteImport } from './routes/_authenticated/people'
 import { Route as GuestLoginRouteImport } from './routes/_guest/login'
 import { Route as AuthenticatedRecordsNewRouteImport } from './routes/_authenticated/records/new'
+import { Route as AuthenticatedRecordsRecentlyDeletedRouteImport } from './routes/_authenticated/records/recently-deleted'
 import { Route as GuestInviteTokenRouteImport } from './routes/_guest/invite/$token'
 import { Route as GuestLoginCheckMailRouteImport } from './routes/_guest/login/check-mail'
 import { Route as GuestLoginForgotPasswordRouteImport } from './routes/_guest/login/forgot-password'
@@ -62,6 +63,12 @@ const AuthenticatedRecordsNewRoute = AuthenticatedRecordsNewRouteImport.update({
   path: '/records/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRecordsRecentlyDeletedRoute =
+  AuthenticatedRecordsRecentlyDeletedRouteImport.update({
+    id: '/records/recently-deleted',
+    path: '/records/recently-deleted',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const GuestInviteTokenRoute = GuestInviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -104,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/people': typeof AuthenticatedPeopleRoute
   '/login': typeof GuestLoginRouteWithChildren
   '/records/new': typeof AuthenticatedRecordsNewRoute
+  '/records/recently-deleted': typeof AuthenticatedRecordsRecentlyDeletedRoute
   '/invite/$token': typeof GuestInviteTokenRoute
   '/login/check-mail': typeof GuestLoginCheckMailRoute
   '/login/forgot-password': typeof GuestLoginForgotPasswordRoute
@@ -118,6 +126,7 @@ export interface FileRoutesByTo {
   '/people': typeof AuthenticatedPeopleRoute
   '/login': typeof GuestLoginRouteWithChildren
   '/records/new': typeof AuthenticatedRecordsNewRoute
+  '/records/recently-deleted': typeof AuthenticatedRecordsRecentlyDeletedRoute
   '/invite/$token': typeof GuestInviteTokenRoute
   '/login/check-mail': typeof GuestLoginCheckMailRoute
   '/login/forgot-password': typeof GuestLoginForgotPasswordRoute
@@ -135,6 +144,7 @@ export interface FileRoutesById {
   '/_authenticated/people': typeof AuthenticatedPeopleRoute
   '/_guest/login': typeof GuestLoginRouteWithChildren
   '/_authenticated/records/new': typeof AuthenticatedRecordsNewRoute
+  '/_authenticated/records/recently-deleted': typeof AuthenticatedRecordsRecentlyDeletedRoute
   '/_guest/invite/$token': typeof GuestInviteTokenRoute
   '/_guest/login/check-mail': typeof GuestLoginCheckMailRoute
   '/_guest/login/forgot-password': typeof GuestLoginForgotPasswordRoute
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/people'
     | '/login'
     | '/records/new'
+    | '/records/recently-deleted'
     | '/invite/$token'
     | '/login/check-mail'
     | '/login/forgot-password'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/people'
     | '/login'
     | '/records/new'
+    | '/records/recently-deleted'
     | '/invite/$token'
     | '/login/check-mail'
     | '/login/forgot-password'
@@ -181,6 +193,7 @@ export interface FileRouteTypes {
     | '/_authenticated/people'
     | '/_guest/login'
     | '/_authenticated/records/new'
+    | '/_authenticated/records/recently-deleted'
     | '/_guest/invite/$token'
     | '/_guest/login/check-mail'
     | '/_guest/login/forgot-password'
@@ -255,6 +268,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRecordsNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/records/recently-deleted': {
+      id: '/_authenticated/records/recently-deleted'
+      path: '/records/recently-deleted'
+      fullPath: '/records/recently-deleted'
+      preLoaderRoute: typeof AuthenticatedRecordsRecentlyDeletedRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_guest/invite/$token': {
       id: '/_guest/invite/$token'
       path: '/invite/$token'
@@ -303,6 +323,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedPeopleRoute: typeof AuthenticatedPeopleRoute
   AuthenticatedRecordsNewRoute: typeof AuthenticatedRecordsNewRoute
+  AuthenticatedRecordsRecentlyDeletedRoute: typeof AuthenticatedRecordsRecentlyDeletedRoute
   AuthenticatedRecordsRecordIdEditRoute: typeof AuthenticatedRecordsRecordIdEditRoute
   AuthenticatedRecordsRecordIdMapRoute: typeof AuthenticatedRecordsRecordIdMapRoute
   AuthenticatedRecordsRecordIdIndexRoute: typeof AuthenticatedRecordsRecordIdIndexRoute
@@ -311,6 +332,8 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPeopleRoute: AuthenticatedPeopleRoute,
   AuthenticatedRecordsNewRoute: AuthenticatedRecordsNewRoute,
+  AuthenticatedRecordsRecentlyDeletedRoute:
+    AuthenticatedRecordsRecentlyDeletedRoute,
   AuthenticatedRecordsRecordIdEditRoute: AuthenticatedRecordsRecordIdEditRoute,
   AuthenticatedRecordsRecordIdMapRoute: AuthenticatedRecordsRecordIdMapRoute,
   AuthenticatedRecordsRecordIdIndexRoute:

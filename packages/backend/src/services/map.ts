@@ -17,6 +17,7 @@ const markerFields = [
   "eventPlantingDetails.year",
   "eventPlantingDetails.yearPlanted",
   "recordInformation.createdAt",
+  "deletedAt",
 ];
 
 const markerSource = type({
@@ -33,6 +34,7 @@ const markerSource = type({
     "yearPlanted?": "number.integer | null",
   },
   recordInformation: { createdAt: "string.date.iso" },
+  "deletedAt?": "string.date.iso",
 });
 type MarkerSource = typeof markerSource.infer & { id: string };
 
@@ -53,6 +55,7 @@ export async function listMapMarkers(
       console.error(`Skipping invalid tree ${doc.id}: ${parsed.summary}`);
       continue;
     }
+    if (parsed.deletedAt) continue;
     docs.push({ ...parsed, id: doc.id });
   }
 

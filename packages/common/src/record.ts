@@ -217,6 +217,9 @@ const treeDocumentFields = editableTreeFields.merge({
     lastEditedAt: "string.date.iso",
     lastEditedBy: memberUid,
   }),
+  "deletedAt?": "string.date.iso",
+  "deletedBy?": "string >= 1",
+  "deletedByUid?": memberUid,
 });
 
 /** Stored at trees/{id}. Read paths obtain the current count from the address group. */
@@ -229,6 +232,25 @@ export type TreeDocument = typeof treeDocument.infer;
 /** Private API response. The address key is internal to persistence. */
 export type SavedTreeRecord = Omit<
   TreeDocument,
-  "addressKey" | "status" | "origin"
+  | "addressKey"
+  | "status"
+  | "origin"
+  | "deletedAt"
+  | "deletedBy"
+  | "deletedByUid"
 > &
   RecordPipelineState & { treeCount: number };
+
+/** Admin Recently deleted list row. */
+export const deletedTreeRecord = type({
+  "+": "reject",
+  id: treeRecordId,
+  address: "string >= 1",
+  city: "string >= 1",
+  state: "string >= 1",
+  species: "string | null",
+  treeNumber: "number.integer >= 1",
+  deletedAt: "string.date.iso",
+  deletedBy: "string >= 1",
+});
+export type DeletedTreeRecord = typeof deletedTreeRecord.infer;
