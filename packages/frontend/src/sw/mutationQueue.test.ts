@@ -174,6 +174,8 @@ describe("handleMutation", () => {
     expect(skipsOfflineQueue("invites.cancel")).toBe(true);
     expect(skipsOfflineQueue("records.delete")).toBe(true);
     expect(skipsOfflineQueue("records.restore")).toBe(true);
+    expect(skipsOfflineQueue("savedList.save")).toBe(true);
+    expect(skipsOfflineQueue("savedList.unsave")).toBe(true);
     expect(skipsOfflineQueue("trees.create")).toBe(false);
   });
 

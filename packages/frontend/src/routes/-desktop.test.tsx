@@ -60,6 +60,7 @@ async function renderDesktop(path = "/") {
   client.setQueryData(trpc.people.activeMembers.queryOptions().queryKey, [
     ...members,
   ]);
+  client.setQueryData(trpc.savedList.list.queryOptions().queryKey, []);
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -140,6 +141,9 @@ it("shows the map beside the records list and selects a record from either", asy
 it("sorts the records table by every column both ways and clears the sort", async () => {
   const router = await renderDesktop();
   fireEvent.click(screen.getByRole("button", { name: "All records" }));
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Open table view" }),
+  );
   await screen.findByRole("table");
   expect(router.state.location.search).toMatchObject({ sheet: "expanded" });
   const defaultOrder = tableColumn(2);
@@ -199,6 +203,9 @@ it("filters the desktop list with search like the phone layout", async () => {
 
   await screen.findByRole("heading", { name: "Records (2)" });
   fireEvent.click(screen.getByRole("button", { name: "All records" }));
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Open table view" }),
+  );
   expect(await screen.findByRole("table")).toBeInTheDocument();
   expect(tableColumn(2)).toEqual([
     "12 Maple Hollow Ln · Tree #1",

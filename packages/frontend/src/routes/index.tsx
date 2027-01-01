@@ -27,16 +27,21 @@ import {
   toMarkerQueryInput,
 } from "@frontend/lib/filters.ts";
 import type { Filters } from "@frontend/lib/filters.ts";
+import { rememberLandingSearch } from "@frontend/lib/landingView.ts";
 import { trpc } from "@frontend/lib/trpc.ts";
 import { useIsDesktop } from "@frontend/lib/useIsDesktop.ts";
+import { useSavedList } from "@frontend/lib/useSavedList.ts";
+import type { RecordsView } from "@frontend/components/landing/SavedView.tsx";
 
 /** Keeps only a non-empty record ID from the root route's search params. */
 export function validateSearch(search: Record<string, unknown>): {
   record?: string;
   sheet?: SheetState;
+  view?: "saved";
 } {
   const record = search["record"];
   const rawSheet = search["sheet"];
+  const view = search["view"] === "saved" ? ("saved" as const) : undefined;
 
   const sheet: SheetState | undefined =
     rawSheet === "collapsed" ||
@@ -48,6 +53,7 @@ export function validateSearch(search: Record<string, unknown>): {
   return {
     ...(typeof record === "string" && record.length > 0 ? { record } : {}),
     ...(sheet === undefined ? {} : { sheet }),
+    ...(view === undefined ? {} : { view }),
   };
 }
 
@@ -74,8 +80,11 @@ const STATUS_LABEL: Record<TreeStatus, string> = {
 /** Loads map records and composes the map with its overlay controls. */
 function Home() {
   const navigate = useNavigate();
-  const { record, sheet = "partial" } = Route.useSearch();
+  const { record, sheet = "partial", view: viewParam } = Route.useSearch();
+  const view: RecordsView = viewParam === "saved" ? "saved" : "all";
   const isDesktop = useIsDesktop();
+  const saved = useSavedList();
+  const allMarkersQuery = useQuery(trpc.map.markers.queryOptions({}));
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [recenterCount, setRecenterCount] = useState(0);
@@ -146,13 +155,37 @@ function Home() {
     setAppliedFilters(DEFAULT_FILTERS);
   }
 
+  useEffect(() => {
+    rememberLandingSearch({
+      ...(view === "saved" ? { view: "saved" } : {}),
+      sheet,
+    });
+  }, [view, sheet]);
+
+  const searchOnly =
+    query.trim() !== "" && countActiveFilters(appliedFilters) === 0
+      ? query.trim()
+      : undefined;
+
+  function changeView(next: RecordsView) {
+    void navigate({
+      to: "/",
+      search: (prev) => ({
+        sheet: prev.sheet ?? "partial",
+        ...(prev.record === undefined ? {} : { record: prev.record }),
+        ...(next === "saved" ? { view: "saved" as const } : {}),
+      }),
+    });
+  }
+
   const markers =
     appliedFilters.statuses.length === 0
       ? []
       : (markersQuery.data ?? []).filter(
           (marker) =>
             matchesSearch(marker, query) &&
-            matchesMembers(marker, appliedFilters.members),
+            matchesMembers(marker, appliedFilters.members) &&
+            (view !== "saved" || saved.ids.has(marker.id)),
         );
   const selectedMarker = findSelectedMarker(markers, record);
 
@@ -163,6 +196,7 @@ function Home() {
       search: (prev) => ({
         sheet: prev.sheet ?? "partial",
         record: id,
+        ...(prev.view === "saved" ? { view: "saved" as const } : {}),
       }),
       resetScroll: false,
     });
@@ -175,6 +209,7 @@ function Home() {
       search: (prev) => ({
         sheet: newSheet,
         ...(prev.record === undefined ? {} : { record: prev.record }),
+        ...(prev.view === "saved" ? { view: "saved" as const } : {}),
       }),
     });
   }
@@ -186,17 +221,29 @@ function Home() {
       applied={appliedFilters}
       onApply={setAppliedFilters}
       query={query}
+      savedIds={view === "saved" ? saved.ids : undefined}
     />
   );
 
+  const listProps = {
+    markers,
+    isLoading: markersQuery.isPending,
+    isError: markersQuery.isError,
+    memberNames,
+    onClearFilters: isFiltering ? clearFilters : undefined,
+    view,
+    allCount: allMarkersQuery.data?.length ?? null,
+    savedCount: saved.isReady ? saved.count : null,
+    savedIds: saved.isReady ? saved.ids : undefined,
+    savedPending: view === "saved" && saved.isPending,
+    savedError: view === "saved" && saved.isError,
+    onViewChange: changeView,
+    searchOnly,
+    onClearSearch: searchOnly ? () => setQuery("") : undefined,
+  };
+
   if (isDesktop) {
-    const records = {
-      markers,
-      isLoading: markersQuery.isPending,
-      isError: markersQuery.isError,
-      memberNames,
-      onClearFilters: isFiltering ? clearFilters : undefined,
-    };
+    const records = listProps;
     const searchBar = (
       <SearchBar
         inlineFilter
@@ -285,14 +332,10 @@ function Home() {
       )}
 
       <TreeList
-        markers={markers}
-        isLoading={markersQuery.isPending}
-        isError={markersQuery.isError}
+        {...listProps}
         selectedId={selectedMarker?.id}
         sheet={sheet}
         onSheetChange={handleSheetChange}
-        memberNames={memberNames}
-        onClearFilters={isFiltering ? clearFilters : undefined}
       />
 
       <div className="absolute top-4 right-4 left-17 z-50">

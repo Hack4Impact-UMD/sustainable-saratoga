@@ -37,6 +37,8 @@ type FilterSheetProps = {
   /** Called with the confirmed filters; the parent writes them to the URL. */
   onApply: (next: Filters) => void;
   query: string;
+  /** When set, the preview count includes only these saved record ids. */
+  savedIds?: ReadonlySet<string>;
 };
 
 export function FilterSheet({
@@ -45,6 +47,7 @@ export function FilterSheet({
   applied,
   onApply,
   query,
+  savedIds,
 }: FilterSheetProps) {
   const isDesktop = useIsDesktop();
   return (
@@ -67,6 +70,7 @@ export function FilterSheet({
           onClose={onClose}
           onApply={onApply}
           query={query}
+          savedIds={savedIds}
         />
       </SheetContent>
     </Sheet>
@@ -78,6 +82,7 @@ function FilterSheetBody({
   onClose,
   onApply,
   query,
+  savedIds,
 }: Omit<FilterSheetProps, "open">) {
   const [draft, setDraft] = useState<Filters>(applied);
   const [statusOpen, setStatusOpen] = useState(true);
@@ -114,7 +119,9 @@ function FilterSheetBody({
 
   const matchingRecords = (draftQuery.data ?? []).filter(
     (marker) =>
-      matchesSearch(marker, query) && matchesMembers(marker, draft.members),
+      matchesSearch(marker, query) &&
+      matchesMembers(marker, draft.members) &&
+      (savedIds === undefined || savedIds.has(marker.id)),
   );
 
   // Undefined while the draft query loads, so the button shows "…" not 0.

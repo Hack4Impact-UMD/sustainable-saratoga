@@ -2,6 +2,11 @@ import type { MapMarker } from "@repo/common";
 import { List, MapIcon, SearchX } from "lucide-react";
 import { useRef } from "react";
 import type { MouseEvent, PointerEvent } from "react";
+import {
+  SavedEmpty,
+  SavedTabs,
+} from "@frontend/components/landing/SavedView.tsx";
+import type { RecordsView } from "@frontend/components/landing/SavedView.tsx";
 import { TreeRow } from "@frontend/components/landing/TreeRow.tsx";
 import { byAddress } from "@frontend/lib/recordSort.ts";
 
@@ -18,6 +23,16 @@ interface TreeListProps {
   memberNames?: ReadonlyMap<string, string>;
   /** Shown in the empty state while a search or filter is active. */
   onClearFilters?: () => void;
+  view?: RecordsView;
+  savedCount?: number | null;
+  savedIds?: ReadonlySet<string>;
+  savedPending?: boolean;
+  savedError?: boolean;
+  emptySavedCopy?: string;
+  onViewChange?: (view: RecordsView) => void;
+  /** Search text when the only active constraint is the search box. */
+  searchOnly?: string;
+  onClearSearch?: () => void;
 }
 
 export function TreeList({
@@ -29,6 +44,15 @@ export function TreeList({
   onSheetChange,
   memberNames,
   onClearFilters,
+  view = "all",
+  savedCount = null,
+  savedIds,
+  savedPending = false,
+  savedError = false,
+  emptySavedCopy,
+  onViewChange,
+  searchOnly,
+  onClearSearch,
 }: TreeListProps) {
   const records = (markers ?? []).toSorted(byAddress);
 
@@ -93,7 +117,8 @@ export function TreeList({
       {/* Header row — always visible */}
       <div className="flex items-center justify-between gap-2 px-4 py-3">
         <h2 className="type-h2 text-heading">
-          Records{!isLoading && !isError && ` (${records.length})`}
+          {view === "saved" ? "Saved" : "Records"}
+          {!isLoading && !isError && ` (${records.length})`}
         </h2>
 
         <button
@@ -119,13 +144,38 @@ export function TreeList({
         </button>
       </div>
 
+      {!isCollapsed && onViewChange && (
+        <SavedTabs
+          view={view}
+          savedCount={savedCount}
+          onChange={onViewChange}
+        />
+      )}
+
       {/* List content — hidden when collapsed */}
       {!isCollapsed &&
-        (isLoading || isError || records.length === 0 ? (
+        (view === "saved" &&
+        !savedPending &&
+        !savedError &&
+        savedCount === 0 ? (
+          <SavedEmpty
+            copy={
+              emptySavedCopy ??
+              "Save trees you want to revisit: open a record, tap ⋮ and choose Save. Only you see what you've saved."
+            }
+            onShowAll={() => onViewChange?.("all")}
+          />
+        ) : isLoading ||
+          savedPending ||
+          isError ||
+          savedError ||
+          records.length === 0 ? (
           <ListStatus
-            isLoading={isLoading}
-            isError={isError}
+            isLoading={isLoading || savedPending}
+            isError={isError || savedError}
             onClearFilters={onClearFilters}
+            searchOnly={searchOnly}
+            onClearSearch={onClearSearch}
           />
         ) : (
           <ul className="flex-1 overflow-y-auto border-t border-divider">
@@ -135,6 +185,7 @@ export function TreeList({
                   marker={marker}
                   selectedId={selectedId}
                   responsible={responsibleName(marker.issuedBy)}
+                  saved={savedIds?.has(marker.id) ?? false}
                 />
               </li>
             ))}
@@ -149,10 +200,14 @@ export function ListStatus({
   isLoading,
   isError,
   onClearFilters,
+  searchOnly,
+  onClearSearch,
 }: {
   isLoading: boolean;
   isError: boolean;
   onClearFilters?: () => void;
+  searchOnly?: string;
+  onClearSearch?: () => void;
 }) {
   if (isLoading) {
     return (
@@ -175,16 +230,28 @@ export function ListStatus({
       </span>
       <p className="type-body-strong">No records match</p>
       <p className="type-body-sm text-body-muted">
-        Nothing matches the search and filters together.
+        {searchOnly
+          ? `Nothing matches "${searchOnly}".`
+          : "Nothing matches the search and filters together."}
       </p>
-      {onClearFilters && (
+      {searchOnly && onClearSearch ? (
         <button
           type="button"
-          onClick={onClearFilters}
+          onClick={onClearSearch}
           className="type-btn-secondary mt-3 h-control rounded-pill border border-primary bg-surface px-6 text-primary hover:bg-hover"
         >
-          Clear filters
+          Clear search
         </button>
+      ) : (
+        onClearFilters && (
+          <button
+            type="button"
+            onClick={onClearFilters}
+            className="type-btn-secondary mt-3 h-control rounded-pill border border-primary bg-surface px-6 text-primary hover:bg-hover"
+          >
+            Clear filters
+          </button>
+        )
       )}
     </div>
   );

@@ -1,14 +1,13 @@
 import {
   LogOut,
-  Map,
   PanelLeftClose,
   Settings,
   Settings2,
-  Trash2,
   UserRound,
   Users,
 } from "lucide-react";
 import { Link, useLocation } from "@tanstack/react-router";
+import { RecordsNavGroup } from "@frontend/components/layout/RecordsNavGroup.tsx";
 import { useMenuProfile } from "@frontend/lib/useMenuProfile.ts";
 import {
   Sheet,
@@ -34,10 +33,6 @@ export function MenuDrawer({
 }: MenuDrawerProps) {
   const { pathname } = useLocation();
   const { profile, fullName, initials, roleLabel } = useMenuProfile();
-  const recentlyDeletedSelected = pathname === "/records/recently-deleted";
-  const recordsSelected =
-    (pathname === "/" || pathname.startsWith("/records/")) &&
-    !recentlyDeletedSelected;
   const peopleSelected = pathname === "/people";
 
   return (
@@ -90,22 +85,10 @@ export function MenuDrawer({
         </header>
 
         <nav aria-label="Main menu" className="flex-1 pt-4 px-3 pb-2">
-          <Link
-            to="/"
-            onClick={onClose}
-            aria-current={recordsSelected ? "page" : undefined}
-            className={`${menuItemClass} ${
-              recordsSelected
-                ? "type-btn-primary bg-selected text-primary"
-                : "type-btn-secondary text-body hover:bg-hover"
-            }`}
-          >
-            <Map
-              aria-hidden="true"
-              className="size-5 shrink-0 text-icon-primary"
-            />
-            Records
-          </Link>
+          <RecordsNavGroup
+            isAdmin={profile?.role === "admin"}
+            onNavigate={onClose}
+          />
 
           {profile?.role === "admin" && (
             <section aria-labelledby="administration-heading">
@@ -131,22 +114,6 @@ export function MenuDrawer({
                     className="size-5 shrink-0 text-icon-primary"
                   />
                   People &amp; invitations
-                </Link>
-                <Link
-                  to="/records/recently-deleted"
-                  onClick={onClose}
-                  aria-current={recentlyDeletedSelected ? "page" : undefined}
-                  className={`${menuItemClass} ${
-                    recentlyDeletedSelected
-                      ? "type-btn-primary bg-selected text-body"
-                      : "type-btn-secondary text-body hover:bg-hover"
-                  }`}
-                >
-                  <Trash2
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-icon-primary"
-                  />
-                  Recently deleted
                 </Link>
                 <button
                   type="button"

@@ -139,3 +139,19 @@
     font: var(--type-marker-44);
   }
 }
+
+/* Sonner centers a 356px toaster. The toast is wider than that, so it hangs
+   off the right edge and looks shifted. Size the toaster to the toast and
+   keep the toast inside it, including Sonner's phone offsets. */
+html [data-sonner-toaster][data-x-position="center"] {
+  width: min(27rem, calc(100vw - 2rem));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+html [data-sonner-toaster][data-x-position="center"] [data-sonner-toast] {
+  left: 0;
+  right: auto;
+  width: 100%;
+}

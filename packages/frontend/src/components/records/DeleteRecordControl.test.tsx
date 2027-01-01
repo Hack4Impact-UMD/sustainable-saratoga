@@ -52,6 +52,27 @@ vi.mock("@frontend/lib/trpc.ts", () => ({
       pathFilter: () => ({ queryKey: ["records"] }),
     },
     map: { pathFilter: () => ({ queryKey: ["map"] }) },
+    savedList: {
+      list: {
+        queryOptions: () => ({
+          queryKey: ["savedList"],
+          queryFn: () => Promise.resolve([]),
+        }),
+      },
+      save: {
+        mutationOptions: (options: object) => ({
+          ...options,
+          mutationFn: () => Promise.resolve({ id: "AAAA-0001", saved: true }),
+        }),
+      },
+      unsave: {
+        mutationOptions: (options: object) => ({
+          ...options,
+          mutationFn: () => Promise.resolve({ id: "AAAA-0001", saved: false }),
+        }),
+      },
+      pathFilter: () => ({ queryKey: ["savedList"] }),
+    },
   },
 }));
 
@@ -70,7 +91,7 @@ async function renderControl() {
   const recordRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/records/$recordId",
-    component: () => <DeleteRecordControl recordId="AAAA-0001" />,
+    component: () => <DeleteRecordControl recordId="AAAA-0001" canDelete />,
   });
   const router = createRouter({
     routeTree: rootRoute.addChildren([indexRoute, recordRoute]),

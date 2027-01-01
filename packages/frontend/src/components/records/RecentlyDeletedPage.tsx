@@ -91,6 +91,7 @@ function DeletedRow({ record }: { record: DeletedTreeRecord }) {
         await Promise.all([
           queryClient.invalidateQueries(trpc.records.pathFilter()),
           queryClient.invalidateQueries(trpc.map.pathFilter()),
+          queryClient.invalidateQueries(trpc.savedList.pathFilter()),
         ]);
         notify("success", "Record restored.");
       },

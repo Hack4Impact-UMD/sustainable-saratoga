@@ -19,6 +19,27 @@ const profileState = vi.hoisted(() => ({
 
 vi.mock("@frontend/lib/trpc.ts", () => ({
   trpc: {
+    savedList: {
+      list: {
+        queryOptions: () => ({
+          queryKey: ["savedList"],
+          queryFn: () => Promise.resolve(["AAAA-0001"]),
+        }),
+      },
+      save: {
+        mutationOptions: (options: object) => ({
+          ...options,
+          mutationFn: () => Promise.resolve({ id: "AAAA-0001", saved: true }),
+        }),
+      },
+      unsave: {
+        mutationOptions: (options: object) => ({
+          ...options,
+          mutationFn: () => Promise.resolve({ id: "AAAA-0001", saved: false }),
+        }),
+      },
+      pathFilter: () => ({ queryKey: ["savedList"] }),
+    },
     users: {
       me: {
         queryOptions: () => ({
@@ -108,6 +129,13 @@ describe("MenuDrawer", () => {
     expect(people).toHaveClass("px-3");
     expect(deleted.className).toContain("gap-3");
     expect(people.className).toContain("gap-3");
+  });
+
+  it("shows Saved with the live count", async () => {
+    await renderMenu("volunteer");
+    expect(
+      await screen.findByRole("link", { name: "Saved (1)" }),
+    ).toHaveAttribute("href", "/?view=saved");
   });
 
   it("hides Recently deleted from volunteers", async () => {

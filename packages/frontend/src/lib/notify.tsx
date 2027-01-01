@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { Bookmark, CircleAlert, CircleCheck } from "lucide-react";
 import { toast } from "sonner";
 
 /** Shows a short dark toast at the bottom of the screen (the `Toaster` in main.tsx). */
@@ -7,6 +7,7 @@ export function notify(
   message: string,
   action?: { label: string; onClick: () => void },
   description?: string,
+  icon?: "bookmark" | "bookmark-outline",
 ) {
   // One toast at a time, so an earlier step's toast doesn't stack behind this one.
   toast.dismiss();
@@ -17,7 +18,7 @@ export function notify(
     description,
     closeButton: Boolean(action),
     className:
-      "flex w-[min(27rem,calc(100vw-2rem))] items-center gap-4 rounded-md border-0 bg-heading px-5 py-4 text-on-primary shadow-2",
+      "flex w-full items-center gap-4 rounded-md border-0 bg-heading px-5 py-4 text-on-primary shadow-2",
     classNames: {
       title: "type-body-strong !text-on-primary",
       description: "type-body-sm !text-line-success",
@@ -29,10 +30,22 @@ export function notify(
     action,
   };
 
+  const successIcon =
+    icon === "bookmark" || icon === "bookmark-outline" ? (
+      <Bookmark
+        aria-hidden="true"
+        className={`size-6 shrink-0 text-line-success ${
+          icon === "bookmark" ? "fill-current" : ""
+        }`}
+      />
+    ) : (
+      <CircleCheck className="size-6 shrink-0 text-line-success" />
+    );
+
   if (variant === "success") {
     toast.success(message, {
       ...options,
-      icon: <CircleCheck className="size-6 shrink-0 text-line-success" />,
+      icon: successIcon,
     });
   } else {
     toast.error(message, {

@@ -38,6 +38,33 @@ const markerSource = type({
 });
 type MarkerSource = typeof markerSource.infer & { id: string };
 
+/** True when a tree document is a live map record. */
+export function isLiveTree(data: unknown): boolean {
+  const parsed = markerSource(data);
+  return !(parsed instanceof type.errors) && !parsed.deletedAt;
+}
+
+/**
+ * Ids whose tree documents are live by the same rule the map uses: the
+ * document exists, passes marker validation, and is not deleted.
+ */
+export async function listLiveRecordIds(
+  db: Firestore,
+  ids: readonly string[],
+): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const refs = ids.map((id) => db.collection("trees").doc(id));
+  const snapshots = await db.getAll(...refs, { fieldMask: markerFields });
+  const live = new Set<string>();
+  for (const snapshot of snapshots) {
+    if (!snapshot.exists) continue;
+    const parsed = markerSource(snapshot.data());
+    if (parsed instanceof type.errors || parsed.deletedAt) continue;
+    live.add(snapshot.id);
+  }
+  return ids.filter((id) => live.has(id));
+}
+
 export async function listMapMarkers(
   db: Firestore,
   filters: MapMarkersInput,

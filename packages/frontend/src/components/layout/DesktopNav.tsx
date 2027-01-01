@@ -1,5 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import {
+  Bookmark,
   LogOut,
   Map,
   Menu,
@@ -13,6 +14,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { cn } from "cn";
+import { RecordsNavGroup } from "@frontend/components/layout/RecordsNavGroup.tsx";
 import { useMenuProfile } from "@frontend/lib/useMenuProfile.ts";
 
 interface DesktopNavProps {
@@ -30,7 +32,15 @@ export function DesktopNav({
   signOutPending,
 }: DesktopNavProps) {
   const { profile, fullName, initials, roleLabel } = useMenuProfile();
+  const { pathname, search } = useLocation();
   const collapse = () => onExpandedChange(false);
+  const savedView =
+    pathname === "/" &&
+    typeof search === "object" &&
+    search !== null &&
+    "view" in search &&
+    search.view === "saved";
+  const recordsActive = pathname === "/" && !savedView;
 
   useEffect(() => {
     if (!expanded) return;
@@ -97,9 +107,26 @@ export function DesktopNav({
           >
             New record
           </NavLink>
-          <NavLink to="/" icon={Map} expanded={expanded} onClick={collapse}>
-            Records
-          </NavLink>
+          {expanded ? (
+            <RecordsNavGroup
+              isAdmin={profile?.role === "admin"}
+              onNavigate={collapse}
+              showDeleted={false}
+            />
+          ) : (
+            <>
+              <NavLink
+                to="/"
+                icon={Map}
+                expanded={expanded}
+                active={recordsActive}
+                onClick={collapse}
+              >
+                Records
+              </NavLink>
+              <SavedRailLink active={savedView} onClick={collapse} />
+            </>
+          )}
 
           {profile?.role === "admin" && (
             <section
@@ -180,16 +207,48 @@ function ItemContent({
   );
 }
 
+function SavedRailLink({
+  active,
+  onClick,
+}: {
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Link
+      to="/"
+      search={{ view: "saved" }}
+      onClick={onClick}
+      aria-label="Saved"
+      title="Saved"
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        itemClass,
+        "group relative hover:bg-hover",
+        active && "bg-selected font-bold text-primary",
+      )}
+    >
+      <Bookmark aria-hidden="true" className="size-5.5 shrink-0" />
+      <span className="sr-only">Saved</span>
+      <span className="pointer-events-none absolute top-1/2 left-full z-50 ml-2 -translate-y-1/2 rounded-md bg-heading px-2 py-1 type-caption whitespace-nowrap text-on-primary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
+        Saved
+      </span>
+    </Link>
+  );
+}
+
 function NavLink({
   to,
   icon,
   expanded,
+  active,
   onClick,
   children,
 }: {
   to: "/" | "/records/new" | "/people" | "/records/recently-deleted";
   icon: LucideIcon;
   expanded: boolean;
+  active?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -197,10 +256,14 @@ function NavLink({
     <Link
       to={to}
       onClick={onClick}
+      aria-current={active ? "page" : undefined}
       activeOptions={{ exact: true, includeSearch: false }}
       className={cn(
         itemClass,
-        "hover:bg-hover data-[status=active]:bg-selected data-[status=active]:font-bold data-[status=active]:text-primary",
+        "hover:bg-hover",
+        active === undefined
+          ? "data-[status=active]:bg-selected data-[status=active]:font-bold data-[status=active]:text-primary"
+          : active && "bg-selected font-bold text-primary",
       )}
     >
       <ItemContent icon={icon} expanded={expanded}>
